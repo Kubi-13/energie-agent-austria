@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#17352d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Energie Agent Austria · Lastmanager</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="report.css">
+  <link rel="stylesheet" href="tablet.css">
+  <link rel="stylesheet" href="contract.css">
+  <link rel="stylesheet" href="setup.css">
+  <script defer src="modules/data.js"></script>
+  <script defer src="modules/entry.js"></script>
+  <script defer src="modules/meter.js"></script>
+  <script defer src="modules/contract.js"></script>
+  <script defer src="modules/contract-cost.js"></script>
+  <script defer src="modules/contract-view.js"></script>
+  <script defer src="modules/report.js"></script>
+  <script defer src="modules/tablet.js"></script>
+  <script defer src="modules/station.js"></script>
+  <script defer src="modules/prepared.js"></script>
+  <script defer src="modules/device-storage.js"></script>
+  <script defer src="modules/setup.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="pwa.js"></script>
+</head>
+<body>
+  <div id="access-notice" class="notice" role="status" hidden><p>Deine Haushaltsdaten sind gemerkt. Stelle auch den Stationszugang auf geschützte Speicherung um.</p><button id="secure-access" type="button" class="primary">Zugang sicher merken</button><span id="access-status"></span></div>
+  <a class="skip" href="#main">Zum Inhalt</a>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand"><img src="icon.svg" width="46" height="46" alt=""><span>Energie Agent<small>AUSTRIA</small></span></div>
+      <nav aria-label="Einrichtungsschritte"><p class="rail-caption">Dein Lastmanager</p><ol id="steps"></ol></nav>
+      <div class="rail-foot"><span class="local-dot"></span> Lokale Verarbeitung</div>
+    </aside>
+    <div class="workspace">
+      <header class="topline"><span>Lastmanager <span class="slash">/</span> <b id="crumb">Einrichtung</b></span><nav aria-label="Haushalt verwalten"><button type="button" class="text-btn" id="open-contracts">Stromverträge</button> <button type="button" class="text-btn" id="privacy">Lokale Daten</button></nav></header>
+      <main id="main" tabindex="-1">
+        <div id="storage-notice" class="notice" role="status" hidden></div>
+        <p id="contract-note" class="notice" role="status" hidden></p>
+        <div id="demo-notice" class="notice" hidden>Du testest mit einem Beispielhaushalt. <button id="leave-demo" type="button" class="text-btn">Zum eigenen Haushalt</button></div>
+        <p id="kicker" class="eyebrow"></p>
+        <h1 id="page-title" tabindex="-1"></h1>
+        <p id="intro" class="intro"></p>
+        <div id="content"></div>
+      </main>
+      <footer>Energie Agent Austria <span>Lokaler Prototyp · v0.17.0 Alpha</span></footer>
+    </div>
+  </div>
+  <main id="tablet-root" tabindex="-1" hidden></main>
+  <dialog id="privacy-dialog" aria-labelledby="privacy-heading">
+    <h2 id="privacy-heading">Dieses Gerät und deine Daten</h2>
+    <p>Hier bestimmst du, wie lange deine Messwerte bleiben und wo dein Haushalt gelöscht wird.</p>
+    <label class="field" for="retention-days">Wie lange bleiben meine Messwerte?</label>
+    <select id="retention-days"><option value="30">30 Tage</option><option value="90">90 Tage (empfohlen)</option><option value="365">365 Tage</option></select>
+    <p id="retention-scope" class="hint">Ältere Messwerte werden automatisch gelöscht. Zählpunkt und Vertragsangaben bleiben bis zur Haushaltslöschung erhalten.</p>
+    <button id="retention-save" type="button" class="secondary">Speicherdauer übernehmen</button>
+    <p id="retention-status" role="status" aria-live="polite"></p>
+    <p id="device-status" role="status"></p>
+    <div class="actions"><button id="export-household" class="secondary" type="button">Meine Daten herunterladen</button><button id="erase" class="secondary" type="button">Haushalt löschen …</button></div>
+    <details><summary>Handy oder Tablet einstellen</summary>
+      <label class="field" for="device-mode">So verwende ich dieses Gerät</label>
+      <select id="device-mode"><option value="phone">Mein Handy</option><option value="tablet">Tablet-Anzeige zu Hause</option></select>
+      <p class="hint">Die Tablet-Anzeige öffnet den großen Verbrauchsbildschirm. Die Lesestation sammelt auch bei ausgeschaltetem Display weiter. Dieser Modus ist keine Zugriffssperre.</p>
+      <button id="device-mode-save" type="button" class="secondary">Ansicht übernehmen</button>
+      <button id="logout-device" class="secondary" type="button">Dieses Gerät abmelden</button>
+    </details>
+    <details><summary>So werden meine Daten geschützt</summary>
+      <p>Mit „Auf diesem Gerät merken“ bleiben Zählpunkt, Einstellungen, Messwerte und bestätigte Vertragsangaben in diesem Browser. Der Stationszugang wird getrennt als geschütztes Cookie gespeichert. Die App speichert kein Passwort für Wiener Netze.</p>
+      <p>Verwende auf deinem Android-Handy eine Gerätesperre. Wer dein entsperrtes Gerät benutzt, kann gespeicherte Haushaltsdaten sehen. Die Browserdaten sind nicht zusätzlich durch diese App verschlüsselt.</p>
+    </details>
+    <details><summary>Was wird gelöscht?</summary><p>Beim Löschen wählst du: nur dieses Gerät oder auch die Lesestation. Abmelden allein lässt die gespeicherten Messwerte erhalten.</p><p>Die laufende Station entfernt abgelaufene Messwerte auch ohne geöffnetes Tablet. Auf Handy und Tablet geschieht das, während die App geöffnet ist, spätestens beim nächsten Öffnen. Ausgeschaltete Geräte können erst dann bereinigt werden.</p><p>Heruntergeladene Dateien, Originalverträge und selbst angelegte Sicherungskopien musst du getrennt löschen.</p></details>
+    <button id="advanced-data" class="text-btn" type="button">Messwerte für Fortgeschrittene</button>
+    <div class="actions"><button id="close-privacy" class="primary" type="button" autofocus>Schließen</button></div>
+  </dialog>
+  <dialog id="erase-dialog" aria-labelledby="erase-heading">
+    <h2 id="erase-heading" tabindex="-1">Was möchtest du löschen?</h2>
+    <div id="erase-choices">
+      <p>Du entscheidest, wo deine Haushaltsdaten entfernt werden.</p>
+      <div class="stack"><button id="erase-local" class="secondary" type="button">Nur dieses Gerät</button><button id="erase-station" class="secondary" type="button">Gerät und Lesestation</button></div>
+      <p id="erase-availability" class="hint"></p>
+    </div>
+    <div id="erase-confirmation" hidden>
+      <p id="erase-description"></p>
+      <p id="erase-extra" class="notice" hidden></p>
+      <p>Andere ausgeschaltete Handys und Tablets sowie heruntergeladene Dateien und Sicherungskopien können hier nicht gelöscht werden.</p>
+      <label class="check"><input id="erase-agree" type="checkbox"><span>Ich möchte diese Daten endgültig löschen.</span></label>
+    </div>
+    <p id="erase-status" role="status" aria-live="polite"></p>
+    <div class="actions"><button id="erase-cancel" class="primary" type="button" autofocus>Zurück</button><button id="erase-confirm" class="secondary" type="button" hidden disabled>Endgültig löschen</button></div>
+  </dialog>
+  <dialog id="models-dialog" aria-labelledby="model-title">
+    <h2 id="model-title">Wiener AM550 zu Hause verbinden</h2>
+    <ol class="connect-guide">
+      <li><strong>Schnittstelle freischalten.</strong> Öffne das Smart-Meter-Webportal der Wiener Netze. Unter „Anlagen &amp; Verträge“ → „Anlagendaten“ wählst du deinen Zählpunkt und „Bearbeiten“. Aktiviere die Kundenschnittstelle und speichere. Dort findest du auch den Sicherheitsschlüssel. <a href="https://smartmeter-web.wienernetze.at/" target="_blank" rel="noopener noreferrer">Portal der Wiener Netze öffnen</a></li>
+      <li><strong>Zähler mit dem Rechner verbinden.</strong> Der AM550 sendet über das optische Fenster, in der Wiener Geräteanleitung mit Nr. 5 markiert. Dort empfängt ein passender Infrarot-Lesekopf (IEC 62056-21) die Daten und gibt sie an den Rechner weiter, etwa über USB. Die Handykamera kann den laufenden Datenstrom nicht lesen.</li>
+      <li><strong>Station starten.</strong> Für die Tabletanzeige öffne am Windows-Rechner <b>Start-Tablet.cmd</b>. Beim ersten Start brauchst du ein HTTPS-Zertifikat für die Station, dem das Tablet vertraut. Das Profil „Wiener Netze · Iskraemeco AM550“ ist vorausgewählt. Zählpunkt und Zählerschlüssel gibst du am Rechner ein. Danach zeigt die Station die Adresse und den Verbindungscode.</li>
+      <li><strong>Am Handy verbinden.</strong> Öffne die angezeigte Adresse im eigenen WLAN und gib den Verbindungscode ein. Die Verbrauchskurve füllt sich, sobald die Station eine vollständige Viertelstunde erfasst hat.</li>
+    </ol>
+    <p><a href="https://www.wienernetze.at/o/document/ex124_sm_anleitung_iskrameco_de_v4_bf" target="_blank" rel="noopener noreferrer">Zählervorderseite in der Wiener Geräteanleitung ansehen (PDF)</a></p>
+    <details><summary>Prüfstand und weitere Zählermodelle</summary>
+    <dl class="piece">
+      <dt>Wiener Netze</dt><dd>Die Decoder für AM550, Siemens IM350 und Landis+Gyr E450 werden mit eigenen synthetischen Telegrammen geprüft. Der Einsatz am echten Gerät ist noch zu testen. Beim Siemens IM150 steht auch ein eigener Modelltest aus.</dd>
+      <dt>Kärnten Netz</dt><dd>Für Iskraemeco AM550 besteht ein eigenes Protokollprofil mit synthetischen Testtelegrammen; der Einsatz am echten Gerät ist noch zu testen.</dd>
+      <dt>Netz Niederösterreich</dt><dd>Bei Kaifa MA110M und MA309M sowie Sagemcom S210 und T210-D ist die Direktablesung für dieses Netzgebiet noch ungeprüft.</dd>
+      <dt>Weitere Modelle</dt><dd>Offene DSMR-Texttelegramme mit Zähleruhrzeit und Bezugsstand kann die Station ebenfalls lesen. Die Einrichtung prüft das erste Telegramm.</dd>
+    </dl>
+    <p>Die Prüfung an physischen Zählern steht noch aus. Die Beispielwohnung funktioniert sofort ohne Zähleranschluss.</p></details>
+    <form method="dialog" class="actions"><button class="primary" autofocus>Schließen</button></form>
+  </dialog>
+  <template id="profile-form">
+    <p class="card-label">Haushaltsprofil</p><h2>Wie heißt dein Haushalt?</h2>
+    <form><div id="start-pair" hidden>
+      <label class="field" for="start-code">Verbindungscode deiner Lesestation</label>
+      <input id="start-code" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-describedby="start-code-help">
+      <p class="hint" id="start-code-help">Der Code steht am Stationsrechner. Damit übernimmt dein Handy den Zählpunkt und die Messwerte. Gib ihn nur Personen, die deine Verbrauchsdaten sehen dürfen.</p>
+      <div class="actions"><button type="button" class="primary" id="start-connect">Mit Lesestation verbinden</button></div>
+      <p class="status-text" id="start-feedback" role="status"></p>
+    </div><label class="field" for="profile">Name des Haushalts (optional)</label>
+    <input id="profile" placeholder="Mein Haushalt" maxlength="70" autocomplete="off">
+    <label class="check"><input type="checkbox" id="remember"><span>Daten auf diesem Gerät merken</span></label>
+    <p class="hint">Ohne Häkchen gilt das Profil bis zum Schließen oder Neuladen dieser Seite.</p>
+    <div class="actions"><button class="primary" id="profile-next">Weiter zum Zählpunkt</button></div></form>
+    <button class="text-btn" type="button" data-open-models>Wiener AM550 einrichten</button>
+  </template>
+  <template id="meter-form">
+    <p class="card-label">Dein Anschluss</p><h2>Zählpunkt erfassen</h2>
+    <div id="quick-pair" class="notice" hidden>
+      <strong>Deine Lesestation ist bereit.</strong>
+      <label class="field" for="station-pin">Verbindungscode am Stationsrechner</label>
+      <input id="station-pin" maxlength="24" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+      <div class="actions"><button type="button" class="primary" id="pair-household">Zählpunkt automatisch übernehmen</button></div>
+      <p class="status-text" id="quick-note" role="status"></p></div>
+    <form><label class="field" for="meter">Zählpunktbezeichnung (falls schon vorhanden)</label>
+    <input id="meter" placeholder="AT…" required maxlength="100" autocomplete="off" spellcheck="false">
+    <p class="hint">Die 33 Zeichen beginnen mit AT. Du findest sie auf deiner Stromrechnung oder im Netzportal.</p>
+    <details><summary>Zählpunkt per Foto scannen</summary>
+    <label class="field" for="capture">Mit der Kamera aufnehmen</label><input id="capture" type="file" accept="image/*" capture="environment">
+    <label class="field" for="photo">Foto auswählen</label><input id="photo" type="file" accept="image/png,image/jpeg,image/webp">
+    <p class="hint">Wenn dein Browser Codes auf Fotos erkennt, kannst du den Code mit der Zählpunktbezeichnung aufnehmen. Prüfe danach die Zeichen im Eingabefeld.</p></details>
+    <label class="field" for="operator">Netzbetreiber (optional)</label><input id="operator" autocomplete="off" maxlength="80" placeholder="Name laut Rechnung">
+    <div class="status" role="status"></div><div class="error" role="alert"></div>
+    <div class="actions"><button class="primary">Weiter zur Ablesung</button><button id="meter-later" class="secondary" type="button">Zählpunkt später ergänzen</button></div></form>
+  </template>
+  <template id="data-form">
+    <p class="card-label">Dein Stromverbrauch</p><h2>Verbrauch automatisch anzeigen</h2>
+    <div id="connection-panel">
+      <p class="notice" id="reader-status" role="status">Die Lesestation wird gesucht …</p>
+      <div class="actions"><button id="reader-setup" class="primary" type="button" data-open-models>Schritt für Schritt einrichten</button></div>
+      <div id="pairing-input" hidden><label class="field" for="reader-code">Verbindungscode der Lesestation</label>
+      <input id="reader-code" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-describedby="reader-code-hint">
+      <p class="hint" id="reader-code-hint">Der Code steht am Stationsrechner bei dir zu Hause. Gib ihn nur Personen, die deine Verbrauchsdaten sehen dürfen.</p></div>
+      <button id="reader-connect" class="primary" type="button" hidden>Verbinden</button>
+      <button id="reader-unlink" class="text-btn" type="button" hidden>Dieses Handy trennen</button>
+    </div>
+    <p class="status" id="data-count" role="status"></p><div class="error" role="alert"></div>
+    <form><label class="check"><input type="checkbox" id="connection-remember"><span><strong>Auf diesem Gerät merken</strong><br>Speichert Haushalt und Verbindung auf diesem Gerät.</span></label>
+    <div class="actions connection-actions"><button class="primary" id="connection-next">Übersicht öffnen</button></div></form>
+    <button id="reader-retry" class="secondary" type="button" hidden>Verbindung erneut prüfen</button>
+    <details id="reader-help"><summary>Hilfe beim Verbinden</summary>
+    <p>Wenn deine Station schon eingerichtet ist, öffne die dort angezeigte HTTPS-Adresse im WLAN zu Hause.</p>
+    <p>Eine vertraute Person kann die Lesestation einmalig bei dir zu Hause einrichten. Beim Wiener AM550 empfängt ein Infrarot-Lesekopf die Daten vom freigeschalteten Zähler. Am Tablet genügt danach der Verbindungscode. Die App übernimmt den Zählpunkt, erstellt Diagramme und gibt Verbrauchshinweise direkt auf diesem Gerät.</p>
+    <button class="text-btn" type="button" data-open-models>Einrichtung mit Unterstützung</button></details>
+    <div class="actions connection-actions"><button class="secondary" type="button" id="reader-demo">Mit Beispiel ansehen</button></div>
+  </template>
+  <template id="advanced-data-form">
+    <p>Hier kannst du bereits vorhandene Viertelstundenwerte ergänzen.</p>
+    <div id="import-controls">
+    <details><summary>Einzelnen Messwert eingeben</summary><div id="single-entry"></div></details>
+    <label class="field" for="csv-file">Verbrauchsdatei auswählen</label><input id="csv-file" type="file" accept=".csv,text/csv,text/plain">
+    <p class="hint">Je Zeile ein Intervallbeginn mit Zeitzone und der Netzbezug in kWh. <a href="vorlage.csv" download>CSV-Vorlage laden</a></p>
+    <details id="manual-details"><summary>Mehrere Zeilen einfügen</summary><label class="field" for="csv-text">Viertelstunden als Text</label>
+    <textarea id="csv-text" spellcheck="false" placeholder="zeitpunkt;kwh&#10;2026-11-23T08:00:00+01:00;0,35"></textarea>
+    <div class="actions"><button class="secondary" id="parse-text" type="button">Werte übernehmen</button></div></details></div>
+    <p class="status" id="advanced-status" role="status"></p><div class="error" role="alert"></div>
+  </template>
+  <template id="settings-form">
+    <p class="card-label">Berechnungsgrundlage</p><h2>Preis und Leistungsziel</h2>
+    <button class="secondary" id="manage-rates" type="button">Stromvertrag einlesen oder bearbeiten</button>
+    <form><label class="field" for="price">Arbeitspreis in Cent/kWh (optional)</label>
+    <input id="price" inputmode="decimal" placeholder="z. B. 22,50" maxlength="12">
+    <p class="hint" id="price-hint">Ohne datierten Stromvertrag gilt der eingegebene Preis für alle ausgewerteten Viertelstunden.</p>
+    <label class="field" for="limit">Persönliches Leistungsziel in kW (optional)</label>
+    <input id="limit" inputmode="decimal" maxlength="12" placeholder="z. B. 4">
+    <p class="hint">Die Auswertung markiert Viertelstunden über deinem Ziel. Du kannst es jederzeit ändern.</p>
+    <label class="check"><input type="checkbox" id="agent"><span><strong>Verbrauchshinweise anzeigen</strong><br>Die App wertet deine Messwerte direkt auf deinem Gerät aus.</span></label>
+    <div class="error" role="alert"></div><div class="actions"><button class="primary">Auswertung berechnen</button></div></form>
+  </template>
+  <template id="sample-card"><p class="card-label">Beispielhaushalt</p><h2>Ein Tag im Überblick</h2><p>Montag, 23. November 2026</p>
+    <div class="metric"><span id="sample-energy"></span> <small>kWh</small></div>
+    <div class="spark" id="spark" role="img" aria-label="Stündlicher Netzbezug des Beispielhaushalts mit der höchsten Last am Abend"></div>
+    <div class="ticks" aria-hidden="true"><span>00 Uhr</span><span>12 Uhr</span><span>24 Uhr</span></div>
+    <button class="sample-btn" type="button" id="try-tablet">Beispiel am Tablet ansehen</button>
+    <button class="text-btn" type="button" id="try-demo">Wochenbericht der Beispielwohnung</button>
+    <p><a href="bridge.html">Kellerstation und Wohnungsbox ausprobieren</a></p></template>
+  <noscript>Bitte aktiviere JavaScript in deinem Browser, um den Lastmanager zu verwenden.</noscript>
+</body>
+</html>

@@ -1,0 +1,18 @@
+#energy-contract-dialog {
+  width: min(45rem, 94vw);
+  max-width: 94vw;
+  max-height: 90dvh;
+  overflow: auto;
+  padding: clamp(18px, 4vw, 32px);
+  overscroll-behavior: contain;
+}
+#energy-contract-dialog h3 { margin-top: 1.7rem; }
+#energy-contract-dialog .contract-row { padding-block: 1rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#energy-contract-dialog .contract-row h4 { margin: 0; font-size: 1.1rem; }
+#energy-contract-dialog .contract-row p { margin: .35rem 0; }
+#energy-contract-dialog .actions { margin-top: 1rem; }
+#energy-contract-dialog .contract-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0 1rem; }
+#energy-contract-dialog .contract-fields > div { min-width: 0; }
+#energy-contract-dialog button { min-height: 46px; }
+#energy-contract-dialog .notice { overflow-wrap: anywhere; }
+#energy-contract-dialog .contract-source { max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; }

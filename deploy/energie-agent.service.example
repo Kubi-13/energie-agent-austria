@@ -1,0 +1,47 @@
+# Template for a prepared local Linux station, not an automatic installer.
+# Review the address, certificate name, paths, account and serial device first.
+[Unit]
+Description=Energie Agent Austria - vorbereitete Wiener AM550 Lesestation
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=energie-agent
+Group=energie-agent
+SupplementaryGroups=dialout
+WorkingDirectory=/opt/energie-agent-austria
+Environment=XDG_DATA_HOME=/var/lib
+Environment=ENERGIE_MANAGED_CREDENTIAL=1
+StateDirectory=energie-agent-austria
+StateDirectoryMode=0700
+UMask=0077
+# This encrypted source is owned by the app's station reset. Stop the service
+# after reset as instructed, so systemd also releases its runtime credential.
+LoadCredentialEncrypted=am550-key:/var/lib/energie-agent-austria/am550-key.cred
+LoadCredential=station-cert:/etc/energie-agent-austria/station-cert.pem
+LoadCredential=station-tls-key:/etc/energie-agent-austria/station-tls-key.pem
+ExecStart=/usr/bin/python3 -B /opt/energie-agent-austria/start.py --prepared --lan 192.168.1.50 --port 8765 --cert %d/station-cert --key %d/station-tls-key --tls-name energie-station.home.arpa
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=no
+DevicePolicy=closed
+DeviceAllow=/dev/ttyUSB0 rw
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
