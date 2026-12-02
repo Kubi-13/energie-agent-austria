@@ -92,7 +92,7 @@ class GatewayTest(unittest.TestCase):
 
     def test_only_named_app_files_are_served(self):
         with tempfile.TemporaryDirectory() as temp:
-            site = Path(temp)
+            site = Path(temp).resolve()
             (site / "index.html").write_bytes(b"app")
             (site / "notes.txt").write_bytes(b"private")
             with patch("start.SITE", site):
@@ -110,7 +110,7 @@ class GatewayTest(unittest.TestCase):
 class TabletTransportTest(unittest.TestCase):
     def test_all_tls_modes_require_private_files_outside_dist(self):
         with tempfile.TemporaryDirectory() as temp:
-            directory = Path(temp)
+            directory = Path(temp).resolve()
             public = directory / "dist"
             public.mkdir()
             (public / "index.html").touch()
@@ -127,7 +127,7 @@ class TabletTransportTest(unittest.TestCase):
                 config.assert_not_called()
 
     def test_station_stays_local_without_tls(self):
-        with tempfile.TemporaryDirectory() as temp, patch("start.data_home", return_value=Path(temp)), \
+        with tempfile.TemporaryDirectory() as temp, patch("start.data_home", return_value=Path(temp).resolve()), \
                 patch("sys.argv", ["start.py", "--station"]), patch("start.read_config", return_value=None), \
                 patch("start.choose_device"), patch("start.choose_profile", return_value="dsmr"), \
                 patch("builtins.input", return_value=METER), patch("start.setup_config", return_value=None), \
@@ -143,7 +143,7 @@ class TabletTransportTest(unittest.TestCase):
         config.assert_not_called()
 
     def test_missing_tls_stops_before_meter_setup(self):
-        with tempfile.TemporaryDirectory() as temp, patch("start.data_home", return_value=Path(temp)), \
+        with tempfile.TemporaryDirectory() as temp, patch("start.data_home", return_value=Path(temp).resolve()), \
                 patch("sys.argv", ["start.py", "--tablet"]), patch("sys.stdin.isatty", return_value=False), \
                 patch("start.read_config") as reader, self.assertRaises(SystemExit) as stopped:
             main()
@@ -159,7 +159,7 @@ class TabletTransportTest(unittest.TestCase):
         if not openssl:
             self.skipTest("Testzertifikat erfordert openssl")
         with tempfile.TemporaryDirectory() as temp:
-            directory = Path(temp)
+            directory = Path(temp).resolve()
             cert, key = directory / "cert.pem", directory / "key.pem"
             subprocess.run([openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
                             "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
@@ -222,7 +222,7 @@ class ConfigurationTest(unittest.TestCase):
 
     def test_reader_verified_before_saving_and_bound_across_restarts(self):
         with tempfile.TemporaryDirectory() as temp, patch("reader.make_reader") as factory:
-            directory = Path(temp)
+            directory = Path(temp).resolve()
             probe = factory.return_value
             probe.meter_id = "b" * 64
             devices = ("COM3", "COM4") if os.name == "nt" else (
@@ -242,7 +242,7 @@ class ConfigurationTest(unittest.TestCase):
 
     def test_old_configuration_is_never_used_for_serial_startup(self):
         with tempfile.TemporaryDirectory() as temp:
-            directory = Path(temp)
+            directory = Path(temp).resolve()
             (directory / "leser.json").write_bytes(b"obsolete config: not even valid json")
             self.assertIsNone(read_config(directory))
 
@@ -251,7 +251,7 @@ class ConfigurationTest(unittest.TestCase):
         device = "COM3" if os.name == "nt" else "/dev/ttyUSB0"
         with tempfile.TemporaryDirectory() as temp, patch("reader.make_reader") as factory, \
                 patch("start.supported_profiles", return_value=["dsmr", "wien-siemens"]):
-            directory = Path(temp)
+            directory = Path(temp).resolve()
             factory.return_value.meter_id = "a" * 64
             config = setup_config(directory, device, METER, "wien-siemens", test_key)
             factory.assert_called_once_with(device, None, profile="wien-siemens", key_hex=test_key)

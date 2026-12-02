@@ -13,7 +13,7 @@ from check_release import check_content, manifest_files
 class ReleaseTest(unittest.TestCase):
     def test_manifest_rejects_escape_duplicate_and_private_names(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             (root / "README.md").write_text("public", encoding="utf-8")
             manifest = root / "release-files.txt"
             manifest.write_text("README.md\n", encoding="utf-8")
@@ -28,7 +28,7 @@ class ReleaseTest(unittest.TestCase):
 
     def test_link_must_not_add_files_from_outside_project(self):
         with tempfile.TemporaryDirectory() as temp:
-            parent = Path(temp)
+            parent = Path(temp).resolve()
             root = parent / "project"
             root.mkdir()
             outside = parent / "private.md"
@@ -53,7 +53,7 @@ class ReleaseTest(unittest.TestCase):
 
     def test_archive_has_deterministic_paths_dates_and_line_endings(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             text = root / "README.md"
             cmd = root / "Start.cmd"
             image = root / "image.png"
@@ -75,7 +75,7 @@ class ReleaseTest(unittest.TestCase):
 
     def test_changed_release_is_not_silently_overwritten(self):
         with tempfile.TemporaryDirectory() as temp:
-            target = Path(temp) / "release.zip"
+            target = Path(temp).resolve() / "release.zip"
             write_once(target, b"original")
             write_once(target, b"original")
             with self.assertRaises(ValueError):

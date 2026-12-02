@@ -88,7 +88,7 @@ class LocalAppGatewayTest(unittest.TestCase):
 
     def test_root_serves_local_shell_and_never_undeclared_private_files(self):
         with tempfile.TemporaryDirectory() as directory:
-            site = Path(directory)
+            site = Path(directory).resolve()
             (site / "day.html").write_bytes(b"public local shell")
             (site / "index.html").write_bytes(b"legacy station shell")
             (site / "profile.json").write_bytes(b"private household")

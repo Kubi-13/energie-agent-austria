@@ -28,7 +28,8 @@ class RetentionTest(unittest.TestCase):
     def test_exact_cutoff_disconnected_reader_restart_and_shorter_policy(self):
         now = time.time_ns() // 1_000_000
         with tempfile.TemporaryDirectory() as temp:
-            path = db_path(temp)
+            directory = Path(temp).resolve()
+            path = db_path(directory)
             collector = Collector(path, METER, lambda: (_ for _ in ()).throw(OSError()), retention_days=90)
             with collector._db:
                 collector._db.executemany("INSERT INTO intervals VALUES (?,1)", [(now - 90 * DAY_MS - 1,), (now - 90 * DAY_MS,), (now - 30 * DAY_MS,)])
@@ -46,50 +47,53 @@ class RetentionTest(unittest.TestCase):
     def test_inactive_history_policy_persistence_and_no_unowned_file_deletion(self):
         now = time.time_ns() // 1_000_000
         with tempfile.TemporaryDirectory() as temp:
-            store = StationPrivacy(temp)
+            directory = Path(temp).resolve()
+            store = StationPrivacy(directory)
             self.assertEqual(store.days, 90)
             store.set_days(30)
-            self.assertEqual(StationPrivacy(temp).days, 30)
-            collector = Collector(db_path(temp), METER, lambda: None)
+            self.assertEqual(StationPrivacy(directory).days, 30)
+            collector = Collector(db_path(directory), METER, lambda: None)
             with collector._db:
                 collector._db.execute("INSERT INTO intervals VALUES (?,1)", (now - 31 * DAY_MS,))
             collector.close()
             store.prune(now_ms=now)
-            with closing(sqlite3.connect(db_path(temp))) as db:
+            with closing(sqlite3.connect(db_path(directory))) as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM intervals").fetchone()[0], 0)
-            unrelated = Path(temp) / "meine-datei.txt"
+            unrelated = directory / "meine-datei.txt"
             unrelated.write_text("keep", encoding="utf-8")
             store.mark_reset(complete=False, external_credential=False)
             store.erase_owned_files()
             self.assertEqual(unrelated.read_text(), "keep")
-            self.assertTrue((Path(temp) / RESET_FILE).exists())
+            self.assertTrue((directory / RESET_FILE).exists())
             for value in (True, 0, 31, 90.0, "90", None):
                 with self.subTest(value=value), self.assertRaises(ValueError):
                     store.set_days(value)
 
     def test_refuses_hardlink_and_symlink_without_modifying_target(self):
         with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryDirectory() as outside:
-            target = Path(outside) / "keep.txt"
+            directory = Path(temp).resolve()
+            target = Path(outside).resolve() / "keep.txt"
             target.write_text("keep")
-            link = Path(temp) / "direktstation.json"
+            link = directory / "direktstation.json"
             try:
                 os.link(target, link)
             except OSError:
                 self.skipTest("Hardlinks unavailable")
             with self.assertRaises(ValueError):
-                StationPrivacy(temp).erase_owned_files()
+                StationPrivacy(directory).erase_owned_files()
             self.assertEqual(target.read_text(), "keep")
 
     def test_finish_erasure_needs_started_reset_and_explicit_confirmation(self):
-        with tempfile.TemporaryDirectory() as temp, patch("start.data_home", return_value=Path(temp)), \
+        with tempfile.TemporaryDirectory() as temp, patch("start.data_home", return_value=Path(temp).resolve()), \
                 patch("sys.argv", ["start.py", "--finish-erasure"]), patch("sys.stdin.isatty", return_value=True), \
                 patch("sys.stdout", new_callable=io.StringIO), patch("sys.stderr", new_callable=io.StringIO):
-            path = Path(temp) / "direktstation.json"
+            directory = Path(temp).resolve()
+            path = directory / "direktstation.json"
             path.write_text("synthetic household")
             with self.assertRaises(SystemExit), patch("builtins.input", return_value="LOESCHEN"):
                 main()
             self.assertTrue(path.exists())
-            privacy = StationPrivacy(temp)
+            privacy = StationPrivacy(directory)
             privacy.mark_reset(complete=False, external_credential=True)
             with self.assertRaises(SystemExit), patch("builtins.input", return_value="Nein"):
                 main()
@@ -109,7 +113,8 @@ class PrivacyGatewayTest(unittest.TestCase):
     login = session_tests.SessionGatewayTest.login
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        directory = Path(self.temp.name)
+        directory = Path(self.temp.name).resolve()
+        self.directory = directory
         self.store = PairingStore(directory, METER, "a" * 64)
         self.collector = Collector(db_path(directory), METER, lambda: (_ for _ in ()).throw(OSError()), poll_seconds=.01)
         self.config = {"meter": METER, "code": CODE}
@@ -141,7 +146,7 @@ class PrivacyGatewayTest(unittest.TestCase):
         self.assertEqual(self.request("retention", {"meter": METER, "days": True}, cookie=cookie)[0], 400)
         self.assertEqual(self.request("retention", {"meter": METER, "days": 30}, cookie=cookie)[0], 200)
         self.assertEqual(self.request("read", {"meter": METER}, cookie=cookie)[1]["retentionDays"], 30)
-        self.assertEqual(StationPrivacy(self.temp.name).days, 30)
+        self.assertEqual(StationPrivacy(self.directory).days, 30)
         self.server.secure = False
         try:
             self.assertEqual(self.request("erase/prepare", {"meter": METER}, cookie=cookie, origin="http://127.0.0.1:" + str(self.server.server_port))[0], 426)
@@ -154,7 +159,7 @@ class PrivacyGatewayTest(unittest.TestCase):
         confirmation = self.prepare(cookie)
         packet = {"meter": METER, "confirmation": confirmation}
         self.assertEqual(self.request("erase", packet, cookie=other)[0], 409)
-        self.assertTrue((Path(self.temp.name) / "direktstation.json").exists())
+        self.assertTrue((self.directory / "direktstation.json").exists())
         self.collector.start()
         status, result, headers = self.request("erase", packet, cookie=cookie)
         self.assertEqual(status, 200)
@@ -164,7 +169,7 @@ class PrivacyGatewayTest(unittest.TestCase):
         self.assertIsNone(self.collector._thread)
         self.assertIsNone(self.collector.read_sample)
         self.assertEqual(self.config, {})
-        self.assertEqual([path.name for path in Path(self.temp.name).iterdir()], [RESET_FILE])
+        self.assertEqual([path.name for path in self.directory.iterdir()], [RESET_FILE])
         # A dropped success response is retryable; other devices get a reset
         # marker instead of old data, without exposing the former meter ID.
         self.assertEqual(self.request("erase", packet, cookie=cookie)[0], 200)
@@ -172,7 +177,7 @@ class PrivacyGatewayTest(unittest.TestCase):
         self.assertEqual(status, 503)
         self.assertTrue(reset["stationReset"])
         self.assertNotIn(METER, json.dumps(reset))
-        restarted = Gateway(("127.0.0.1", 0), data_directory=self.temp.name)
+        restarted = Gateway(("127.0.0.1", 0), data_directory=self.directory)
         try:
             self.assertTrue(restarted.reset_response()["erased"])
             self.assertIsNone(restarted.collector)
@@ -192,8 +197,8 @@ class PrivacyGatewayTest(unittest.TestCase):
         self.assertTrue(result["collectionStopped"])
         self.assertFalse(result["erased"])
         self.assertTrue(self.collector._closed)
-        self.assertEqual(StationPrivacy(self.temp.name).reset_state()["phase"], "pending")
-        with patch("start.data_home", return_value=Path(self.temp.name)), patch("sys.argv", ["start.py", "--station"]), \
+        self.assertEqual(StationPrivacy(self.directory).reset_state()["phase"], "pending")
+        with patch("start.data_home", return_value=self.directory), patch("sys.argv", ["start.py", "--station"]), \
                 patch("start.Gateway") as gateway, patch("reader.make_reader", side_effect=AssertionError("must not resume")), \
                 patch("builtins.input", side_effect=AssertionError("must not auto-setup")):
             main()
@@ -206,7 +211,7 @@ class PrivacyGatewayTest(unittest.TestCase):
         status, scope, _ = self.request("privacy", {"meter": METER}, cookie=cookie)
         self.assertTrue(scope["externalCredential"])
         self.assertTrue(scope["serviceStopRequired"])
-        owned = Path(self.temp.name) / "am550-key.cred"
+        owned = self.directory / "am550-key.cred"
         owned.write_bytes(b"synthetic encrypted credential")
         confirmation = self.prepare(cookie)
         result = self.request("erase", {"meter": METER, "confirmation": confirmation}, cookie=cookie)[1]
@@ -215,7 +220,7 @@ class PrivacyGatewayTest(unittest.TestCase):
         self.assertTrue(result["serviceStopRequired"])
 
     def test_inactive_history_and_expired_metadata_clean_without_client(self):
-        path = db_path(self.temp.name, "b")
+        path = db_path(self.directory, "b")
         old = Collector(path, METER, lambda: None)
         with old._db:
             old._db.execute("INSERT INTO intervals VALUES (?,1)", (time.time_ns() // 1_000_000 - 91 * DAY_MS,))
