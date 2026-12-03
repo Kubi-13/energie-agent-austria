@@ -1,0 +1,8 @@
+LICENSE
+README.txt
+app.ico
+dist/modules/agent-port.js
+dist/modules/day-analysis.js
+windows/demo/demo.css
+windows/demo/demo.js
+windows/demo/index.html

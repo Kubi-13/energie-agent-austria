@@ -1,5 +1,36 @@
 # Windows-Installer für Energie Agent Austria
 
+## Beispieldaten unter Windows 11 x64 ansehen
+
+1. Lade den [Windows-Installer](https://github.com/Kubi-13/energie-agent-austria/releases/download/v0.17.1-alpha.3/Energie-Agent-Austria-0.17.1-Windows-Demo-x64.msi) herunter, öffne die MSI-Datei und wähle **Installieren**. Die Alpha ist unsigniert.
+2. Öffne im Startmenü **Energie Agent Austria Demo**. Der für HTML-Dateien eingestellte Browser zeigt sofort einen erfundenen Tag mit 96 Viertelstundenwerten. Falls Windows nach einer App zum Öffnen fragt, wähle deinen Browser.
+3. Lies die lokale Auswertung unter dem Diagramm. Zum Beenden schließt du den Tab. Unter **Einstellungen → Apps → Installierte Apps → Energie Agent Austria Demo** kannst du die Demo wieder entfernen.
+
+Die Demo benötigt einen Browser mit JavaScript und funktioniert offline. Alle für die Anzeige nötigen Dateien liegen im Installationsordner des Benutzers. Das Paket enthält keinen Portaladapter, keinen Passwortdialog und keinen Dienst. Für die Benutzung brauchst du weder Python noch Node.js.
+
+### Paket lokal bauen
+
+Der Build-Rechner braucht Python ab 3.11, Windows PowerShell, Windows Installer, `makecab` und das Microsoft-Orca-Schemapaket aus dem Windows SDK. Führe im Projektordner folgenden Befehl aus.
+
+```powershell
+py -3 -B scripts/build_windows.py
+```
+
+Das MSI liegt anschließend unter `output/windows-demo/`. Python wird auf dem Rechner zum Bauen des Pakets gebraucht. Die lokal getestete Ausgabe ist unsigniert. Die [MIT-Lizenz](../LICENSE) liegt bei.
+
+### Lokaler Test am 3. Dezember 2026
+
+Der Installationstest verwendete das MSI mit SHA-256 `a8ac8e3d10b013dd4410b9c98ef50cea348241fe0e11dd2c4872fbc3c53867fb`. Auf Windows 11 ließ es sich für einen Benutzer installieren, über die angelegte Verknüpfung öffnen und wieder deinstallieren. Python und Node.js standen beim Start über den Suchpfad nicht zur Verfügung.
+
+Im Offline-Test mit Chrome zeigte die installierte Seite 96 Viertelstundenwerte, insgesamt 7,56 kWh und vier Agentenhinweise. Ein zusätzlich übergebener Portalparameter zeigte denselben Beispieltag. In beiden Durchläufen wurden keine Anmeldefelder, externen Anfragen oder WebSockets beobachtet.
+
+Der Installer für `v0.17.1-alpha.3` wurde auf Windows 11 ebenfalls installiert und deinstalliert. Die Startmenü-Verknüpfung verwies auf die installierte lokale Seite. Im isolierten Offline-Chrome zeigte diese Seite 96 Viertelstundenwerte, vier Agentenhinweise und ausdrücklich „Der Verbrauch im Beispielhaushalt beträgt 7,56 kWh.“ Auch mit einem Portalparameter erschienen dieselben Werte. Die Seite öffnete keine Eingabefelder und stellte keine Netzwerkanfragen. Die SHA-256-Prüfsumme des getesteten MSI ist `1357da2d6998e91d3380f4844a1e406dc9f77e1b83fdd67da262d2a92e492692`. [Prüfsummendatei herunterladen](https://github.com/Kubi-13/energie-agent-austria/releases/download/v0.17.1-alpha.3/Energie-Agent-Austria-0.17.1-Windows-Demo-x64.msi.sha256)
+
+<details>
+<summary>Archiv der früheren privaten Portaltest-Pakete</summary>
+
+Die folgenden Anleitungen, Dateinamen und Prüfergebnisse beziehen sich auf die damaligen Entwicklerpakete mit Portalzugang.
+
 Stand: 3. Dezember 2026 · Version 0.17.1 · privater Test für Windows 11 x64.
 
 **Aktuelle Freigabe: ausschließlich künstliche Tests. Keine echten Zugangsdaten eingeben und keinen echten Portalversuch starten.** Die im [Sicherheitsgate vor echten Zugangsdaten](SICHERHEITSFREIGABE.md) beschriebene Freigabe wurde noch nicht erteilt. Eine Zusage „99 % sicher“ ist durch die bisherigen Prüfungen nicht begründbar.
@@ -210,3 +241,5 @@ Die lokalen Rohprotokolle und das Ergebnis liegen unter `output/windows-lifecycl
 Dieser Test bestätigt den Ablauf im vorhandenen Benutzerkonto mit einem ausdrücklich gewählten Testverzeichnis. Er ersetzt keine Abnahme auf einem frischen Windows-System, unter zusätzlichen Benutzerkonten, mit dem interaktiven Installationsdialog oder beim Upgrade zwischen verschiedenen Versionen. Das Testprodukt ist anschließend nicht installiert geblieben.
 
 Die Tests verwenden künstliche Daten. Geprüft werden Laufzeitpfade, Junction-Angriffe, beschädigte und fehlende Programmdateien, unzulässige Startargumente, Archivpfad-Manipulationen, festgelegte Dateiauswahl sowie tatsächliche MSI-Datenbankinhalte. Zusätzlich wird der bekannte lokale Angriffstestbestand mit der offiziellen gebündelten Node-Version ausgeführt. Die Installerprüfung und der reale Installations-/Deinstallationsablauf werden getrennt von diesen Komponententests dokumentiert. Ein Sicherheitszertifikat wird daraus nicht abgeleitet.
+
+</details>

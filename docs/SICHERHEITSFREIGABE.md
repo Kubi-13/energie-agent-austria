@@ -1,6 +1,6 @@
 # Sicherheit vor echten Zugangsdaten
 
-Stand: 3. Dezember 2026. Der Nutzer verlangt eine sehr hohe Sicherheit, bevor er sich für den Test im Portal anmeldet. **Eine Zusage „99 % sicher“ ist durch den vorhandenen Prüfstand nicht begründbar. Der private Portalweg ist derzeit nicht für einen Test mit echten Zugangsdaten freigegeben.** Künstliche lokale Prüfungen bleiben möglich.
+Stand: 3. Dezember 2026. **Für die Nutzung des experimentellen Portalzugangs mit echten Zugangsdaten steht die Sicherheitsfreigabe aus.** Die bisherigen Prüfungen verwenden künstliche Daten.
 
 Eine Anzahl bestandener Tests ist kein Maß für die Wahrscheinlichkeit eines Angriffs. Ein funktionierender Installer, Verschlüsselung oder eine MIT-Lizenz bestätigt auch keine allgemeine Sicherheit oder DSGVO-Konformität. Die folgenden Grenzen und Nachweise gelten für den jeweiligen geprüften Paketstand; spätere Änderungen benötigen eine erneute Bewertung ihres betroffenen Umfangs.
 

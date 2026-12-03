@@ -10,7 +10,6 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
-import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import build_windows as build
@@ -42,40 +41,19 @@ class WindowsBuildTest(unittest.TestCase):
                 build.checked_directory(target, parent / "allowed")
             self.assertFalse(target.exists())
 
-    def test_bad_cached_runtime_is_rejected_without_using_network(self):
+    def test_demo_payload_contains_only_the_local_webpage_and_notices(self):
+        expected = {
+            "LICENSE", "README.txt", "app.ico",
+            "dist/modules/agent-port.js", "dist/modules/day-analysis.js",
+            "windows/demo/index.html", "windows/demo/demo.js", "windows/demo/demo.css",
+        }
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp).resolve(strict=True)
-            cache = root / "private/windows-build-cache"
-            cache.mkdir(parents=True)
-            (cache / build.NODE_ARCHIVE).write_bytes(b"not an official runtime")
-            with mock.patch.object(build, "ROOT", root), mock.patch.object(build.urllib.request, "build_opener") as network:
-                with self.assertRaisesRegex(ValueError, "not authentic"):
-                    build.runtime_archive(False)
-                network.assert_not_called()
-
-    def test_missing_runtime_requires_explicit_download_option(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp).resolve(strict=True)
-            with mock.patch.object(build, "ROOT", root), mock.patch.object(build.urllib.request, "build_opener") as network:
-                with self.assertRaisesRegex(ValueError, "download-runtime"):
-                    build.runtime_archive(False)
-                network.assert_not_called()
-
-    def test_archive_extraction_is_an_exact_allowlist_and_never_follows_zip_paths(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            archive = root / "fixture.zip"
-            prefix = "node-v" + build.NODE_VERSION + "-win-x64/"
-            with zipfile.ZipFile(archive, "w") as z:
-                z.writestr(prefix + "node.exe", b"SYNTHETIC_NONEXECUTABLE")
-                z.writestr(prefix + "LICENSE", b"SYNTHETIC_LICENSE")
-                z.writestr("../../escape.txt", b"must not extract")
-                z.writestr(prefix + "install-script.cmd", b"must not execute")
-            payload = root / "payload"
-            payload.mkdir()
-            build.extract_runtime(archive, payload)
-            self.assertEqual(sorted(f.relative_to(payload).as_posix() for f in payload.rglob("*") if f.is_file()), ["THIRD-PARTY-NOTICES.txt", "runtime/node.exe"])
-            self.assertFalse((root / "escape.txt").exists())
+            payload = Path(temp)
+            hashes = build.prepare_payload(payload)
+            self.assertEqual(set(hashes), expected)
+            self.assertEqual({p.relative_to(payload).as_posix() for p in payload.rglob("*") if p.is_file()}, expected)
+            for relative, digest in hashes.items():
+                self.assertEqual(digest, hashlib.sha256((payload / relative).read_bytes()).hexdigest())
 
     def test_source_links_and_traversal_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -54,6 +54,7 @@ docs/DATENSCHUTZ-KONZEPT.md
 docs/ROADMAP.md
 docs/SECURITY-REVIEW.md
 docs/ALPHA-0.17.1.md
+docs/ALPHA-0.17.1-alpha.3.md
 docs/TESTDATA.md
 docs/VEROEFFENTLICHUNG.md
 docs/VORBEREITETE-STATION.md
@@ -184,6 +185,11 @@ windows/Launcher.cs
 windows/IconBuilder.cs
 windows/launcher.manifest
 windows/README-installed.txt
+windows/demo-payload.txt
+windows/demo/index.html
+windows/demo/demo.css
+windows/demo/demo.js
+tests/windows-demo.test.cjs
 windows/build-msi.ps1
 scripts/build_windows.py
 tests/test_windows_build.py

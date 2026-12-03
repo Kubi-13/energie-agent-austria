@@ -10,7 +10,7 @@ Während der manuellen Anmeldung bleibt der Portal-Tab ohne Debugging-Anbindung.
 
 ## Eine Schwachstelle vertraulich melden
 
-Für den Windows-Installer gelten zusätzlich persönliche Installation ohne Administratorrechte, gebündelte und beim Build geprüfte offizielle Laufzeit, ein Launcher mit einkompilierten Dateihashes sowie getrennte persönliche Laufzeitdaten. Der private MSI-Testbuild ist zunächst unsigniert. Signatur, Aktualisierung, Löschgrenzen und offene Veröffentlichungsprüfungen sind in [WINDOWS-INSTALLER.md](docs/WINDOWS-INSTALLER.md) beschrieben.
+Der aktuelle Windows-Demo-Installer enthält eine lokale Beispielseite und die für ihre Anzeige benötigten Dateien. Der Browser öffnet die Datei direkt. Das Paket enthält weder den Portaladapter noch einen Webserver oder eine Anmeldung. Die früheren Portaltest-Pakete haben einen anderen Funktionsumfang. [Windows-Demo und archivierte Paketprüfungen](docs/WINDOWS-INSTALLER.md)
 
 Öffne im GitHub-Repository den Sicherheitsbereich und wähle **Report a vulnerability**, sobald diese Funktion verfügbar ist. Gib den betroffenen Stand (Tag oder Commit), Betriebssystem, Betriebsart und die mögliche Auswirkung an. Verwende für ein Beispiel erfundene Werte.
 

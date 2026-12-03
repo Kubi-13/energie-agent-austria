@@ -1,5 +1,7 @@
 # Privater Windows-Test mit eigener Portal-Anmeldung
 
+Dieser Bericht betrifft den gesonderten Portal-Prototyp und dessen frühere Testpakete. Der aktuelle [Windows-Demo-Installer](WINDOWS-INSTALLER.md) öffnet ausschließlich den erfundenen Beispieltag.
+
 Stand: 3. Dezember 2026. **Experiment für Windows 11; noch kein mit einem echten Konto bestätigter Portalabruf.** Dieser zusätzliche Startweg ist von der Android-App, ihrer Historie und dem genehmigungspflichtigen API-Zugang getrennt.
 
 **Der private Portalweg ist derzeit nicht für echte Zugangsdaten oder einen echten Portaltest freigegeben.** Eine Zusage „99 % sicher“ lässt sich aus den bisherigen Prüfungen nicht ableiten. Bis zur gesonderten Freigabe ausschließlich künstliche Daten und die Simulation verwenden. [Sicherheitsfreigabe und offene Voraussetzungen](SICHERHEITSFREIGABE.md)

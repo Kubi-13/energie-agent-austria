@@ -25,10 +25,11 @@ class WindowsMsiTest(unittest.TestCase):
         cls.base = Path(cls.temp.name).resolve()
         cls.payload = cls.base / "payload"
         cls.payload.mkdir()
-        (cls.payload / "EnergieAgentAustria.exe").write_bytes(b"Synthetic fixture only; not executable.")
-        (cls.payload / "LICENSE").write_bytes((ROOT / "LICENSE").read_bytes())
-        (cls.payload / "portal_test").mkdir()
-        (cls.payload / "portal_test/main.cjs").write_text("// Synthetic fixture only\n", encoding="ascii")
+        cls.manifest = (ROOT / "windows/demo-payload.txt").read_text(encoding="utf-8").splitlines()
+        for relative in cls.manifest:
+            file = cls.payload / relative
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes((ROOT / "LICENSE").read_bytes() if relative == "LICENSE" else b"Synthetic fixture")
         cls.msi = cls.base / "test.msi"
         result = cls.build(cls.payload, cls.msi)
         if result.returncode:
@@ -90,15 +91,18 @@ $result|ConvertTo-Json -Depth 10 -Compress
         self.assertEqual(props["ErrorDialog"], "ErrorDlg")
 
     def test_payload_and_cleanup_are_limited_to_program_files(self):
-        self.assertEqual(len(self.data["File"]), 3)
+        self.assertEqual(len(self.data["File"]), len(self.manifest))
         names = {row[2].split("|", 1)[-1] for row in self.data["File"]}
-        self.assertEqual(names, {"EnergieAgentAustria.exe", "LICENSE", "main.cjs"})
+        self.assertEqual(names, {Path(relative).name for relative in self.manifest})
         for row in self.data["RemoveFile"]:
             self.assertEqual(row[2], "", "only empty program directories may be removed")
             self.assertEqual(row[4], "2")
             self.assertNotIn(row[3], {"LocalAppDataFolder", "ProgramMenuFolder"})
         directories = {row[0]: row for row in self.data["Directory"]}
-        self.assertEqual(directories["INSTALLDIR"][1], "ProgramsDirectory")
+        self.assertEqual(directories["INSTALLDIR"][1:], ["ProgramsDirectory", "EAADEMO|EnergieAgentAustriaDemo"])
+        self.assertEqual(directories["ApplicationMenu"][2], "EAADEMO|Energie Agent Austria Demo")
+        self.assertTrue(all(row[2].startswith(r"Software\EnergieAgentAustria\DemoInstaller")
+                            for row in self.data["Registry"]))
         self.assertEqual(directories["ProgramsDirectory"][1], "LocalAppDataFolder")
         self.assertIn(["INSTALLDIR", "PreviousInstallDirectory"], self.data["AppSearch"])
         self.assertTrue(any(row[0] == "PreviousInstallDirectory" and row[1] == "1" and row[3] == "InstallDir"
@@ -118,7 +122,12 @@ $result|ConvertTo-Json -Depth 10 -Compress
         controls = self.data["Control"]
         self.assertTrue(any(row[0] == "WelcomeDlg" and row[2] == "ScrollableText" and "MIT License" in row[9] for row in controls))
         self.assertTrue(all(row[1] == "ApplicationMenu" and row[4].startswith("[#") for row in self.data["Shortcut"]))
-        self.assertEqual({row[5] for row in self.data["Shortcut"]}, {"", "--simulation"})
+        self.assertEqual(len(self.data["Shortcut"]), 1)
+        shortcut = self.data["Shortcut"][0]
+        index_file = next(row for row in self.data["File"] if row[2].endswith("|index.html"))
+        self.assertEqual(shortcut[4], "[#" + index_file[0] + "]")
+        self.assertEqual(shortcut[5], "")
+        self.assertEqual(shortcut[2].split("|")[-1], "Energie Agent Austria Demo")
         self.assertTrue(any(row[0] == "FilesInUse" and row[2] == "ListBox" and row[8] == "FileInUseProcess" for row in controls))
         error_buttons = [row for row in controls if row[0] == "ErrorDlg" and row[2] == "PushButton"]
         self.assertEqual(len(error_buttons), 7)
@@ -129,6 +138,20 @@ $result|ConvertTo-Json -Depth 10 -Compress
         result = self.build(self.payload, self.msi)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.msi.read_bytes(), before)
+
+    def test_portal_code_cannot_be_added_to_demo_package(self):
+        folder = self.payload / "portal_test"
+        folder.mkdir()
+        unexpected = folder / "main.cjs"
+        unexpected.write_text("// Synthetic fixture", encoding="ascii")
+        try:
+            destination = self.base / "with-portal.msi"
+            result = self.build(self.payload, destination)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(destination.exists())
+        finally:
+            unexpected.unlink()
+            folder.rmdir()
 
     def test_private_payload_files_are_rejected_before_publication(self):
         private_file = self.payload / "private.key"

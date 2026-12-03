@@ -1,12 +1,12 @@
 # Verbindliches Projektziel
 
-Stand: 3. Dezember 2026. Diese Festlegung ergänzt das ursprüngliche Projektziel und berücksichtigt die ausdrückliche Korrektur des Nutzers.
+Energie Agent Austria ist ein MIT-lizenziertes Softwareprojekt für Haushalte in Österreich. Alle erhalten dieselbe Anwendung. Beispiele werden aus erfundenen Werten erzeugt. Eine spätere freigegebene Zähleranbindung richtet jeder Haushalt freiwillig in seiner eigenen Installation ein.
 
-**Aktuelle Voraussetzung vor einem echten Portaltest:** Der Nutzer verlangt zuerst eine sehr hohe Sicherheit („99 %“). Ein solcher Prozentwert ist nicht seriös zugesichert. Deshalb werden zunächst ausschließlich künstliche Daten verwendet und konkrete Angriffswege, Paketstart, Speicherung und Löschung geprüft. Der aktuelle Portalweg ist noch nicht für echte Zugangsdaten freigegeben. Die nachvollziehbaren Freigabepunkte und offenen Risiken stehen in [SICHERHEITSFREIGABE.md](SICHERHEITSFREIGABE.md); bestandene Komponententests ersetzen weder die Gesamtprüfung noch ein unabhängiges Audit.
+Der experimentelle Portalweg wird mit künstlichen Daten geprüft. Vor der Nutzung mit echten Zugangsdaten müssen die offenen Fragen zum Anmeldeweg, zur Speicherung, zur Löschung und zu den Berechtigungen geklärt sein. [Kriterien für die Sicherheitsfreigabe](SICHERHEITSFREIGABE.md)
 
 ## Nächster Meilenstein: begrenzter privater Windows-Test
 
-Der am 3. Dezember ergänzte Auftrag lautet: Den Anmeldeweg weiter absichern und den vollständigen Ablauf mit künstlichen Daten prüfen, bevor echte Portal-Zugangsdaten eingesetzt werden. Dafür gelten vier konkrete Arbeitspunkte:
+Für die Erprobung des Anmeldewegs mit künstlichen Daten gelten die folgenden Arbeitspunkte.
 
 1. **Anmeldeweg:** Die Verarbeitung sensibler Browserdaten minimieren und Abbruch, Auswahlbindung sowie Sitzungsbereinigung prüfen. Die erforderliche unabhängige Beurteilung bleibt von internen Entwicklungsprüfungen getrennt. Ein gewöhnliches Portaltoken ist keine nachgewiesene Nur-Lesen-Berechtigung.
 2. **Erlaubter Zugang:** Klären, unter welchen Bedingungen Wiener Netze den lokalen automatisierten Abruf nach persönlicher Anmeldung gestattet. Ein normales Portal-Konto allein belegt diese Freigabe nicht. Eine Anfrage darf vorbereitet, aber ohne ausdrücklichen Sendeauftrag nicht versandt werden.
@@ -64,7 +64,7 @@ Die Vorbereitung einer gemeinsamen Schnittstelle erfüllt dieses zusätzliche Zi
 
 Die Anwendung soll gängige Smartmeter-Modelle und die wichtigsten Betriebssysteme schrittweise in ganz Österreich abdecken. Ausgangspunkt ist Wien, einschließlich des Wiener Iskraemeco AM550; alle neun Bundesländer und ihre Stromnetzgebiete gehören zum Gesamtziel. Sie wird nicht auf Zugangsdaten, Geräte, Verträge oder Einstellungen einer einzelnen Person zugeschnitten.
 
-Mit dem persönlichen Profil sind die Einstellungen für den eigenen Zähler gemeint: Netzbetreiber, Datenverbindung, Stromanbieter, Vertrag und Agentenwahl. Eine Mehrhaushaltsverwaltung mit mehreren Profilen innerhalb derselben App ist kein Teil dieses Ziels. Der irrtümlich dafür angesetzte Umbau wurde vor Dateiänderungen gestoppt.
+Pro Installation ist ein Zähler vorgesehen. Netzbetreiber, Verbindung, freiwillige Vertragsangaben und Agentenwahl gehören zu den Einstellungen des jeweiligen Haushalts. Veröffentlichte Programmdateien, Tests und Demo enthalten ausschließlich künstliche Beispieldaten, soweit sie Haushaltsdaten zeigen.
 
 ## Einfacher Ablauf
 

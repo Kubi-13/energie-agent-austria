@@ -27,7 +27,7 @@ function Assert-UnlinkedPath([string]$Path) {
 }
 function Stable-Guid([string]$Name) {
     $sha = [Security.Cryptography.SHA256]::Create()
-    try { $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes('EnergieAgentAustria.WindowsMSI.v1/' + $Name)) }
+    try { $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes('EnergieAgentAustria.WindowsDemoMSI.v1/' + $Name)) }
     finally { $sha.Dispose() }
     $guidBytes = New-Object byte[] 16
     [Array]::Copy($bytes, $guidBytes, 16)
@@ -62,7 +62,7 @@ function Msi-Stream([string]$Table,[string]$Name,[string]$File) {
 }
 function Add-Property([string]$Name,[string]$Value) { Msi-Insert 'Property' @('Property','Value') @($Name,$Value) }
 function Add-Component([string]$Id,[string]$Directory) {
-    Msi-Insert 'Registry' @('Registry','Root','Key','Name','Value','Component_') @(('R'+$Id),1,'Software\EnergieAgentAustria\Installer\Components',$Id,$Version,$Id)
+    Msi-Insert 'Registry' @('Registry','Root','Key','Name','Value','Component_') @(('R'+$Id),1,'Software\EnergieAgentAustria\DemoInstaller\Components',$Id,$Version,$Id)
     Msi-Insert 'Component' @('Component','ComponentId','Directory_','Attributes','KeyPath') @($Id,(Stable-Guid ('component/'+$Id)),$Directory,260,('R'+$Id))
     Msi-Insert 'FeatureComponents' @('Feature_','Component_') @('Application',$Id)
 }
@@ -135,8 +135,18 @@ Assert-UnlinkedPath $payload
 Assert-UnlinkedPath $output
 if (!(Test-Path -LiteralPath $payload -PathType Container)) { throw 'Payload folder is missing.' }
 if (Test-Path -LiteralPath $output) { throw 'Refusing to overwrite an existing MSI.' }
-foreach ($required in @('EnergieAgentAustria.exe','LICENSE')) {
-    if (!(Test-Path -LiteralPath (Join-Path $payload $required) -PathType Leaf)) { throw ('Payload file is missing: ' + $required) }
+# Require the complete, reviewed file list even when the PowerShell packager is called directly.
+$manifest = Join-Path $PSScriptRoot 'demo-payload.txt'
+Assert-UnlinkedPath $manifest
+$expected = @([IO.File]::ReadAllLines($manifest) | ForEach-Object { $_.Replace('/', '\') })
+foreach ($relative in $expected) {
+    if (!$relative -or $relative -notmatch '^[A-Za-z0-9_.\\-]+$' -or
+        [IO.Path]::IsPathRooted($relative) -or ($relative -split '\\') -contains '..') {
+        throw 'Invalid demo payload manifest.'
+    }
+    if (!(Test-Path -LiteralPath (Join-Path $payload $relative) -PathType Leaf)) {
+        throw ('Demo payload file is missing: ' + $relative)
+    }
 }
 $files = New-Object 'System.Collections.Generic.List[object]'
 $folders = New-Object 'System.Collections.Generic.List[string]'
@@ -151,11 +161,15 @@ while ($queue.Count) {
             $relative -match '(^|\\)(private|imports|exports|backups|node_modules)(\\|$)' -or
             $entry.Extension -match '^\.(pem|key|pfx|p12|jks|keystore|cred|db|log|sqlite.*)$') { throw ('Non-public payload path rejected: ' + $relative) }
         if ($entry.PSIsContainer) { $folders.Add($relative); $queue.Enqueue($entry.FullName) }
-        else { if ($entry.Length -gt 512MB) { throw 'Payload file is too large.' }; $files.Add($entry) }
+        else {
+            if ($expected -cnotcontains $relative) { throw ('Unexpected demo payload file: ' + $relative) }
+            if ($entry.Length -gt 4MB) { throw 'Demo payload file is too large.' }
+            $files.Add($entry)
+        }
     }
 }
 $files = @($files | Sort-Object FullName)
-if ($files.Count -gt 1000 -or $files.Count -lt 2) { throw 'Unsupported payload file count.' }
+if ($files.Count -ne $expected.Count) { throw 'Unexpected demo payload file count.' }
 if (!$ProductCode) { $ProductCode = Stable-Guid ('product/'+$Version) }
 else { $ProductCode = '{' + ([Guid]::Parse($ProductCode)).ToString().ToUpperInvariant() + '}' }
 $upgradeCode = Stable-Guid 'upgrade/x64/per-user'
@@ -205,9 +219,9 @@ try {
     if (!$SchemaDatabase) { $SchemaDatabase=Find-SdkSchema $work }
     Copy-Validation $SchemaDatabase $schemas
     $properties = [ordered]@{
-        ProductCode=$ProductCode; UpgradeCode=$upgradeCode; ProductName='Energie Agent Austria'; ProductVersion=$Version;
+        ProductCode=$ProductCode; UpgradeCode=$upgradeCode; ProductName='Energie Agent Austria Demo'; ProductVersion=$Version;
         ProductLanguage='1031'; Manufacturer='Energie Agent Austria contributors'; INSTALLLEVEL='1';
-        ARPNOMODIFY='1'; ARPCOMMENTS='Privater Portaltest. Keine eigene Cloud. MIT-Lizenz. Noch kein bestaetigter Echtabruf.';
+        ARPNOMODIFY='1'; ARPCOMMENTS='Lokale Demo mit erfundenen Stromwerten. MIT-Lizenz.';
         ARPURLINFOABOUT='https://github.com/Kubi-13/energie-agent-austria';
         SecureCustomProperties='EAAOLDPRODUCTS;EAANEWERPRODUCTS;EAAWINDOWSBUILD';
         DefaultUIFont='Normal'; REBOOT='ReallySuppress'; MSIRESTARTMANAGERCONTROL='Disable'; ErrorDialog='ErrorDlg'
@@ -218,7 +232,7 @@ try {
     # Remember the chosen directory so repair/upgrade/uninstall cost the original files.
     # This is local HKCU installer metadata, never a path accepted from the web UI.
     Msi-Insert 'AppSearch' @('Property','Signature_') @('INSTALLDIR','PreviousInstallDirectory')
-    Msi-Insert 'RegLocator' @('Signature_','Root','Key','Name','Type') @('PreviousInstallDirectory',1,'Software\EnergieAgentAustria\Installer','InstallDir',18)
+    Msi-Insert 'RegLocator' @('Signature_','Root','Key','Name','Type') @('PreviousInstallDirectory',1,'Software\EnergieAgentAustria\DemoInstaller','InstallDir',18)
     Msi-Insert 'LaunchCondition' @('Condition','Description') @('NOT ALLUSERS','Dieses Paket installiert nur fuer dein eigenes Windows-Benutzerkonto.')
     Msi-Insert 'LaunchCondition' @('Condition','Description') @('Installed OR (VersionNT64 AND MsiNTProductType = 1 AND EAAWINDOWSBUILD >= 22000)','Windows 11 auf einem 64-Bit-PC wird benoetigt.')
     Msi-Insert 'LaunchCondition' @('Condition','Description') @('NOT EAANEWERPRODUCTS','Eine neuere Version ist bereits installiert. Eine aeltere Version wird nicht darueber installiert.')
@@ -227,9 +241,9 @@ try {
     Msi-Insert 'Directory' @('Directory','Directory_Parent','DefaultDir') @('TARGETDIR',$null,'SourceDir')
     Msi-Insert 'Directory' @('Directory','Directory_Parent','DefaultDir') @('LocalAppDataFolder','TARGETDIR','.')
     Msi-Insert 'Directory' @('Directory','Directory_Parent','DefaultDir') @('ProgramsDirectory','LocalAppDataFolder','Programs')
-    Msi-Insert 'Directory' @('Directory','Directory_Parent','DefaultDir') @('INSTALLDIR','ProgramsDirectory','EAA|EnergieAgentAustria')
+    Msi-Insert 'Directory' @('Directory','Directory_Parent','DefaultDir') @('INSTALLDIR','ProgramsDirectory','EAADEMO|EnergieAgentAustriaDemo')
     Msi-Insert 'Directory' @('Directory','Directory_Parent','DefaultDir') @('ProgramMenuFolder','TARGETDIR','.')
-    Msi-Insert 'Directory' @('Directory','Directory_Parent','DefaultDir') @('ApplicationMenu','ProgramMenuFolder','EAA|Energie Agent Austria')
+    Msi-Insert 'Directory' @('Directory','Directory_Parent','DefaultDir') @('ApplicationMenu','ProgramMenuFolder','EAADEMO|Energie Agent Austria Demo')
     $directoryIds = @{ ''='INSTALLDIR' }
     $folderNumber=0
     foreach ($relative in @($folders | Sort-Object { $_.Split('\').Length }, { $_ })) {
@@ -237,10 +251,10 @@ try {
         $parentRelative=[IO.Path]::GetDirectoryName($relative); if (!$parentRelative) { $parentRelative='' }
         Msi-Insert 'Directory' @('Directory','Directory_Parent','DefaultDir') @($id,$directoryIds[$parentRelative],($id+'|'+[IO.Path]::GetFileName($relative)))
     }
-    Msi-Insert 'Feature' @('Feature','Title','Description','Display','Level','Directory_','Attributes') @('Application','Energie Agent Austria','Privater lokaler Verbrauchstest',1,1,'INSTALLDIR',0)
+    Msi-Insert 'Feature' @('Feature','Title','Description','Display','Level','Directory_','Attributes') @('Application','Energie Agent Austria','Beispielverbrauch und lokale Agentenhinweise',1,1,'INSTALLDIR',0)
     $cabLines = New-Object 'System.Collections.Generic.List[string]'
     foreach ($line in @('.OPTION EXPLICIT','.Set CabinetNameTemplate=payload.cab',('.Set DiskDirectoryTemplate="'+$work+'"'),'.Set CompressionType=MSZIP','.Set Cabinet=on','.Set Compress=on','.Set MaxDiskSize=0','.Set MaxCabinetSize=0',('.Set RptFileName="'+ (Join-Path $work 'cab.rpt')+'"'),('.Set InfFileName="'+ (Join-Path $work 'cab.inf')+'"'))) { $cabLines.Add($line) }
-    $fileNumber=0; $launcherId=$null; $launcherComponent=$null
+    $fileNumber=0; $pageId=$null; $pageComponent=$null
     foreach ($file in $files) {
         $fileNumber++; $relative=$file.FullName.Substring($payload.Length+1); $id='F'+$fileNumber.ToString('D6')
         $parentRelative=[IO.Path]::GetDirectoryName($relative); if (!$parentRelative) { $parentRelative='' }
@@ -255,14 +269,14 @@ try {
             finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($hash) }
         }
         $cabLines.Add('"'+$file.FullName+'" '+$id)
-        if ($relative -eq 'EnergieAgentAustria.exe') { $launcherId=$id; $launcherComponent=$component }
+        if ($relative -eq 'windows\demo\index.html') { $pageId=$id; $pageComponent=$component }
     }
     Add-Component 'MenuComponent' 'ApplicationMenu'
-    Msi-Insert 'Registry' @('Registry','Root','Key','Name','Value','Component_') @('RInstallDirectory',1,'Software\EnergieAgentAustria\Installer','InstallDir','[INSTALLDIR]','MenuComponent')
+    Msi-Insert 'Registry' @('Registry','Root','Key','Name','Value','Component_') @('RInstallDirectory',1,'Software\EnergieAgentAustria\DemoInstaller','InstallDir','[INSTALLDIR]','MenuComponent')
     $iconName=$null
     if (Test-Path -LiteralPath (Join-Path $payload 'app.ico') -PathType Leaf) { $iconName='app.ico'; Msi-Stream 'Icon' $iconName (Join-Path $payload 'app.ico'); Add-Property 'ARPPRODUCTICON' $iconName }
-    Msi-Insert 'Shortcut' @('Shortcut','Directory_','Name','Component_','Target','Description','Icon_','ShowCmd','WkDir') @('Launch','ApplicationMenu','EAA|Energie Agent Austria',$launcherComponent,('[#'+$launcherId+']'),'Energie Agent Austria starten',$iconName,1,'INSTALLDIR')
-    Msi-Insert 'Shortcut' @('Shortcut','Directory_','Name','Component_','Target','Arguments','Description','Icon_','ShowCmd','WkDir') @('Simulation','ApplicationMenu','EAADEMO|Mit Beispieldaten ausprobieren',$launcherComponent,('[#'+$launcherId+']'),'--simulation','Nur erfundene Verbrauchswerte',$iconName,1,'INSTALLDIR')
+    if (!$pageId) { throw 'Demo start page missing.' }
+    Msi-Insert 'Shortcut' @('Shortcut','Directory_','Name','Component_','Target','Description','Icon_','ShowCmd','WkDir') @('Launch','ApplicationMenu','EAADEMO|Energie Agent Austria Demo',$pageComponent,('[#'+$pageId+']'),'Beispielverbrauch im Standardbrowser ansehen',$iconName,1,'INSTALLDIR')
     foreach ($dir in @('ApplicationMenu','INSTALLDIR','ProgramsDirectory') + @($directoryIds.Values | Where-Object { $_ -ne 'INSTALLDIR' })) {
         Msi-Insert 'RemoveFile' @('FileKey','Component_','DirProperty','InstallMode') @(('Empty'+$dir),'MenuComponent',$dir,2)
     }
@@ -286,10 +300,10 @@ try {
     Msi-Insert 'TextStyle' @('TextStyle','FaceName','Size','Color','StyleBits') @('Heading','Segoe UI',16,10053270,1)
     foreach ($dialog in @('WelcomeDlg','MaintenanceDlg')) {
         $first=if($dialog -eq 'WelcomeDlg'){'Install'}else{'Repair'}
-        Msi-Insert 'Dialog' @('Dialog','HCentering','VCentering','Width','Height','Attributes','Title','Control_First','Control_Default','Control_Cancel') @($dialog,50,50,480,370,3,'Energie Agent Austria - Installation',$first,$first,'Cancel')
-        Add-Control $dialog 'Heading' 'Text' 20 12 440 28 '{\Heading}Energie Agent Austria' $null
-        Add-Control $dialog 'Details' 'Text' 20 46 440 55 'Private Testversion fuer Windows 11. Nur dein Benutzerkonto. Keine eigene Cloud, kein Autostart. Chrome oder Edge wird benoetigt. Echtabruf noch nicht bestaetigt. Vor Update/Entfernen: App mit Test beenden schliessen.' $null
-        $notice=if($PublisherSigned){'MIT gilt fuer den Projektcode. Hinweise zu mitgelieferter Software werden mitinstalliert.'}else{'Dieses Testpaket ist nicht digital signiert. MIT gilt fuer den Projektcode; Hinweise zu mitgelieferter Software werden mitinstalliert.'}
+        Msi-Insert 'Dialog' @('Dialog','HCentering','VCentering','Width','Height','Attributes','Title','Control_First','Control_Default','Control_Cancel') @($dialog,50,50,480,370,3,'Energie Agent Austria Demo - Installation',$first,$first,'Cancel')
+        Add-Control $dialog 'Heading' 'Text' 20 12 440 28 '{\Heading}Energie Agent Austria Demo' $null
+        Add-Control $dialog 'Details' 'Text' 20 46 440 55 'Oeffne Energie Agent Austria Demo nach der Installation im Startmenue. Dein Standardbrowser zeigt einen erfundenen Beispieltag an. Die Demo funktioniert offline.' $null
+        $notice=if($PublisherSigned){'Die MIT-Lizenz fuer den Projektcode liegt der Demo bei.'}else{'Dieses lokale Testpaket hat keine Herausgebersignatur. Die MIT-Lizenz liegt bei.'}
         Add-Control $dialog 'Notice' 'Text' 20 294 440 28 $notice $null
         Add-Control $dialog 'Cancel' 'PushButton' 365 335 95 23 'Abbrechen' $first
         Add-Event $dialog 'Cancel' 'EndDialog' 'Exit'
@@ -299,7 +313,7 @@ try {
     Add-Control 'WelcomeDlg' 'License' 'ScrollableText' 20 108 440 178 $licenseRtf $null
     Add-Control 'WelcomeDlg' 'Install' 'PushButton' 255 335 100 23 'Installieren' 'Cancel'
     Add-Event 'WelcomeDlg' 'Install' 'EndDialog' 'Return'
-    Add-Control 'MaintenanceDlg' 'Existing' 'Text' 20 112 440 150 'Diese Version ist bereits installiert. Reparieren stellt die Programmdateien wieder her. Entfernen deinstalliert Programm und Startmenue-Eintraege. Private Daten werden nicht automatisch geloescht. Bitte die App vorher ueber Test beenden schliessen.' $null
+    Add-Control 'MaintenanceDlg' 'Existing' 'Text' 20 112 440 150 'Reparieren stellt die Beispieldateien wieder her. Entfernen deinstalliert die Demo und ihren Eintrag im Startmenue.' $null
     Add-Control 'MaintenanceDlg' 'Repair' 'PushButton' 145 335 100 23 'Reparieren' 'Remove'
     Add-Control 'MaintenanceDlg' 'Remove' 'PushButton' 255 335 100 23 'Entfernen' 'Cancel'
     Add-Event 'MaintenanceDlg' 'Repair' '[REINSTALL]' 'ALL' 1
@@ -317,7 +331,7 @@ try {
     Msi-Insert 'EventMapping' @('Dialog_','Control_','Event','Attribute') @('ProgressDlg','Activity','ActionText','Text')
     Msi-Insert 'InstallUISequence' @('Action','Sequence') @('ProgressDlg',1290)
     Msi-Insert 'Dialog' @('Dialog','HCentering','VCentering','Width','Height','Attributes','Title','Control_First','Control_Default','Control_Cancel') @('FilesInUse',50,50,480,250,3,'Energie Agent Austria - App noch geoeffnet','Retry','Retry','Cancel')
-    Add-Control 'FilesInUse' 'Details' 'Text' 20 15 440 65 'Bitte zuerst Energie Agent Austria ueber Test beenden schliessen. Danach erneut versuchen. Es werden keine fremden Browserfenster automatisch beendet.' $null
+    Add-Control 'FilesInUse' 'Details' 'Text' 20 15 440 65 'Bitte den Browser-Tab mit der Demo schliessen. Dann erneut versuchen.' $null
     Msi-Insert 'Control' @('Dialog_','Control','Type','X','Y','Width','Height','Attributes','Property','Control_Next') @('FilesInUse','Processes','ListBox',20,90,440,105,3,'FileInUseProcess','Retry')
     Add-Control 'FilesInUse' 'Retry' 'PushButton' 255 215 100 23 'Erneut versuchen' 'Cancel'
     Add-Control 'FilesInUse' 'Cancel' 'PushButton' 365 215 95 23 'Abbrechen' 'Processes'
@@ -335,9 +349,9 @@ try {
         Add-Control 'ErrorDlg' $button[0] 'PushButton' 20 145 95 23 $button[1] $null
         Add-Event 'ErrorDlg' $button[0] 'EndDialog' $button[2]
     }
-    foreach ($item in @(@('ExitDlg',-1,'Abgeschlossen. Du findest Energie Agent Austria im Startmenue. Bei einer Deinstallation wurden Programm und Verknuepfungen entfernt; private Daten bleiben erhalten.'),@('CancelDlg',-2,'Die Installation wurde abgebrochen.'),@('FailureDlg',-3,'Die Installation konnte nicht abgeschlossen werden. Es wurde keine erfolgreiche Installation bestaetigt.'))) {
+    foreach ($item in @(@('ExitDlg',-1,'Abgeschlossen. Nach der Installation findest du Energie Agent Austria Demo im Startmenue.'),@('CancelDlg',-2,'Die Installation wurde abgebrochen.'),@('FailureDlg',-3,'Die Installation konnte nicht abgeschlossen werden. Es wurde keine erfolgreiche Installation bestaetigt.'))) {
         Msi-Insert 'Dialog' @('Dialog','HCentering','VCentering','Width','Height','Attributes','Title','Control_First','Control_Default') @($item[0],50,50,480,190,3,'Energie Agent Austria','OK','OK')
-        Add-Control $item[0] 'Heading' 'Text' 20 15 440 28 '{\Heading}Energie Agent Austria' $null
+        Add-Control $item[0] 'Heading' 'Text' 20 15 440 28 '{\Heading}Energie Agent Austria Demo' $null
         Add-Control $item[0] 'Message' 'Text' 20 55 440 75 $item[2] $null
         Add-Control $item[0] 'OK' 'PushButton' 365 150 95 23 'Schliessen' 'OK'
         Add-Event $item[0] 'OK' 'EndDialog' 'Return'
@@ -347,7 +361,7 @@ try {
         Msi-Insert 'ActionText' @('Action','Description') @($entry[0],$entry[1])
     }
     $summary=$database.SummaryInformation(20)
-    $summary.Property(1)=1252; $summary.Property(2)='Energie Agent Austria'; $summary.Property(3)='Privater Windows-Test';
+    $summary.Property(1)=1252; $summary.Property(2)='Energie Agent Austria'; $summary.Property(3)='Offline-Demo mit Beispieldaten';
     $summary.Property(4)='Energie Agent Austria contributors'; $summary.Property(7)='x64;1031';
     $summary.Property(9)='{'+[Guid]::NewGuid().ToString().ToUpperInvariant()+'}'; $summary.Property(14)=500;
     $summary.Property(15)=10; $summary.Property(18)='Energie Agent Austria MSI builder'; $summary.Persist()

@@ -1,10 +1,18 @@
 # Energie Agent Austria
 
-**Kostenlose, quelloffene Verbrauchs-App für den eigenen Haushalt. Version 0.17.1 · Alpha.**
+**Kostenlose Open-Source-Software für Haushalte in Österreich. Version 0.17.1 · Alpha · MIT-Lizenz.** Die App wertet den Stromverbrauch in Viertelstunden aus und gibt auf Wunsch lokale Hinweise. Jede Installation erhält dieselben Programmdateien. Für die Demo erzeugt das Programm einen erfundenen Beispieltag.
 
-**Quellcode-Alpha mit erfundenen Viertelstundenwerten.** Lade das Quellarchiv herunter und entpacke es. Mit Python ab 3.11 öffnest du unter Windows **Start.cmd**, auf macOS oder Linux im Projektordner `python3 -B start.py --local --port 8846 --open`. Wähle **Mit Beispiel ausprobieren**. Das Diagramm und die Hinweise des lokalen Agenten funktionieren ohne Konto. Die Downloads dieser Ausgabe sind das Quellarchiv und seine SHA-256-Prüfsumme.
+## Windows-Demo ausprobieren
 
-**Sicherheitsstand vor echten Zugangsdaten:** Der private Portaltest ist noch nicht freigegeben. Ein nachgewiesener Windows-Startangriff wurde behoben und mit künstlichen Daten geprüft; daraus folgt keine Zusage „99 % sicher“. Ein unabhängiges Audit steht aus. [Freigabepunkte und offene Risiken](docs/SICHERHEITSFREIGABE.md)
+1. Lade den [Installer für Windows 11 x64](https://github.com/Kubi-13/energie-agent-austria/releases/download/v0.17.1-alpha.3/Energie-Agent-Austria-0.17.1-Windows-Demo-x64.msi) herunter. Die Alpha hat keine Herausgebersignatur.
+2. Öffne die MSI-Datei und wähle **Installieren**.
+3. Öffne im Startmenü **Energie Agent Austria Demo**. Der Browser zeigt 96 erfundene Viertelstundenwerte mit insgesamt 7,56 kWh und vier Hinweisen des lokalen Agenten.
+
+Die installierte Demo funktioniert offline und benötigt weder ein Konto noch Python. Sie enthält ausschließlich die Beispielauswertung und keine Verbindung zum Wiener-Netze-Portal. [Release und SHA-256-Prüfsumme](https://github.com/Kubi-13/energie-agent-austria/releases/tag/v0.17.1-alpha.3) · [Installationsanleitung](docs/WINDOWS-INSTALLER.md)
+
+## Projekt und Entwicklung
+
+Der experimentelle Portalzugang wird mit künstlichen Daten geprüft. Für eine Nutzung mit echten Zugangsdaten steht die Sicherheitsfreigabe aus. [Freigabepunkte und offene Risiken](docs/SICHERHEITSFREIGABE.md)
 
 **Projektziel:** Eine veröffentlichbare App für gängige Smartmeter und Android, iOS/iPadOS, Windows, macOS sowie Linux, flächendeckend in allen neun österreichischen Bundesländern einschließlich lokaler Stromnetzbetreiber. Jeder Nutzer verbindet seinen einen Zähler über den am Anschluss zuständigen Betreiber und kann einen Agenten zur Beratung einschalten. Die Einrichtung soll ohne verpflichtende Handy-Ortung funktionieren. Zähleranbindungen und Plattformen werden modular ergänzt und einzeln geprüft; die heutige Alpha deckt dieses Ziel noch nicht vollständig ab. [Verbindliches Projektziel und Abnahmekriterien](docs/PROJEKTZIEL.md)
 
@@ -21,8 +29,6 @@ Die **Android-Testhülle mit gebündelter Oberfläche** arbeitet ohne Python ode
 **Eigene Verbrauchswerte kannst du über den angebotenen Link im offiziellen Wiener-Netze-Webportal ansehen. Der Link überträgt keine Daten in diese App.** Die Android-Testversion öffnet dafür den externen Browser und enthält noch keinen automatischen Messwertabruf. In der Browser-/Python-Version gibt es für einen bereits genehmigten Wiener-Netze-API-Zugang einen experimentellen Ablauf: Geprüfte Tageswerte werden in die lokale Historie übernommen und dort ausgewertet. Der normale Portalzugang genügt dafür nicht. Ohne eingerichtete Quelle bleibt die eigene Historie leer; ein klar getrenntes Beispiel ist sofort nutzbar. Ein Abruf mit einem echten Haushaltszugang wurde noch nicht bestätigt.
 
 ## Browser-Version lokal starten
-
-Ein **Windows-11-Installer für den privaten Portaltest** ist zusätzlich vorbereitet: persönliches Startmenü, violettes App-Symbol, gebündelte Node-Laufzeit, MIT-Lizenz und Windows-Deinstallation. Es ist eine lokale Browseroberfläche mit nativem Starter und noch kein signiertes öffentliches Produkt. [Installer, Speicherung und Sicherheitsprüfungen](docs/WINDOWS-INSTALLER.md)
 
 Der getrennte private Windows-Portaltest ist Entwicklungscode. Für echte Portal-Zugangsdaten steht die Sicherheitsfreigabe aus. [Prüfstand des Portaltests](docs/PRIVATER-PORTALTEST.md)
 

@@ -1,6 +1,6 @@
 # Plattformen, Installation und Offline-Nutzung
 
-Version 0.17.1 verwendet eine gemeinsame Oberfläche und lokale Rechenmodule. Die lokale Übersicht gibt es als Browser-/PWA-Version und als Android-Testhülle mit direkt im APK gebündelter Oberfläche. Zusätzlich existiert ein gesonderter Windows-11-MSI-Test für die manuelle Portal-Anmeldung und die Übernahme eines bestätigten Zählpunkts. Die Android-Testversion benötigt auf dem Gerät weder Python noch einen laufenden Rechner. Eine native iOS-App ist nicht vorhanden. Die vollständige Zielabdeckung steht im [Projektziel](PROJEKTZIEL.md).
+Version 0.17.1 verwendet gemeinsame lokale Rechenmodule. Die Übersicht gibt es als Browser-/PWA-Version und als Android-Testhülle mit direkt im APK gebündelter Oberfläche. Der Windows-Demo-Installer öffnet den Beispieltag im Standardbrowser. Die Android-Testversion benötigt auf dem Gerät weder Python noch einen laufenden Rechner. Eine native iOS-App ist nicht vorhanden. Die vollständige Zielabdeckung steht im [Projektziel](PROJEKTZIEL.md).
 
 ## Aktueller Umfang
 
@@ -9,7 +9,7 @@ Version 0.17.1 verwendet eine gemeinsame Oberfläche und lokale Rechenmodule. Di
 | Android-Handy und -Tablet: Test-APK | Eigenständige App-Hülle ab Android 8 / API 26 mit aktueller kompatibler System-WebView; gebündelte Offline-Oberfläche und optionale verschlüsselte Profildatei mit Android-Keystore-Schlüssel. Installation und ausgewählte Ansichten bei 200 % Schriftgröße sind in Android-16-Handy-/Tablet-Emulatoren bestätigt. | Physische Geräte, TalkBack, Speicher-/Löschverhalten auf echten Geräten, echter Messwertzugang und Hintergrundarbeit. Kein Play-Store-Produkt. |
 | Android-Handy und -Tablet: Browser/PWA | Browser und PWA nach Bereitstellung über vertrauenswürdiges HTTPS. | Tests auf realen Geräten; Browserspeicher bleibt getrennt vom APK und ist nicht zusätzlich durch dessen Keystore verschlüsselt. |
 | iPhone und iPad | Browser und gegebenenfalls zum Home-Bildschirm hinzugefügte Web-App. | Tests auf realen Geräten, native iOS-App und plattformspezifische Datenhaltung. |
-| Windows | Lokaler Browserstart der Übersicht mit Python oder bereitgestellte HTTPS-App; PWA je nach Browser. Zusätzlich eigener [Windows-11-MSI-Test](WINDOWS-INSTALLER.md) mit nativem Starter, gebündeltem Node und gesondertem Portaltest. Gemeinsamer Historienkern mit freiwilliger DPAPI-Speicherung, Vertragsfeldern und Agentenschalter; Installation, Reparatur und Deinstallation des früheren Testpakets bestätigt. | MSI noch unsigniert; echte Daten, frische Windows-Systeme, weitere Benutzerkonten und Versionsupgrades prüfen. Keine Verbindung zur Android-App. Die jeweils geprüfte Paketfassung steht in der Windows-Dokumentation. |
+| Windows | Der [Demo-Installer für Windows 11 x64](WINDOWS-INSTALLER.md) zeigt erfundene Viertelstundenwerte und lokale Agentenhinweise im Standardbrowser. Für die vollständige Browser-/PWA-Oberfläche gibt es den separaten Quellcode-Start mit Python. | Der Alpha-Installer ist unsigniert. |
 | macOS | Lokaler Browserstart mit Python oder bereitgestellte HTTPS-App; Web-App je nach Browser und System. | Kein natives macOS-Paket. |
 | Linux | Lokaler Browserstart mit Python oder bereitgestellte HTTPS-App; PWA je nach Browser. | Keine distributionsspezifischen Pakete. |
 

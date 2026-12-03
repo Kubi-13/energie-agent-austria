@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.17.1-alpha.3 · Windows-Demo
+
+Der Installer für Windows 11 x64 öffnet einen fest erzeugten Beispieltag mit 96 Viertelstundenwerten im Standardbrowser. Auch die Agentenhinweise bezeichnen die 7,56 kWh als Verbrauch des Beispielhaushalts. Das unsignierte Paket installiert acht Dateien, funktioniert offline und enthält keinen Portalzugang. [Release-Notizen](docs/ALPHA-0.17.1-alpha.3.md)
+
 ## Noch unveröffentlicht · Begrenzter Portalzugriff und geprüfter Beispielablauf
 
 - Während der manuellen Anmeldung bleibt der Portal-Tab ohne Debugging-Anbindung. Erst beim bewussten Abruf erfasst ein enger Fetch-Filter Anfragen an den festen Messwert-Endpunkt; die allgemeine Netzwerkbeobachtung entfällt. Abschaltung, Freigabe/Abbruch pausierter Requests und Trennen der Tab-Anbindung werden geprüft. Rohe verbrauchte Protokollpuffer werden überschrieben; sensible Header eines passenden Requests und JavaScript-Zeichenketten bleiben ausdrücklich dokumentierte Grenzen.

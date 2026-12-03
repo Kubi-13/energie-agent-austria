@@ -68,7 +68,10 @@
     const insights = [];
     if (!received) insights.push({title: "Noch keine Werte", text: "Für diesen Tag liegen noch keine Viertelstundenwerte vor. Die App versucht es bei der nächsten Aktualisierung erneut."});
     else if (missing) insights.push({title: "Es fehlen noch Werte", text: missing + " Viertelstunden fehlen. Die Summe zeigt nur die vorhandenen Werte und ist noch kein vollständiger Tagesverbrauch."});
-    else insights.push({title: "Der Tag ist vollständig", text: "Alle " + received + " Viertelstunden sind vorhanden. Dein Verbrauch an diesem Tag beträgt " + decimal(totalKwh) + " kWh."});
+    else {
+      const subject = day.demo === true ? "Der Verbrauch im Beispielhaushalt" : "Der Tagesverbrauch";
+      insights.push({title: "Der Tag ist vollständig", text: "Alle " + received + " Viertelstunden sind vorhanden. " + subject + " beträgt " + decimal(totalKwh) + " kWh."});
+    }
     if (peak) {
       const time = new Intl.DateTimeFormat("de-AT", {timeZone: zone, hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset"}).format(peak.start);
       insights.push({title: "Höchster Viertelstunden-Durchschnitt", text: "Ab " + time + " waren es " + decimal(peak.kwh * 4) + " kW im Durchschnitt. Einzelne Leistungsspitzen und Geräte lassen sich daraus nicht erkennen."});

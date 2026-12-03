@@ -1,0 +1,43 @@
+:root {
+  color-scheme: light;
+  font: 112.5%/1.5 "Segoe UI", system-ui, sans-serif;
+  color: #281f32;
+  background: #f5f2fa;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 46rem; margin: auto; padding: 1.5rem 1rem 3rem; }
+header { margin: 0 0 1.5rem; }
+header p { max-width: 38rem; }
+.brand { color: #584174; font-weight: 700; margin: 0 0 .4rem; }
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); }
+h2 { font-size: 1.45rem; }
+h3, summary { font-size: 1.12rem; }
+p { margin: .5rem 0; }
+section, details {
+  margin: .8rem 0;
+  background: #fff;
+  border: 1px solid #d5ccdf;
+  border-radius: .8rem;
+  padding: clamp(.85rem, 3vw, 1.4rem);
+}
+.total { font-size: 2.1rem; line-height: 1.2; font-weight: 700; color: #533175; }
+figure { margin: 1.2rem 0 0; }
+figcaption, caption { text-align: left; }
+svg { display: block; width: 100%; margin-top: .5rem; }
+svg line { stroke: #bfb6c9; }
+svg text { fill: #44384e; font-size: 15px; }
+svg rect { fill: #715296; }
+summary { cursor: pointer; color: #533175; font-weight: 700; padding-block: .45rem; }
+summary:focus-visible { outline: 3px solid #503374; outline-offset: 3px; }
+ul { padding-left: 1.3rem; margin: .7rem 0 0; }
+li { margin-block: .9rem; }
+table { width: 100%; border-collapse: collapse; margin-block: .8rem; font-variant-numeric: tabular-nums; }
+th, td { padding: .5rem .3rem; border-bottom: 1px solid #d5ccdf; text-align: left; }
+th:last-child, td:last-child { text-align: right; }
+@media (forced-colors: active) {
+  svg rect { fill: CanvasText; }
+  svg text { fill: CanvasText; }
+  svg line { stroke: CanvasText; }
+}

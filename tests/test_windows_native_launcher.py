@@ -9,6 +9,7 @@ from __future__ import annotations
 import ctypes
 import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -63,6 +64,55 @@ internal static class Fixture {
 }
 '''
 
+def native_tools() -> dict:
+    """Use an already installed Microsoft C++ toolchain; never download it."""
+    program_x86 = Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)"))
+    locator = program_x86 / "Microsoft Visual Studio/Installer/vswhere.exe"
+    if not locator.is_file():
+        raise ValueError("Existing Visual Studio C++ Build Tools and Windows SDK are required")
+    location = build.command([str(locator), "-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath"])
+    if not location or "\n" in location:
+        raise ValueError("No existing Microsoft x64 C++ toolchain found")
+    vc_root = Path(location) / "VC/Tools/MSVC"
+    sdk_root = program_x86 / "Windows Kits/10"
+    def versions(folder: Path) -> list[Path]:
+        return sorted((p for p in folder.iterdir() if p.is_dir() and re.fullmatch(r"\d+(?:\.\d+)+", p.name)),
+                      key=lambda p: tuple(int(n) for n in p.name.split(".")), reverse=True)
+    vc = next((p for p in versions(vc_root) if (p / "bin/Hostx64/x64/cl.exe").is_file()), None)
+    sdk = next((p.name for p in versions(sdk_root / "Include") if (sdk_root / "Lib" / p.name / "um/x64/kernel32.lib").is_file()), None)
+    if vc is None or sdk is None:
+        raise ValueError("Existing x64 compiler and Windows SDK libraries are required")
+    result = {"cl": vc / "bin/Hostx64/x64/cl.exe", "link": vc / "bin/Hostx64/x64/link.exe",
+              "rc": sdk_root / "bin" / sdk / "x64/rc.exe", "mt": sdk_root / "bin" / sdk / "x64/mt.exe",
+              "includes": [vc / "include", *[sdk_root / "Include" / sdk / name for name in ("ucrt", "shared", "um", "winrt")]],
+              "libs": [vc / "lib/x64", sdk_root / "Lib" / sdk / "um/x64", sdk_root / "Lib" / sdk / "ucrt/x64"]}
+    if any(not result[key].is_file() for key in ("cl", "link", "rc", "mt")) or any(not p.is_dir() for p in result["includes"] + result["libs"]):
+        raise ValueError("The installed native toolchain is incomplete")
+    return result
+
+
+def compile_native_launcher(work: Path, output: Path, managed_digest: str, icon: Path | None = None, version: str = "0.0.0") -> None:
+    if not re.fullmatch(r"[0-9a-f]{64}", managed_digest) or not re.fullmatch(r"\d{1,3}\.\d{1,3}\.\d{1,5}", version):
+        raise ValueError("Invalid native launcher metadata")
+    tool = native_tools()
+    work.mkdir(parents=True, exist_ok=True)
+    header = work / "ManagedLauncherIntegrity.h"
+    header.write_text("static const unsigned char kManagedSha256[32] = {" + ",".join("0x" + managed_digest[i:i+2] for i in range(0, 64, 2)) + "};\n", encoding="ascii")
+    obj = work / "NativeLauncher.obj"
+    build.command([str(tool["cl"]), "/nologo", "/c", "/std:c++17", "/EHsc", "/O2", "/W4", "/WX", "/MT", "/GS", "/guard:cf", "/utf-8", "/DUNICODE", "/D_UNICODE",
+             *["/I" + str(p) for p in [work, *tool["includes"]]], "/Fo" + str(obj), str(build.checked_source("windows/NativeLauncher.cpp"))], work)
+    resources = []
+    if icon is not None:
+        resource = work / "NativeLauncher.rc"
+        resource.write_text('#include <windows.h>\n1 ICON "' + icon.as_posix() + '"\n1 VERSIONINFO\nFILEVERSION ' + version.replace('.', ',') + ',0\nPRODUCTVERSION ' + version.replace('.', ',') + ',0\nFILEOS VOS_NT_WINDOWS32\nFILETYPE VFT_APP\nBEGIN\nBLOCK "StringFileInfo"\nBEGIN\nBLOCK "040904b0"\nBEGIN\nVALUE "FileDescription", "Energie Agent Austria\\0"\nVALUE "ProductName", "Energie Agent Austria\\0"\nVALUE "FileVersion", "' + version + '\\0"\nEND\nEND\nBLOCK "VarFileInfo"\nBEGIN\nVALUE "Translation", 0x409, 1200\nEND\nEND\n', encoding="utf-8")
+        res = work / "NativeLauncher.res"
+        build.command([str(tool["rc"]), "/nologo", *["/I" + str(p) for p in tool["includes"]], "/fo" + str(res), str(resource)], work)
+        resources.append(str(res))
+    build.command([str(tool["link"]), "/nologo", "/MACHINE:X64", "/SUBSYSTEM:WINDOWS", "/DYNAMICBASE", "/HIGHENTROPYVA", "/NXCOMPAT", "/GUARD:CF", "/CETCOMPAT", "/DEPENDENTLOADFLAG:0x800",
+             "/MANIFEST:EMBED", "/MANIFESTINPUT:" + str(build.checked_source("windows/launcher.manifest")), "/OUT:" + str(output),
+             *["/LIBPATH:" + str(p) for p in tool["libs"]], str(obj), *resources, "kernel32.lib", "user32.lib", "shell32.lib", "bcrypt.lib"], work, tool["mt"].parent)
+
+
 def clean_environment() -> dict[str, str]:
     return {key: value for key, value in os.environ.items()
             if not key.upper().startswith(PREFIXES) and key.upper() not in EXACT}
@@ -102,7 +152,7 @@ class NativeLauncherTest(unittest.TestCase):
         if not CSC.is_file():
             raise unittest.SkipTest("An installed .NET Framework compiler is required")
         try:
-            cls.tools = build.native_tools()
+            cls.tools = native_tools()
         except ValueError as error:
             raise unittest.SkipTest(str(error)) from error
         OUTPUT.mkdir(exist_ok=True)
@@ -121,7 +171,7 @@ class NativeLauncherTest(unittest.TestCase):
         source.write_text(FIXTURE, encoding="utf-8")
         build.command([str(CSC), "/nologo", "/target:exe", "/platform:x64", "/optimize+", "/out:" + str(cls.seed / MANAGED), str(source)], cls.work)
         cls.managed_hash = hashlib.sha256((cls.seed / MANAGED).read_bytes()).hexdigest()
-        build.compile_native_launcher(cls.work / "compiler", cls.seed / NATIVE, cls.managed_hash)
+        compile_native_launcher(cls.work / "compiler", cls.seed / NATIVE, cls.managed_hash)
 
     @classmethod
     def cleanup_owned_fixture(cls):

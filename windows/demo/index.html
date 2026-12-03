@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beispielhaushalt · Energie Agent Austria</title>
+  <link rel="stylesheet" href="demo.css">
+  <script defer src="../../dist/modules/day-analysis.js"></script>
+  <script defer src="../../dist/modules/agent-port.js"></script>
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">Energie Agent Austria</p>
+      <h1>Ein Tag im Beispielhaushalt</h1>
+      <p>Hier siehst du erfundene Verbrauchswerte. Die Auswertung läuft direkt auf deinem Gerät.</p>
+    </header>
+    <p id="demo-status" role="status">Für die Beispielansicht wird ein Browser mit aktiviertem JavaScript benötigt.</p>
+    <div id="demo-results" hidden>
+      <section aria-labelledby="usage-title">
+        <h2 id="usage-title">Stromverbrauch am Beispieltag</h2>
+        <p id="demo-day"></p>
+        <p class="total" id="demo-total"></p>
+        <figure>
+          <figcaption>Jeder Balken zeigt den Verbrauch einer Viertelstunde in Kilowattstunden (kWh).</figcaption>
+          <svg id="demo-chart" viewBox="0 0 640 215" role="img" aria-labelledby="chart-title chart-desc">
+            <title id="chart-title">Verbrauch im Tagesverlauf</title>
+            <desc id="chart-desc">Die genauen Uhrzeiten und Werte stehen unter „Alle Viertelstundenwerte ansehen“.</desc>
+          </svg>
+        </figure>
+      </section>
+      <details id="demo-agent" open>
+        <summary>Hinweise des Energie-Agenten</summary>
+        <ul id="demo-tips"></ul>
+      </details>
+      <details id="demo-values">
+        <summary>Alle Viertelstundenwerte ansehen</summary>
+        <table>
+          <caption>Verbrauch je Viertelstunde am Beispieltag</caption>
+          <thead><tr><th scope="col">Beginn (Wiener Zeit)</th><th scope="col">Verbrauch (kWh)</th></tr></thead>
+          <tbody id="demo-rows"></tbody>
+        </table>
+      </details>
+    </div>
+  </main>
+</body>
+</html>

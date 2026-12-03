@@ -4,7 +4,11 @@ Stand: **Version 0.17.1 Alpha**. Die App braucht kein Projektkonto und fragt kei
 
 **Der private Portalweg ist derzeit nicht für echte Zugangsdaten oder einen echten Portaltest freigegeben.** Die bisherigen Prüfungen begründen keine Aussage wie „99 % sicher“. Bis zur gesonderten Freigabe bleiben die Tests auf künstliche Daten beschränkt. [Sicherheitsfreigabe und offene Voraussetzungen](docs/SICHERHEITSFREIGABE.md)
 
-## Privater Windows-Test und optionale lokale Historie
+## Windows-Demo mit Beispieldaten
+
+Der aktuelle Windows-Demo-Installer zeigt einen erfundenen Verbrauchstag. Die Demo erhebt keine Zugangsdaten, Zählpunkte oder Messwerte und legt keine Haushaltsdatei an. Der Standardbrowser kann das Öffnen der lokalen Datei wie andere aufgerufene Seiten in seinem Verlauf vermerken.
+
+## Privates Portalexperiment und optionale lokale Historie
 
 Der private Windows-Portaltest ist ein eigener, bewusst gestarteter Versuch mit manueller Portal-Anmeldung. Der aktuelle Quellstand ergänzt eine optionale Historie für einen bestätigten Zählpunkt im installierten Windows-Start. Ohne **Auf diesem Rechner merken** bleiben persönliche Angaben in der laufenden Sitzung. Der Quellcode-Starter `Start-Privater-Test.cmd` bietet diese native Speicherwahl nicht. Die Android-App wird durch diesen Versuch nicht verbunden. Ein echter Wiener-Netze-Portalabruf bleibt unbestätigt; das Verfahren ist experimentell und die Messqualität wird als `unknown` geführt. [Ablauf und Grenzen](docs/PRIVATER-PORTALTEST.md)
 
