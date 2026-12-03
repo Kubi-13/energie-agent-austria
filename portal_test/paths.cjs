@@ -30,8 +30,10 @@ function createProfileStore({installed=false}={}){
       const expected=path.join(current,part);
       // Each parent is checked before a child is created; recursive mkdir could follow links.
       if(create){try{await fs.mkdir(expected);}catch(error){if(error.code!=='EEXIST')throw unavailable();}}
-      const actual=await fs.realpath(expected),stat=await fs.lstat(expected);
-      if(!samePath(actual,expected)||stat.isSymbolicLink()||!stat.isDirectory())throw unavailable();
+      const actual=await fs.realpath(expected);
+      if(!samePath(actual,expected))throw unavailable();
+      const stat=await fs.lstat(expected);
+      if(stat.isSymbolicLink()||!stat.isDirectory())throw unavailable();
       current=actual;
     }
     return current;
