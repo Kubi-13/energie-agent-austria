@@ -1,6 +1,6 @@
 # Veröffentlichung der MIT-Quellcode-Alpha
 
-Tag für diese Ausgabe ist `v0.17.1-alpha.1`. Die [Release-Notizen](ALPHA-0.17.1.md) erklären den lokalen Beispielstart. Als eigene Release-Dateien sind ausschließlich das Quellarchiv und seine SHA-256-Prüfsumme vorgesehen. GitHub erzeugt zusätzlich seine Standardarchive aus dem getaggten Git-Baum.
+Tag für diese Ausgabe ist `v0.17.1-alpha.2`. Die [Release-Notizen](ALPHA-0.17.1.md) erklären den lokalen Beispielstart. Als eigene Release-Dateien sind ausschließlich das Quellarchiv und seine SHA-256-Prüfsumme vorgesehen. GitHub erzeugt zusätzlich seine Standardarchive aus dem getaggten Git-Baum.
 
 ## Freigabe und Nachvollziehbarkeit
 

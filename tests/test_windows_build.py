@@ -44,7 +44,7 @@ class WindowsBuildTest(unittest.TestCase):
 
     def test_bad_cached_runtime_is_rejected_without_using_network(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve(strict=True)
             cache = root / "private/windows-build-cache"
             cache.mkdir(parents=True)
             (cache / build.NODE_ARCHIVE).write_bytes(b"not an official runtime")
@@ -55,7 +55,8 @@ class WindowsBuildTest(unittest.TestCase):
 
     def test_missing_runtime_requires_explicit_download_option(self):
         with tempfile.TemporaryDirectory() as temp:
-            with mock.patch.object(build, "ROOT", Path(temp)), mock.patch.object(build.urllib.request, "build_opener") as network:
+            root = Path(temp).resolve(strict=True)
+            with mock.patch.object(build, "ROOT", root), mock.patch.object(build.urllib.request, "build_opener") as network:
                 with self.assertRaisesRegex(ValueError, "download-runtime"):
                     build.runtime_archive(False)
                 network.assert_not_called()
