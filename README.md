@@ -1,26 +1,42 @@
 # Energie Agent Austria
 
-**Kostenlose, quelloffene Verbrauchs-App für den eigenen Haushalt. Version 0.17.0 · Alpha.**
+**Kostenlose, quelloffene Verbrauchs-App für den eigenen Haushalt. Version 0.17.1 · Alpha.**
+
+**Quellcode-Alpha mit erfundenen Viertelstundenwerten.** Lade das Quellarchiv herunter und entpacke es. Mit Python ab 3.11 öffnest du unter Windows **Start.cmd**, auf macOS oder Linux im Projektordner `python3 -B start.py --local --port 8846 --open`. Wähle **Mit Beispiel ausprobieren**. Das Diagramm und die Hinweise des lokalen Agenten funktionieren ohne Konto. Die Downloads dieser Ausgabe sind das Quellarchiv und seine SHA-256-Prüfsumme.
+
+**Sicherheitsstand vor echten Zugangsdaten:** Der private Portaltest ist noch nicht freigegeben. Ein nachgewiesener Windows-Startangriff wurde behoben und mit künstlichen Daten geprüft; daraus folgt keine Zusage „99 % sicher“. Ein unabhängiges Audit steht aus. [Freigabepunkte und offene Risiken](docs/SICHERHEITSFREIGABE.md)
+
+**Projektziel:** Eine veröffentlichbare App für gängige Smartmeter und Android, iOS/iPadOS, Windows, macOS sowie Linux, flächendeckend in allen neun österreichischen Bundesländern einschließlich lokaler Stromnetzbetreiber. Jeder Nutzer verbindet seinen einen Zähler über den am Anschluss zuständigen Betreiber und kann einen Agenten zur Beratung einschalten. Die Einrichtung soll ohne verpflichtende Handy-Ortung funktionieren. Zähleranbindungen und Plattformen werden modular ergänzt und einzeln geprüft; die heutige Alpha deckt dieses Ziel noch nicht vollständig ab. [Verbindliches Projektziel und Abnahmekriterien](docs/PROJEKTZIEL.md)
 
 Die App erhält eine gemeinsame lokale Basis für Handy, Tablet und Rechner. Oberfläche, Auswertung, Speicherung und Datenquellen sind getrennte Module. Der normale Start benötigt keinen API-Schlüssel und fragt keine Verbrauchsdaten im Internet ab.
 
+**Weiteres Projektziel:** Künftige offizielle Netzbetreiber-APIs, etwa von Wiener Netze, sollen über eigene geprüfte Anschlussmodule hinzukommen. Nach Freigabe und Bestätigung des eigenen Zählpunkts sollen sie Messwerte in dieselbe lokale Historie für Übersicht und optionalen Agenten übernehmen. Verfügbarkeit und Bedingungen hängen vom jeweiligen Betreiber ab; eine vorbereitete Schnittstelle ist noch keine funktionierende Verbindung. [Anforderungen und Abnahme](docs/PROJEKTZIEL.md#weiteres-projektziel-offizielle-netzbetreiber-apis-anschließen)
+
+Die erste [gemeinsame Adaptergrenze](docs/NETZBETREIBER-ADAPTER.md) ist implementiert: feste Quellenbeschreibung, einheitliche Herkunftsprüfung in Speicher und Auswertung sowie Verwerfen verspäteter Antworten nach Freigabewechsel. Neue produktive Anbieter oder Android-Internetabrufe sind damit noch nicht ergänzt.
+
 Die Oberfläche ist auf Android-Handys und -Tablets ausgerichtet: dunkle Karten, eine große Verbrauchsanzeige in kWh, ein grünes Tagesdiagramm und vier Bereiche in der unteren Navigation. Die Gestaltung verwendet eigene Symbole und eine eigene Wiener Hausillustration; Logos, Screenshots und Grafikdateien anderer Apps werden nicht übernommen.
 
-Die **Android-Testhülle mit gebündelter Oberfläche** arbeitet ohne Python oder laufenden Rechner. Das aktuelle Paket heißt **`Last-Manager-Android-0.17.0-test.apk`**, App-Name **Last Manager (Test)**. Version 0.17 ergänzt den lokalen Vergleich mit demselben Wochentag der Vorwoche. Dieser Vergleich wurde im Android-16-Handy-Emulator bei 100 % und im Tablet-Emulator bei 200 % Schriftgröße geprüft. Physische Geräte, TalkBack und echter Messwertabruf bleiben ungeprüft. Dies ist kein Play-Store-Produkt. [Genaue Testnachweise und Installation](docs/ANDROID.md)
+Die **Android-Testhülle mit gebündelter Oberfläche** arbeitet ohne Python oder laufenden Rechner. Das aktuelle Paket heißt **`Energie-Agent-Austria-Android-0.17.1-test.apk`**, App-Name **Energie Agent Austria**. Version 0.17.1 vereinheitlicht den Namen einschließlich Android-App-Symbol und verwendet dezente violette Akzente. Der Wochenvergleich aus 0.17.0 wurde im Android-16-Handy-Emulator bei 100 % und im Tablet-Emulator bei 200 % Schriftgröße geprüft. Physische Geräte, TalkBack und echter Messwertabruf bleiben ungeprüft. Dies ist kein Play-Store-Produkt. [Genaue Testnachweise und Installation](docs/ANDROID.md)
 
 **Eigene Verbrauchswerte kannst du über den angebotenen Link im offiziellen Wiener-Netze-Webportal ansehen. Der Link überträgt keine Daten in diese App.** Die Android-Testversion öffnet dafür den externen Browser und enthält noch keinen automatischen Messwertabruf. In der Browser-/Python-Version gibt es für einen bereits genehmigten Wiener-Netze-API-Zugang einen experimentellen Ablauf: Geprüfte Tageswerte werden in die lokale Historie übernommen und dort ausgewertet. Der normale Portalzugang genügt dafür nicht. Ohne eingerichtete Quelle bleibt die eigene Historie leer; ein klar getrenntes Beispiel ist sofort nutzbar. Ein Abruf mit einem echten Haushaltszugang wurde noch nicht bestätigt.
 
 ## Browser-Version lokal starten
 
+Ein **Windows-11-Installer für den privaten Portaltest** ist zusätzlich vorbereitet: persönliches Startmenü, violettes App-Symbol, gebündelte Node-Laufzeit, MIT-Lizenz und Windows-Deinstallation. Es ist eine lokale Browseroberfläche mit nativem Starter und noch kein signiertes öffentliches Produkt. [Installer, Speicherung und Sicherheitsprüfungen](docs/WINDOWS-INSTALLER.md)
+
+Der getrennte private Windows-Portaltest ist Entwicklungscode. Für echte Portal-Zugangsdaten steht die Sicherheitsfreigabe aus. [Prüfstand des Portaltests](docs/PRIVATER-PORTALTEST.md)
+
 1. Das vollständige Projekt herunterladen und entpacken.
 2. Unter Windows **Start.cmd** doppelklicken. Alternativ im Projektordner `python -B start.py --local --port 8846 --open` ausführen; auf macOS/Linux gegebenenfalls `python3` verwenden. Dafür wird Python 3.11 oder neuer benötigt.
-3. **Mit Beispiel ausprobieren** oder **Mein Wiener-Netze-Webportal öffnen** wählen.
+3. **Mit Beispiel ausprobieren** oder **Verbindungsmöglichkeiten prüfen** wählen. Dort den eigenen Netzbetreiber auswählen; bei Wiener Netze wird der externe Portal-Link angeboten.
 
 Für die lokale Oberfläche sind keine zusätzlichen Python-Pakete und kein JavaScript-Build erforderlich. Python liefert beim Rechnerstart die öffentlichen App-Dateien aus; die lokale Auswertung und Datenhaltung erfolgen im Browser.
 
 Dieser Startweg verwendet die **Browser-App mit PWA-Grundlage**. Wird sie einmal über vertrauenswürdiges HTTPS oder auf dem Rechner über localhost vollständig für die Offline-Nutzung geladen, können die App, Beispiele und bereits lokal vorhandene Daten ohne Serverkontakt verfügbar bleiben. Der Browser kann gespeicherte App-Dateien entfernen; Offline-Verfügbarkeit muss am konkreten Gerät geprüft werden. Die Android-Testhülle bündelt dieselbe Oberfläche und lokale Rechenlogik direkt im APK; sie benötigt diesen Python-Start nicht. Der externe Wiener-Netze-Portalzugang benötigt Internet. [Plattformen und Installation](docs/PLATTFORMEN.md)
 
 ## Funktionsumfang und Grenzen
+
+Die Verbindungshilfe der Alpha kennt Wiener Netze, Netz Niederösterreich und Energieversorgung Kleinwalsertal. Alle neun Bundesländer können freiwillig als Sortierhilfe gewählt werden. Für andere Betreiber gibt es die Auswahl „Ein anderer Netzbetreiber“. Die Modellwahl dient zur Orientierung. [Modelle und mögliche Datenwege](docs/KOMPATIBILITAET.md) · [Quellen der Betreiberliste](docs/BETREIBERVERZEICHNIS.md)
 
 - Vier Bereiche: **Übersicht**, **Vertrag**, **Agent** und **Daten**. Der letzte Bereich öffnet **Daten & Verbindung**; eigene Daten, Beispiel und externes Portal bleiben getrennt.
 - Freiwillige Angaben zu Stromanbieter/Firma, Tarif, Netzbetreiber, Vertragsnummer und Laufzeit; dadurch wird kein Vertrag abgeschlossen oder geändert.

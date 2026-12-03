@@ -35,7 +35,7 @@ PUBLIC_FILES = frozenset({
     "modules/contract-pdf.js",
     "bridge.html", "bridge.css", "modules/bridge-client.js", "modules/bridge-view.js", "modules/bridge-boot.js",
     "day.html", "day.css", "modules/day-client.js", "modules/day-view.js", "modules/day-analysis.js", "modules/day-boot.js",
-    "local.webmanifest", "local-sw.js", "local-pwa.js", "local-home.svg", "modules/source-registry.js", "modules/local-store.js",
+    "local.webmanifest", "local-sw.js", "local-pwa.js", "local-home.svg", "modules/source-registry.js", "modules/operator-directory.js", "modules/meter-catalog.js", "modules/local-store.js",
     "modules/local-service.js", "modules/local-view.js", "modules/browser-platform.js", "modules/agent-port.js", "modules/day-integration.js",
 })
 HOST = "127.0.0.1"

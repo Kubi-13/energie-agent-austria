@@ -3,12 +3,12 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const files = ["day-analysis.js", "agent-port.js", "local-store.js", "source-registry.js", "local-service.js", "local-view.js"];
+const files = ["day-analysis.js", "agent-port.js", "local-store.js", "source-registry.js", "local-service.js", "operator-directory.js", "meter-catalog.js", "local-view.js"];
 const scripts = files.map(file => fs.readFileSync(path.join(__dirname, "../dist/modules", file), "utf8"));
 const now = Date.parse("2026-12-02T10:00:00Z");
 const settle = async () => {for (let index = 0; index < 15; index++) await Promise.resolve();};
 
-function page({blockedRemove = false, corrupt = false, delayedLoad = null, savedHistory = false, integration = null, platform, originalNavigationSpace = ""} = {}) {
+function page({blockedRemove = false, corrupt = false, delayedLoad = null, savedHistory = false, integration = null, platform, originalNavigationSpace = "", missingCatalog = false, apiAvailable = true, catalogOverride = null} = {}) {
   const listeners = new Map(), timers = new Map();
   const windowListeners = new Map(), frames = new Map(), observers = [], scrolls = [];
   const layout = {width: 400, labelWidths: [72, 56, 40, 36], rowHeight: 68, bottom: 0};
@@ -81,7 +81,13 @@ function page({blockedRemove = false, corrupt = false, delayedLoad = null, saved
     localStorage: new Proxy({}, {get() {assert.fail("The view must use the injected service, not browser storage");}})
   };
   vm.createContext(context);
-  for (const script of scripts) vm.runInContext(script, context);
+  for (const [index, script] of scripts.entries()) {
+    if (!missingCatalog || files[index] !== "meter-catalog.js") vm.runInContext(script, context);
+  }
+  if (catalogOverride) {
+    context.guideCatalogFixture = catalogOverride;
+    vm.runInContext("globalThis.EnergyMeterCatalog = guideCatalogFixture;", context);
+  }
   if (savedHistory) {
     const day = context.EnergyDayAnalysis.example(now);
     delete day.demo;
@@ -118,7 +124,8 @@ function page({blockedRemove = false, corrupt = false, delayedLoad = null, saved
   const exportData = service.exportData;
   service = {...service, exportData() {exportCalls++;return exportData();}};
   if (delayedLoad) service = {...service, load: () => delayedLoad};
-  const view = context.EnergyLocalView.mount(container, {service, onApi() {}, platform});
+  let apiCalls = 0;
+  const view = context.EnergyLocalView.mount(container, {service, onApi: apiAvailable ? () => {apiCalls++;} : undefined, platform});
   const elements = () => {const result = [];const walk = element => {result.push(element);element.children.forEach(walk);};walk(container);return result;};
   return {
     view, service, store, context, container, document, connection,
@@ -129,6 +136,7 @@ function page({blockedRemove = false, corrupt = false, delayedLoad = null, saved
     advance(milliseconds) {time += milliseconds;},
     timers: () => timers.size,
     syncCalls: () => syncCalls,
+    apiCalls: () => apiCalls,
     exportCalls: () => exportCalls,
     visibilityListeners: () => (listeners.get("visibilitychange") || []).length,
     scrolls: () => scrolls,
@@ -260,6 +268,10 @@ test("the local home needs no account and opening the portal never connects it",
   const p = page();
   await settle();
   const portal = p.id("local-portal");
+  assert.equal(portal.hidden, true);
+  p.id("local-meter-operator").value = "wienernetze";
+  p.id("local-meter-operator").emit("change");
+  assert.equal(portal.hidden, false);
   assert.equal(portal.href, "https://smartmeter-web.wienernetze.at/");
   assert.equal(portal.target, "_blank");
   assert.equal(portal.rel, "noopener noreferrer");
@@ -364,7 +376,7 @@ test("maintenance removes expired personal history even while an example is open
   await settle();
   assert.equal(p.id("local-total").textContent, "");
   assert.equal(p.id("local-insights").textContent, "");
-  assert.equal(p.service.snapshot().meterId, null);
+  assert.equal(p.service.snapshot().meterId, "AT" + "0".repeat(31), "The confirmed meter binding outlives measurement retention");
   p.view.destroy();
 });
 
@@ -429,7 +441,7 @@ test("contract details can be remembered locally and never appear in the example
   p.id("local-remember").emit("change");
   await settle();
   p.id("local-tab-contract").emit("click");
-  assert.equal(p.id("local-contract-networkOperator").value, "Wiener Netze");
+  assert.equal(p.id("local-contract-networkOperator").value, "");
   p.id("local-contract-supplier").value = "Private Testfirma";
   p.id("local-contract-supplier").emit("input");
   p.id("local-contract-tariff").value = "Testtarif";
@@ -574,6 +586,9 @@ test("Android platform metadata uses native storage wording with the same explic
   assert.equal(p.id("local-remember").checked, false);
   assert.equal(p.writes(), 0);
   assert.match(p.id("local-storage-status").textContent, /Nur für diese Sitzung/);
+  assert.equal(p.id("local-portal").hidden, true);
+  p.id("local-meter-operator").value = "wienernetze";
+  p.id("local-meter-operator").emit("change");
   assert.match(p.allText(), /Automatischer Wiener-Netze-Abruf ist in dieser Android-Testversion noch nicht verbunden/);
   assert.doesNotMatch(p.allText(), /Browserprofil/);
   assert.equal(p.id("local-api"), undefined);
@@ -631,4 +646,328 @@ test("Android storage failure does not claim successful persistence or deletion"
   assert.match(p.id("local-status").textContent, /Löschen im App-Speicher ist gerade nicht möglich/);
   assert.doesNotMatch(p.id("local-status").textContent, /wurden entfernt|Browser/);
   p.view.destroy();
+});
+
+test("connection guidance starts unknown and its overview action focuses the first data card", async () => {
+  const p = page();
+  await settle();
+  const before = JSON.stringify(p.service.snapshot());
+  assert.equal(p.id("local-meter-operator").value, "unknown");
+  assert.equal(p.id("local-meter-model").value, "unknown");
+  assert.equal(p.id("local-meter-routes").children.length, 0);
+  assert.equal(p.id("local-meter-api"), undefined);
+  assert.equal(p.id("local-meter-portal"), undefined);
+  p.id("local-check-connection").emit("click");
+  assert.equal(p.id("local-panel-data").hidden, false);
+  assert.equal(p.id("local-panel-data").children[0], p.id("local-meter-guide"));
+  assert.equal(p.document.activeElement, p.id("local-meter-guide-title"));
+  assert.equal(p.scrolls().at(-1).element, p.id("local-meter-guide-title"));
+  assert.match(p.id("local-meter-guide-note").textContent, /verbindet noch keinen Zähler und ändert deine Vertragsdaten nicht/);
+  assert.equal(JSON.stringify(p.service.snapshot()), before);
+  assert.equal(p.writes(), 0);
+  assert.equal(p.apiCalls(), 0);
+  assert.equal(p.syncCalls(), 0);
+  p.view.destroy();
+});
+
+test("operator changes reset and filter the model without changing contracts or stored data", async () => {
+  const p = page();
+  await settle();
+  const before = JSON.stringify(p.service.snapshot());
+  p.id("local-meter-operator").value = "wienernetze";
+  p.id("local-meter-operator").emit("change");
+  assert.ok(p.id("local-meter-model").children.some(option => option.value === "iskraemeco-am550"));
+  p.id("local-meter-model").value = "iskraemeco-am550";
+  p.id("local-meter-model").emit("change");
+  p.id("local-meter-operator").value = "netz-noe";
+  p.id("local-meter-operator").emit("change");
+  assert.equal(p.id("local-meter-model").value, "unknown");
+  assert.ok(p.id("local-meter-model").children.some(option => option.value === "sagemcom-s210"));
+  assert.ok(!p.id("local-meter-model").children.some(option => option.value === "iskraemeco-am550"));
+  assert.equal(p.id("local-meter-api"), undefined);
+  assert.equal(p.id("local-meter-portal"), undefined);
+  assert.match(p.id("local-meter-routes").textContent, /Anbindung noch offen/);
+  p.id("local-meter-operator").value = "unknown";
+  p.id("local-meter-operator").emit("change");
+  assert.equal(p.id("local-meter-model").children.length, 1);
+  assert.equal(p.id("local-meter-routes").children.length, 0);
+  assert.equal(JSON.stringify(p.service.snapshot()), before);
+  assert.equal(p.writes(), 0);
+  assert.equal(p.apiCalls(), 0);
+  assert.equal(p.syncCalls(), 0);
+  p.view.destroy();
+});
+
+test("Wiener guidance needs no known model and only exposes platform-supported explicit actions", async () => {
+  for (const [platform, apiAvailable, expectedApi] of [[undefined, true, true], [{kind: "android"}, true, false], [undefined, false, false]]) {
+    const p = page({platform, apiAvailable});
+    await settle();
+    p.id("local-meter-operator").value = "wienernetze";
+    p.id("local-meter-operator").emit("change");
+    assert.equal(p.id("local-meter-model").value, "unknown");
+    assert.match(p.id("local-meter-summary").textContent, /genaue Zählermodell brauchst du dafür nicht/);
+    const portal = p.id("local-meter-portal");
+    assert.equal(portal.href, "https://smartmeter-web.wienernetze.at/");
+    assert.equal(portal.target, platform ? "_self" : "_blank");
+    assert.equal(portal.rel, "noopener noreferrer");
+    assert.equal(Boolean(p.id("local-meter-api")), expectedApi);
+    assert.match(p.id("local-meter-routes").textContent, /passendes Lesegerät/);
+    assert.match(p.id("local-meter-routes").textContent, /keine neuen Werte/);
+    if (platform) assert.match(p.id("local-meter-routes").textContent, /Android-Testversion hat noch keinen direkten Messwertabruf/);
+    else assert.match(p.id("local-meter-routes").textContent, /genehmigter API-Zugang/);
+    assert.equal(p.apiCalls(), 0);
+    if (expectedApi) {p.id("local-meter-api").parent.open = true;p.id("local-meter-api").emit("click");assert.equal(p.apiCalls(), 1);}
+    assert.equal(p.syncCalls(), 0);
+    assert.equal(p.writes(), 0);
+    p.view.destroy();
+  }
+});
+
+test("maintenance preserves guide choices and pending work disables dynamically created actions", async () => {
+  let release;
+  const pending = new Promise(resolve => {release = resolve;});
+  const p = page({integration: {onSync: () => pending}});
+  await settle();
+  p.id("local-meter-operator").value = "wienernetze";
+  p.id("local-meter-operator").emit("change");
+  p.id("local-meter-model").value = "iskraemeco-am550";
+  p.id("local-meter-model").emit("change");
+  const api = p.id("local-meter-api"), portal = p.id("local-meter-portal");
+  api.parent.open = true;
+  p.tick();
+  await settle();
+  assert.equal(p.id("local-meter-model").value, "iskraemeco-am550");
+  assert.equal(p.id("local-meter-operator").value, "wienernetze");
+  assert.equal(p.id("local-meter-api"), api, "Repainting does not append another set of controls");
+  assert.equal(api.parent.open, true, "Repainting preserves an explicitly opened explanation");
+  p.id("local-sync").emit("click");
+  await settle();
+  assert.equal(api.disabled, true);
+  assert.equal(p.id("local-meter-operator").disabled, true);
+  assert.equal(p.id("local-meter-model").disabled, true);
+  assert.equal(p.id("local-meter-search").disabled, true);
+  assert.equal(p.id("local-meter-region").disabled, true);
+  assert.equal(portal.getAttribute("aria-disabled"), "true");
+  assert.equal(portal.tabIndex, -1);
+  let prevented = false;
+  portal.listeners.get("click")[0]({preventDefault() {prevented = true;}});
+  assert.equal(prevented, true);
+  api.emit("click");
+  assert.equal(p.apiCalls(), 0);
+  release();
+  await settle();
+  assert.equal(api.disabled, false);
+  assert.equal(portal.getAttribute("aria-disabled"), "false");
+  assert.equal(p.id("local-meter-model").value, "iskraemeco-am550");
+  assert.equal(p.id("local-meter-operator").disabled, false);
+  assert.equal(p.id("local-meter-search").disabled, false);
+  assert.equal(p.id("local-meter-region").disabled, false);
+  assert.equal(p.apiCalls(), 0);
+  p.view.destroy();
+});
+
+test("a missing catalog fails closed without disabling the existing local overview", async () => {
+  const p = page({missingCatalog: true});
+  await settle();
+  assert.match(p.id("local-meter-summary").textContent, /Verbindungshilfe konnte nicht geladen werden/);
+  assert.equal(p.id("local-meter-operator").disabled, true);
+  assert.equal(p.id("local-meter-model").disabled, true);
+  assert.equal(p.id("local-meter-routes").children.length, 0);
+  assert.equal(p.id("local-meter-api"), undefined);
+  assert.equal(p.id("local-meter-portal"), undefined);
+  p.id("local-example").emit("click");
+  await settle();
+  assert.match(p.id("local-total").textContent, /kWh/);
+  assert.equal(p.writes(), 0);
+  p.view.destroy();
+});
+
+test("the portal stays directly visible while technical routes start collapsed with visible availability", async () => {
+  for (const platform of [undefined, {kind: "android"}]) {
+    const p = page({platform});
+    await settle();
+    p.id("local-meter-operator").value = "wienernetze";
+    p.id("local-meter-operator").emit("change");
+    const routes = p.id("local-meter-routes").children;
+    assert.equal(routes.length, 4);
+    assert.equal(p.id("local-meter-portal").parent, routes[0]);
+    assert.equal(routes[0].children[0].tag, "h3");
+    for (const item of routes.slice(1)) {
+      assert.equal(item.children.length, 1);
+      const details = item.children[0];
+      assert.equal(details.tag, "details");
+      assert.equal(Boolean(details.open), false);
+      assert.equal(details.children[0].tag, "summary");
+      assert.equal(details.children[0].children.length, 2, "Title and availability are visible before expanding");
+      assert.ok(details.children[0].children.every(part => part.textContent.length > 0));
+      assert.equal(details.children[1].tag, "p", "The longer explanation is inside the disclosure");
+    }
+    assert.match(routes[1].children[0].children[0].textContent, platform ? /nicht verbunden/ : /gesonderte Freigabe nötig/);
+    assert.match(routes[3].children[0].children[0].textContent, /noch nicht verbunden/);
+    if (!platform) assert.equal(p.id("local-meter-api").parent, routes[1].children[0]);
+    else assert.equal(p.id("local-meter-api"), undefined);
+    assert.equal(p.writes(), 0);
+    assert.equal(p.syncCalls(), 0);
+    assert.equal(p.apiCalls(), 0);
+    p.view.destroy();
+  }
+});
+
+test("offline name search leaves unknown and other choices and never chooses the first match", async () => {
+  const p = page();
+  await settle();
+  const before = JSON.stringify(p.service.snapshot());
+  const search = p.id("local-meter-search");
+  assert.equal(search.maxLength, 80);
+  assert.equal(search.autocomplete, "off");
+  assert.equal(Boolean(p.id("local-meter-search-help").open), false);
+  p.id("local-meter-search-help").open = true;
+  p.id("local-meter-operator").value = "wienernetze";
+  p.id("local-meter-operator").emit("change");
+  p.id("local-meter-model").value = "iskraemeco-am550";
+  p.id("local-meter-model").emit("change");
+  search.value = "KeinPassenderNetzbetreiberXYZ";
+  search.emit("input");
+  assert.equal(p.id("local-meter-operator").value, "unknown");
+  assert.equal(p.id("local-meter-model").value, "unknown");
+  assert.deepEqual(p.id("local-meter-operator").children.map(option => option.value).sort(), ["other", "unknown"]);
+  assert.match(p.id("local-meter-search-status").textContent, /Kein passender Eintrag/);
+  assert.match(p.id("local-meter-search-status").textContent, /noch nicht vollständig/);
+  assert.equal(p.id("local-portal").hidden, true);
+  search.value = "Wiener Netze";
+  search.emit("input");
+  assert.ok(p.id("local-meter-operator").children.some(option => option.value === "wienernetze"));
+  assert.equal(p.id("local-meter-operator").value, "unknown", "Matching a provider is not selecting or connecting it");
+  assert.equal(p.id("local-meter-portal"), undefined);
+  p.tick();
+  await settle();
+  assert.equal(search.value, "Wiener Netze");
+  assert.equal(p.id("local-meter-search-help").open, true);
+  assert.equal(JSON.stringify(p.service.snapshot()), before);
+  assert.equal(p.writes(), 0);
+  assert.equal(p.syncCalls(), 0);
+  assert.equal(p.apiCalls(), 0);
+  p.view.destroy();
+});
+
+test("choosing a region keeps every unfiltered operator available and resets the informative choice", async () => {
+  const p = page();
+  await settle();
+  const before = JSON.stringify(p.service.snapshot());
+  const original = p.id("local-meter-operator").children.map(option => option.value).sort();
+  assert.equal(p.id("local-meter-region").value, "all");
+  assert.equal(p.id("local-meter-region").children.length, 10);
+  p.id("local-meter-operator").value = "wienernetze";
+  p.id("local-meter-operator").emit("change");
+  p.id("local-meter-model").value = "iskraemeco-am550";
+  p.id("local-meter-model").emit("change");
+  p.id("local-meter-region").value = "kaernten";
+  p.id("local-meter-region").emit("change");
+  assert.equal(p.id("local-meter-operator").value, "unknown");
+  assert.equal(p.id("local-meter-model").value, "unknown");
+  assert.deepEqual(p.id("local-meter-operator").children.map(option => option.value).sort(), original);
+  assert.match(p.id("local-meter-search-status").textContent, /Kärnten/);
+  assert.match(p.id("local-meter-search-status").textContent, /noch keinen regionalen Hinweis/);
+  assert.match(p.id("local-meter-search-note").textContent, /Grenzgebieten/);
+  p.tick();
+  await settle();
+  assert.equal(p.id("local-meter-region").value, "kaernten");
+  assert.equal(JSON.stringify(p.service.snapshot()), before);
+  assert.equal(p.writes(), 0);
+  assert.equal(p.apiCalls(), 0);
+  p.view.destroy();
+});
+
+test("the neutral Austrian start does not present Wiener links for another provider", async () => {
+  for (const platform of [undefined, {kind: "android"}]) {
+    const p = page({platform});
+    await settle();
+    assert.match(p.allText(), /Österreich · Lokal/);
+    assert.doesNotMatch(p.allText(), /Wien · Lokal/);
+    assert.match(p.id("local-welcome-text").textContent, /Verbindungsmöglichkeiten für deinen Netzbetreiber/);
+    assert.doesNotMatch(p.id("local-welcome-text").textContent, /Wiener/);
+    assert.equal(p.id("local-portal").hidden, true);
+    if (!platform) assert.equal(p.id("local-api").parent.hidden, true);
+    p.id("local-meter-operator").value = "wienernetze";
+    p.id("local-meter-operator").emit("change");
+    assert.equal(p.id("local-portal").hidden, false);
+    p.id("local-meter-operator").value = "netz-noe";
+    p.id("local-meter-operator").emit("change");
+    assert.equal(p.id("local-portal").hidden, true);
+    assert.equal(p.id("local-meter-portal"), undefined);
+    assert.doesNotMatch(p.id("local-welcome-text").textContent, /Wiener/);
+    if (!platform) {
+      assert.equal(p.id("local-api").parent.hidden, true);
+      p.id("local-api").emit("click");
+      assert.equal(p.apiCalls(), 0);
+    }
+    assert.equal(p.writes(), 0);
+    p.view.destroy();
+  }
+  const connected = page({integration: {}});
+  await settle();
+  connected.id("local-meter-operator").value = "netz-noe";
+  connected.id("local-meter-operator").emit("change");
+  assert.equal(connected.id("local-portal").hidden, false, "An actual Wiener session remains explicitly accessible");
+  assert.match(connected.id("local-source").textContent, /Wiener-Netze-Lesezugang verbunden/);
+  assert.equal(connected.service.snapshot().connection.status, "connected");
+  assert.equal(connected.syncCalls(), 0);
+  connected.advance(31 * 86400000);
+  connected.tick();
+  await settle();
+  assert.equal(connected.id("local-portal").hidden, true, "An expired session is not an active Wiener connection");
+  assert.equal(connected.id("local-api").parent.hidden, false, "The existing access can still be renewed");
+  assert.match(connected.id("local-api").parent.children[0].textContent, /Bestehenden Wiener-Netze-Zugang erneuern/);
+  connected.view.destroy();
+});
+
+test("the operator selector accepts 250 bounded entries without pretending complete coverage", async () => {
+  const choices = [{id: "unknown", label: "Netzbetreiber weiß ich noch nicht"}, ...Array.from({length: 248}, (_, index) => ({id: "fixture-" + index, label: "Testnetz " + index})), {id: "other", label: "Ein anderer Netzbetreiber"}];
+  const p = page({catalogOverride: {
+    regions: () => [{id: "all", label: "Alle Bundesländer"}],
+    searchOperators: () => ({choices, matchedCount: 248, prioritizedCount: 0, regionLabel: "Alle Bundesländer", complete: false}),
+    models: () => [{id: "unknown", label: "Modell weiß ich nicht"}],
+    assess: () => ({summary: "Nur eine Testliste.", modelNote: "", routes: [], verifiedAt: "2026-12-03"})
+  }});
+  await settle();
+  assert.equal(p.id("local-meter-operator").children.length, 250);
+  assert.equal(p.id("local-meter-operator").disabled, false);
+  assert.equal(p.id("local-meter-operator").value, "unknown");
+  assert.match(p.id("local-meter-search-status").textContent, /248 Betreiber/);
+  assert.match(p.id("local-meter-search-status").textContent, /noch nicht vollständig/);
+  assert.equal(p.writes(), 0);
+  p.view.destroy();
+});
+
+test("existing Wiener access stays recoverable for selection, expiry and mismatch despite a different guide choice", async () => {
+  for (const [status, label] of [["select-meter", /fortsetzen/], ["session-expired", /erneuern/], ["household-mismatch", /prüfen/]]) {
+    for (const operator of ["unknown", "netz-noe"]) {
+      const p = page({integration: {connection: {status, canReadMeasurements: false}}});
+      await settle();
+      const before = JSON.stringify(p.service.snapshot());
+      p.id("local-meter-operator").value = operator;
+      p.id("local-meter-operator").emit("change");
+      const api = p.id("local-api"), help = api.parent;
+      assert.equal(help.hidden, false);
+      assert.equal(help.open, true);
+      assert.match(help.children[0].textContent, /Bestehenden Wiener-Netze-Zugang/);
+      assert.match(help.children[0].textContent, label);
+      assert.match(help.textContent, /Auswahl in der Verbindungshilfe ändert diesen Zugang nicht/);
+      assert.match(p.id("local-source").textContent, /Wiener/);
+      assert.equal(p.id("local-portal").hidden, true);
+      assert.equal(p.id("local-meter-api"), undefined, "Another provider does not inherit the Wiener route");
+      assert.equal(p.id("local-sync").hidden, true);
+      assert.equal(p.apiCalls(), 0);
+      assert.equal(p.syncCalls(), 0);
+      assert.equal(p.writes(), 0);
+      assert.equal(JSON.stringify(p.service.snapshot()), before);
+      api.emit("click");
+      assert.equal(p.apiCalls(), 1, "The explicitly requested recovery action is reachable");
+      help.open = false;
+      p.tick();
+      await settle();
+      assert.equal(help.open, false, "Routine updates do not reopen an explanation the user closed");
+      p.view.destroy();
+    }
+  }
 });

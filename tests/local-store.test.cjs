@@ -1,7 +1,17 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const now=Date.parse('2026-12-02T12:00:00Z');
-function setup(){const context={Intl,Date};vm.createContext(context);for(const file of ['day-analysis','agent-port','local-store','local-service'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/modules/'+file+'.js'),'utf8'),context);return context;}
+function setup(){const context={Intl,Date};vm.createContext(context);for(const file of ['day-analysis','agent-port','source-registry','local-store','local-service'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/modules/'+file+'.js'),'utf8'),context);return context;}
 function data(context){const day=context.EnergyDayAnalysis.example(now);delete day.demo;return {version:1,meterId:'AT'+'0'.repeat(31),settings:{retentionDays:30,priceCt:30},entries:[{sourceId:'wienernetze.experimentalapi',receivedAt:now,day}]};}
+
+test('New and legacy unspecified contracts do not guess a grid operator; explicit saved fields survive',()=>{
+  const c=setup();
+  assert.equal(c.EnergyLocalStore.blank().contract.networkOperator,'');
+  assert.equal(c.EnergyLocalStore.normalize(data(c),now).contract.networkOperator,'');
+  for(const name of ['Wiener Netze','Kleines Testnetz']){
+    const saved={...data(c),contract:{networkOperator:name}};
+    assert.equal(c.EnergyLocalStore.normalize(saved,now).contract.networkOperator,name);
+  }
+});
 test('Persistence is opt-in and a restart reloads only the versioned allowlist',()=>{
   const c=setup(),a=c.EnergyLocalStore.memoryAdapter(),s=c.EnergyLocalStore.create({adapter:a,clock:()=>now});
   s.load();s.save(data(c));assert.equal(a.read(),null);s.setRemember(true);
@@ -13,10 +23,34 @@ test('Demo, secrets, mixed shape, duplicates and future data never enter saved h
     m=>m.entries.push(m.entries[0]),m=>m.entries[0].receivedAt++,m=>m.entries[0].day.intervals[0].apiKey='secret',m=>m.meterId=null,
     m=>m.entries[0].day.intervals[0].kwh=-1]){const m=data(c);change(m);assert.throws(()=>c.EnergyLocalStore.normalize(m,now));}
 });
-test('Expired days and meter identity are removed during use, including a new session',()=>{
+test('Expired days are removed while the meter binding survives use, restart and export',()=>{
   const c=setup(),a=c.EnergyLocalStore.memoryAdapter();let clock=now;const s=c.EnergyLocalStore.create({adapter:a,clock:()=>clock});
-  s.load();s.save(data(c));s.setRemember(true);clock+=31*86400000;
-  const state=s.maintain();assert.equal(state.data.entries.length,0);assert.equal(state.data.meterId,null);assert.equal(JSON.parse(a.read()).entries.length,0);
+  const model=data(c);
+  s.load();s.save(model);s.setRemember(true);clock+=31*86400000;
+  const state=s.maintain();assert.equal(state.data.entries.length,0);assert.equal(state.data.meterId,model.meterId);
+  const persisted=JSON.parse(a.read());assert.equal(persisted.entries.length,0);assert.equal(persisted.meterId,model.meterId);
+  const restored=c.EnergyLocalStore.create({adapter:a,clock:()=>clock});
+  const service=c.EnergyLocalService.create({store:restored,registry:{listSources:()=>[]},clock:()=>clock});
+  const reopened=service.load();assert.equal(reopened.days.length,0);assert.equal(reopened.meterId,model.meterId);
+  const exported=JSON.parse(service.exportData());assert.equal(exported.entries.length,0);assert.equal(exported.meterId,model.meterId);
+});
+
+test('An expired history rejects another meter before source access until explicit local deletion',async()=>{
+  const c=setup(),a=c.EnergyLocalStore.memoryAdapter();let clock=now,calls=0;
+  const original=c.EnergyLocalStore.create({adapter:a,clock:()=>clock}),model=data(c);
+  original.load();original.save(model);original.setRemember(true);clock+=31*86400000;
+  const restored=c.EnergyLocalStore.create({adapter:a,clock:()=>clock});
+  const day=c.EnergyDayAnalysis.example(clock);delete day.demo;
+  const otherMeter='AT'+'1'.repeat(31),sourceId='wienernetze.experimentalapi';
+  const registry={listSources:()=>[],getDay:async()=>{calls++;return {sourceId,kind:'provider',meterId:otherMeter,day};}};
+  const service=c.EnergyLocalService.create({store:restored,registry,clock:()=>clock});
+  const query={sourceId,meterId:otherMeter,date:day.date};
+  assert.equal(service.load().days.length,0);
+  await assert.rejects(service.readSource(query),/anderer Zählpunkt/);
+  assert.equal(calls,0);assert.equal(service.snapshot().meterId,model.meterId);
+  const cleared=service.clear();assert.equal(cleared.meterId,null);assert.equal(a.read(),null);
+  const fresh=await service.readSource(query);
+  assert.equal(calls,1);assert.equal(fresh.meterId,otherMeter);assert.equal(fresh.days.length,1);
 });
 test('Unreadable stored data are preserved and failed deletion is never reported as success',()=>{
   const c=setup();let raw='broken',writes=0;const a={read:()=>raw,write:()=>{writes++;},remove:()=>{throw Error('blocked');}};
@@ -93,4 +127,85 @@ test('A week comparison expires with its measurement days and does not keep a hi
   const later=service.snapshot();
   assert.equal(later.days.length,1);
   assert.equal(later.summary.comparison.status,'missing-reference');
+});
+
+test('Stored provenance uses the fixed provider policy even offline; unknown and non-provider sources fail closed',()=>{
+  const c=setup(),model=data(c);
+  const offline=c.EnergySourceRegistry.create({}, {runtime:'android'});
+  assert.equal(offline.describe('wienernetze.experimentalapi').available,false);
+  assert.equal(c.EnergyLocalStore.normalize(model,now).entries.length,1);
+  for(const sourceId of ['example','local.history','wienernetze.portal','netz-noe.api','https://example.invalid','__proto__',null]){
+    const invalid=data(c);invalid.entries[0].sourceId=sourceId;
+    assert.throws(()=>c.EnergyLocalStore.normalize(invalid,now));
+  }
+  const raw=JSON.stringify(model),adapter=c.EnergyLocalStore.memoryAdapter();adapter.write(raw);
+  vm.runInContext('globalThis.EnergySourceRegistry=undefined',c);
+  assert.equal(vm.runInContext('typeof globalThis.EnergySourceRegistry',c),'undefined');
+  const store=c.EnergyLocalStore.create({adapter,clock:()=>now});
+  assert.equal(store.load().storageStatus,'unavailable');
+  assert.throws(()=>store.save(model));assert.equal(adapter.read(),raw);
+  assert.equal(c.EnergyLocalStore.normalize(c.EnergyLocalStore.blank(),now).entries.length,0);
+});
+
+test('Core and history accept a future reviewed policy entry without provider literals in either consumer',async()=>{
+  const c=setup(),sourceId='synthetic.reviewed-provider',original=c.EnergySourceRegistry;
+  // Test-only policy injection represents a future source-code addition, not a
+  // runtime plugin or user-supplied URL. This source is absent from every app build.
+  const synthetic=Object.freeze({id:sourceId,kind:'provider'});
+  c.EnergySourceRegistry=Object.freeze({...original,
+    providerDefinition:id=>id===sourceId?synthetic:original.providerDefinition(id)});
+  const model=data(c),day=model.entries[0].day;
+  const adapter=c.EnergyLocalStore.memoryAdapter(),store=c.EnergyLocalStore.create({adapter,clock:()=>now});
+  let reply={sourceId,kind:'provider',meterId:model.meterId,day};
+  const registry={listSources:()=>[],getDay:async()=>reply};
+  const service=c.EnergyLocalService.create({store,registry,clock:()=>now});
+  const query={sourceId,meterId:model.meterId,date:day.date};
+  await service.readSource(query);service.setRemember(true);
+  assert.equal(JSON.parse(service.exportData()).entries[0].sourceId,sourceId);
+  const reopened=c.EnergyLocalStore.create({adapter,clock:()=>now}).load();
+  assert.equal(reopened.data.entries[0].sourceId,sourceId);
+  const corrected=JSON.parse(JSON.stringify(day));corrected.intervals[0].kwh=0;
+  reply={...reply,day:corrected};await service.readSource(query);
+  assert.equal(service.snapshot().days.length,1);assert.equal(service.snapshot().selectedDay.intervals[0].kwh,0);
+  reply={...reply,meterId:'AT'+'1'.repeat(31)};
+  await assert.rejects(service.readSource(query));
+  assert.equal(service.snapshot().meterId,model.meterId);
+});
+
+test('Real registry rejects revoked and replaced grants before a delayed day can reach the history',async()=>{
+  for(const transition of ['revoked','replaced','deleted']){
+    const c=setup(),model=data(c),sourceId='wienernetze.experimentalapi';let authorized=true,finish,started;
+    const ready=new Promise(resolve=>{started=resolve;});
+    const registry=c.EnergySourceRegistry.create({[sourceId]:{
+      isAuthorized:async()=>authorized,listDates:async()=>[model.entries[0].day.date],
+      getDay:()=>{started();return new Promise(resolve=>{finish=resolve;});}
+    }});
+    const store=c.EnergyLocalStore.create({clock:()=>now}),service=c.EnergyLocalService.create({store,registry,clock:()=>now});
+    const pending=service.readSource({sourceId,meterId:model.meterId,date:model.entries[0].day.date});
+    const rejected=assert.rejects(pending);
+    await ready;
+    authorized=false;
+    if(transition==='replaced') {service.invalidatePending();authorized=true;}
+    if(transition==='deleted') service.clear();
+    finish({meterId:model.meterId,day:model.entries[0].day});await rejected;
+    assert.equal(service.snapshot().days.length,0,transition);
+    assert.equal(service.snapshot().meterId,null,transition);
+  }
+});
+
+test('A discarded read cannot keep or release the guard belonging to a newer grant',async()=>{
+  const c=setup(),model=data(c),sourceId='wienernetze.experimentalapi',replies=[];
+  const registry={listSources:()=>[],getDay:()=>new Promise(resolve=>{replies.push(resolve);})};
+  const service=c.EnergyLocalService.create({store:c.EnergyLocalStore.create({clock:()=>now}),registry,clock:()=>now});
+  const query={sourceId,meterId:model.meterId,date:model.entries[0].day.date};
+  const receipt={sourceId,kind:'provider',meterId:model.meterId,day:model.entries[0].day};
+  const old=service.readSource(query),oldCheck=assert.rejects(old);
+  service.invalidatePending();
+  const current=service.readSource(query);
+  assert.equal(replies.length,2);
+  replies[0](receipt);await oldCheck;
+  await assert.rejects(service.readSource(query),/Eine Abfrage/);
+  assert.equal(replies.length,2);
+  replies[1](receipt);await current;
+  assert.equal(service.snapshot().days.length,1);
 });

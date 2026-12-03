@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "release-files.txt"
 PRIVATE_NAMES = {"direktstation.json", "tablet-tls.json", "leser.json", ".env"}
-PRIVATE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".apk", ".idsig", ".class", ".jar", ".crt", ".cer", ".der", ".cred", ".db", ".log", ".zip"}
+PRIVATE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".apk", ".idsig", ".class", ".jar", ".crt", ".cer", ".der", ".cred", ".db", ".log", ".zip", ".msi", ".cab", ".exe", ".dll"}
 PRIVATE_PARTS = {".git", "__pycache__", "node_modules", ".venv", "private", "imports", "exports", "backups"}
 SECRET_PATTERNS = (
     re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----"),

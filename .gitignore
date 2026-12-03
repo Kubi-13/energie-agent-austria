@@ -13,6 +13,10 @@ node_modules/
 *.keystore
 *.apk
 *.idsig
+*.msi
+*.cab
+*.exe
+*.dll
 *.class
 /android/tests/.build/
 *.pfx

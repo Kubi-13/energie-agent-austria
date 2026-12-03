@@ -2,6 +2,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 import sys
 import tempfile
+import re
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -9,6 +10,13 @@ from build_android import NATIVE_ASSETS, SHARED_ASSETS, checked_file, prepare_as
 
 
 class AndroidBuildTest(unittest.TestCase):
+    def test_native_request_policy_matches_every_bundled_asset(self):
+        source = (Path(__file__).resolve().parents[1] / "android/src/at/energieagent/austria/ContentPolicy.java").read_text(encoding="utf-8")
+        match = re.search(r"Arrays\.asList\((.*?)\)\)\)", source, re.S)
+        self.assertIsNotNone(match, "Native asset policy must remain inspectable")
+        allowed = set(re.findall(r'"([^"\n]+)"', match.group(1)))
+        self.assertEqual(allowed, set(NATIVE_ASSETS) | set(SHARED_ASSETS))
+
     def test_android_bundle_omits_browser_storage_api_clients_workers_and_private_files(self):
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp)

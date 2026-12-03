@@ -94,7 +94,7 @@
     const header = node("header", undefined, "el-header");
     const headerTop = node("div", undefined, "el-header-top");
     const brand = node("div", undefined, "el-brand-block");
-    brand.append(node("strong", "LAST MANAGER", "el-wordmark"), node("span", "AUSTRIA · Wien", "el-region"));
+    brand.append(node("strong", "Energie Agent Austria", "el-wordmark"), node("span", "Österreich · Lokal", "el-region"));
     const sourcePill = node("span", "Lokal", "el-header-pill");
     sourcePill.id = "local-source-pill";
     headerTop.append(brand, sourcePill);
@@ -135,6 +135,7 @@
     const welcome = node("section", undefined, "ed-card el-welcome-card");
     welcome.id = "local-welcome";
     const welcomeText = node("p");
+    welcomeText.id = "local-welcome-text";
     welcome.append(node("h2", "Deine Verbindung"), welcomeText);
     const portal = node("a", "Mein Wiener-Netze-Webportal öffnen", "ed-button ed-primary");
     portal.id = "local-portal";
@@ -147,8 +148,16 @@
     const syncButton = button("Vortag aktualisieren", () => {void sync();}, true);
     syncButton.id = "local-sync";
     controls.push(syncButton);
+    const checkConnection = button("Verbindungsmöglichkeiten prüfen", () => {
+      if (!active || busy) return;
+      navigateTo("data");
+      meterGuideTitle.focus({preventScroll: true});
+      meterGuideTitle.scrollIntoView({block: "start", behavior: "instant"});
+    });
+    checkConnection.id = "local-check-connection";
+    controls.push(checkConnection);
     const welcomeActions = node("div", undefined, "ed-actions");
-    welcomeActions.append(syncButton, portal, tryExample);
+    welcomeActions.append(checkConnection, syncButton, portal, tryExample);
     const syncNote = node("p", undefined, "ed-note el-sync-note");
     syncNote.id = "local-sync-note";
     syncButton.setAttribute("aria-describedby", syncNote.id);
@@ -252,7 +261,7 @@
     reportActions.append(showHints);
     consumption.append(reportActions);
     const agent = node("section", undefined, "ed-card ed-agent");
-    agent.append(node("span", "Auswertung auf diesem Gerät", "ed-agent-label"), node("h2", "Last Manager Agent"), node("p", "Er erklärt deine Messwerte und vergleicht passende Tage mit der Vorwoche. Alles wird auf diesem Gerät berechnet; dafür werden keine Daten an einen KI-Dienst gesendet.", "ed-note"));
+    agent.append(node("span", "Auswertung auf diesem Gerät", "ed-agent-label"), node("h2", "Energie Agent Austria"), node("p", "Er erklärt deine Messwerte und vergleicht passende Tage mit der Vorwoche. Alles wird auf diesem Gerät berechnet; dafür werden keine Daten an einen KI-Dienst gesendet.", "ed-note"));
     const agentLabel = node("label", undefined, "el-check");
     const agentToggle = node("input");
     agentToggle.type = "checkbox";
@@ -317,6 +326,171 @@
     contractCard.append(contractDemo, contractForm);
     panels.contract.append(contractCard);
 
+    // This guide is an offline explanation, never a connection or a contract edit.
+    const meterCatalog = globalThis.EnergyMeterCatalog;
+    let guideAvailable = false, guideOperator = "unknown", guideModel = "unknown", guideQuery = "", guideRegion = "all";
+    let guideButtons = [], guideLinks = [];
+    const meterGuide = node("section", undefined, "ed-card el-meter-guide");
+    meterGuide.id = "local-meter-guide";
+    const meterGuideTitle = node("h2", "Deinen Zähler verbinden");
+    meterGuideTitle.id = "local-meter-guide-title";
+    meterGuideTitle.tabIndex = -1;
+    meterGuide.setAttribute("aria-labelledby", meterGuideTitle.id);
+    const guideNote = node("p", "Diese Auswahl zeigt Verbindungsmöglichkeiten. Sie verbindet noch keinen Zähler und ändert deine Vertragsdaten nicht.", "ed-note");
+    guideNote.id = "local-meter-guide-note";
+    const guideSearch = detail("Netzbetreiber finden");
+    guideSearch.id = "local-meter-search-help";
+    const searchFields = node("div", undefined, "el-contract-grid");
+    const searchField = node("div", undefined, "ed-field");
+    const searchLabel = node("label", "Name auf deiner Rechnung (freiwillig)");
+    const searchInput = node("input", undefined, "ed-input");
+    searchInput.id = "local-meter-search";
+    searchInput.type = "search";
+    searchInput.maxLength = 80;
+    searchInput.autocomplete = "off";
+    searchInput.spellcheck = false;
+    searchLabel.htmlFor = searchInput.id;
+    searchField.append(searchLabel, searchInput);
+    const regionField = node("div", undefined, "ed-field");
+    const regionLabel = node("label", "Bundesland (freiwillig)");
+    const regionSelect = node("select", undefined, "ed-input");
+    regionSelect.id = "local-meter-region";
+    regionLabel.htmlFor = regionSelect.id;
+    regionField.append(regionLabel, regionSelect);
+    searchFields.append(searchField, regionField);
+    const searchNote = node("p", "Der Name grenzt die Liste ein. Das Bundesland ordnet bekannte Betreiber nach vorne; andere bleiben auswählbar. Gerade in Grenzgebieten kann dein Betreiber aus einer anderen Region kommen. Diese Suche bleibt nur in dieser Ansicht auf deinem Gerät.", "ed-note");
+    searchNote.id = "local-meter-search-note";
+    searchInput.setAttribute("aria-describedby", searchNote.id);
+    regionSelect.setAttribute("aria-describedby", searchNote.id);
+    const searchStatus = node("p", undefined, "ed-note");
+    searchStatus.id = "local-meter-search-status";
+    searchStatus.setAttribute("role", "status");
+    searchStatus.setAttribute("aria-live", "polite");
+    searchStatus.setAttribute("aria-atomic", "true");
+    guideSearch.append(searchFields, searchNote, searchStatus);
+    const guideFields = node("div", undefined, "el-contract-grid");
+    const operatorField = node("div", undefined, "ed-field");
+    const operatorLabel = node("label", "Dein Netzbetreiber");
+    const operatorSelect = node("select", undefined, "ed-input");
+    operatorSelect.id = "local-meter-operator";
+    operatorLabel.htmlFor = operatorSelect.id;
+    operatorSelect.setAttribute("aria-describedby", guideNote.id);
+    operatorField.append(operatorLabel, operatorSelect, node("p", "Der Netzbetreiber steht auf deiner Stromrechnung. Er kann eine andere Firma als dein Stromanbieter sein.", "ed-note"));
+    const modelField = node("div", undefined, "ed-field");
+    const modelLabel = node("label", "Dein Zählermodell (freiwillig)");
+    const modelSelect = node("select", undefined, "ed-input");
+    modelSelect.id = "local-meter-model";
+    modelLabel.htmlFor = modelSelect.id;
+    modelField.append(modelLabel, modelSelect, node("p", "Wenn du das Modell nicht kennst, lass „Modell weiß ich nicht“ ausgewählt. Du musst dafür nicht zum Zähler gehen.", "ed-note"));
+    guideFields.append(operatorField, modelField);
+    const guideSummary = node("p");
+    guideSummary.id = "local-meter-summary";
+    guideSummary.setAttribute("role", "status");
+    guideSummary.setAttribute("aria-live", "polite");
+    guideSummary.setAttribute("aria-atomic", "true");
+    const guideModelNote = node("p", undefined, "ed-note");
+    guideModelNote.id = "local-meter-model-note";
+    const guideRoutes = node("ul", undefined, "el-connection-routes");
+    guideRoutes.id = "local-meter-routes";
+    const guideVerified = node("p", undefined, "ed-note");
+    guideVerified.id = "local-meter-verified";
+    meterGuide.append(meterGuideTitle, guideNote, guideSearch, guideFields, guideSummary, guideModelNote, guideRoutes, guideVerified);
+
+    function fillGuideSelect(select, choices, value, fallback = "unknown") {
+      if (!Array.isArray(choices) || !choices.length || choices.length > 250 ||
+          !choices.some(choice => choice?.id === fallback) ||
+          choices.some(choice => typeof choice?.id !== "string" || typeof choice?.label !== "string")) throw new Error("catalog-unavailable");
+      select.replaceChildren(...choices.map(choice => {const option = node("option", choice.label);option.value = choice.id;return option;}));
+      const selected = choices.some(choice => choice.id === value) ? value : fallback;
+      select.value = selected;
+      return selected;
+    }
+    function paintGuideControls() {
+      operatorSelect.disabled = busy || !guideAvailable;
+      modelSelect.disabled = busy || !guideAvailable;
+      searchInput.disabled = busy || !guideAvailable;
+      regionSelect.disabled = busy || !guideAvailable;
+      guideButtons.forEach(control => {control.disabled = busy;});
+      guideLinks.forEach(link => {link.setAttribute("aria-disabled", String(busy));link.tabIndex = busy ? -1 : 0;});
+    }
+    function renderMeterGuide() {
+      guideButtons = [];guideLinks = [];guideRoutes.replaceChildren();
+      try {
+        if (!meterCatalog || typeof meterCatalog.regions !== "function" || typeof meterCatalog.searchOperators !== "function" || typeof meterCatalog.models !== "function" || typeof meterCatalog.assess !== "function") throw new Error("catalog-unavailable");
+        guideRegion = fillGuideSelect(regionSelect, meterCatalog.regions(), guideRegion, "all");
+        const found = meterCatalog.searchOperators({query: guideQuery, regionId: guideRegion});
+        if (!found || !Number.isSafeInteger(found.matchedCount) || found.matchedCount < 0 || !Number.isSafeInteger(found.prioritizedCount) || found.prioritizedCount < 0 || typeof found.regionLabel !== "string" || found.complete !== false) throw new Error("catalog-unavailable");
+        guideOperator = fillGuideSelect(operatorSelect, found.choices, guideOperator);
+        let regionHint = "";
+        if (guideRegion !== "all") {
+          regionHint = found.prioritizedCount > 0
+            ? " Bekannte Betreiber für „" + found.regionLabel + "“ stehen zuerst. Alle Treffer bleiben auswählbar."
+            : " Für „" + found.regionLabel + "“ gibt es unter den Treffern noch keinen regionalen Hinweis.";
+        }
+        searchStatus.textContent = found.matchedCount === 0
+          ? "Kein passender Eintrag gefunden. Prüfe den Namen oder wähle „Ein anderer Netzbetreiber“. Die Liste ist noch nicht vollständig."
+          : found.matchedCount + " Betreiber in dieser Liste." + regionHint + " Die Liste ist noch nicht vollständig. Bitte wähle deinen Betreiber selbst aus.";
+        guideModel = fillGuideSelect(modelSelect, meterCatalog.models(guideOperator), guideModel);
+        const advice = meterCatalog.assess({operatorId: guideOperator, modelId: guideModel, platform: isAndroid ? "android" : "browser"});
+        if (!advice || typeof advice.summary !== "string" || !Array.isArray(advice.routes)) throw new Error("catalog-unavailable");
+        guideSummary.textContent = advice.summary;
+        guideModelNote.textContent = advice.modelNote || "";
+        guideModelNote.hidden = !advice.modelNote;
+        guideVerified.textContent = advice.verifiedAt ? "Stand der Verbindungshinweise: " + dateLabel(advice.verifiedAt) : "";
+        for (const route of advice.routes) {
+          const item = node("li");
+          const portalRoute = guideOperator === "wienernetze" && route.action === "portal";
+          let body = item;
+          if (portalRoute) item.append(node("h3", route.title), node("p", route.statusLabel, "el-connection-status"));
+          else {
+            const details = node("details", undefined, "ed-details el-connection-detail");
+            const summary = node("summary");
+            summary.append(node("span", route.title), node("span", route.statusLabel, "el-connection-status"));
+            details.append(summary);item.append(details);body = details;
+          }
+          body.append(node("p", route.description));
+          if (portalRoute) {
+            const link = node("a", "Wiener-Netze-Portal öffnen", "ed-button");
+            link.id = "local-meter-portal";
+            link.href = portalUrl;
+            link.target = isAndroid ? "_self" : "_blank";
+            link.rel = "noopener noreferrer";
+            link.addEventListener("click", event => {if (!active || busy) event.preventDefault();});
+            guideLinks.push(link);body.append(link);
+          } else if (guideOperator === "wienernetze" && route.action === "api" && !isAndroid && typeof onApi === "function") {
+            const action = button("Experimentellen API-Zugang öffnen", () => {if (active && !busy) onApi();});
+            action.id = "local-meter-api";
+            guideButtons.push(action);body.append(action);
+          }
+          guideRoutes.append(item);
+        }
+        guideAvailable = true;guideFields.hidden = false;guideSearch.hidden = false;
+      } catch (_) {
+        guideAvailable = false;guideFields.hidden = true;guideSearch.hidden = true;
+        guideButtons = [];guideLinks = [];guideRoutes.replaceChildren();
+        guideSummary.textContent = "Die Verbindungshilfe konnte nicht geladen werden. Deine gespeicherten Werte und die übrigen Funktionen bleiben davon getrennt.";
+        guideModelNote.textContent = "";guideModelNote.hidden = true;guideVerified.textContent = "";
+      }
+      paintGuideControls();
+    }
+    operatorSelect.addEventListener("change", () => {
+      if (!active || busy || !guideAvailable) return;
+      guideOperator = operatorSelect.value;guideModel = "unknown";renderMeterGuide();paintConnection();
+    });
+    modelSelect.addEventListener("change", () => {
+      if (!active || busy || !guideAvailable) return;
+      guideModel = modelSelect.value;renderMeterGuide();
+    });
+    searchInput.addEventListener("input", () => {
+      if (!active || busy || !guideAvailable) return;
+      guideQuery = searchInput.value.slice(0, 80);guideOperator = "unknown";guideModel = "unknown";renderMeterGuide();paintConnection();
+    });
+    regionSelect.addEventListener("change", () => {
+      if (!active || busy || !guideAvailable) return;
+      guideRegion = regionSelect.value;guideOperator = "unknown";guideModel = "unknown";renderMeterGuide();paintConnection();
+    });
+    renderMeterGuide();
+
     const settingsCard = node("section", undefined, "ed-card ed-tools");
     const settings = detail("Speichern und Einstellungen");
     settings.classList.add("el-card-detail");
@@ -334,7 +508,7 @@
       void change(() => service.setRemember(checked), "Die Speichereinstellung wird geändert …", checked ? "Deine lokale Übersicht wird auf diesem Gerät gespeichert." : "Die gespeicherte Kopie wurde entfernt. Die Daten bleiben nur für diese Sitzung erhalten.");
     });
     controls.push(remember);
-    settings.append(storageText, rememberLabel, node("p", "Aufbewahrungsfrist: 30 Tage. Ältere Verbrauchswerte werden bei der nächsten Nutzung der App automatisch entfernt. Die App speichert hier keine Portal-Passwörter oder API-Schlüssel.", "ed-note"));
+    settings.append(storageText, rememberLabel, node("p", "Aufbewahrungsfrist für Verbrauchswerte: 30 Tage. Ältere Werte werden bei der nächsten Nutzung automatisch entfernt. Deine Zählpunktzuordnung, Vertragsangaben und Einstellungen bleiben bis zur eigenen Löschung erhalten. Die App speichert hier keine Portal-Passwörter oder API-Schlüssel.", "ed-note"));
     const priceForm = node("form");
     const priceField = node("div", undefined, "ed-field");
     const priceLabel = node("label", "Energie-Arbeitspreis in Cent/kWh (freiwillig)");
@@ -401,19 +575,23 @@
 
     const help = node("section", undefined, "ed-card ed-tools");
     const helpDetails = detail("Wie kommt mein Verbrauch in die App?");
-    helpDetails.append(node("p", isAndroid ? nativeConnectionNote : "Ein genehmigter Wiener-Netze-API-Zugang kann geprüfte Tageswerte in diese lokale Historie übernehmen. Das Öffnen des Webportals erteilt der App diese Berechtigung nicht. Du brauchst dafür einen eigenen, freigegebenen API-Zugang."), node("p", isAndroid ? "Deine echten Werte kannst du im externen Webportal ansehen. Es werden dabei keine Werte automatisch in diese App übernommen. Eigene lokale Daten und die Beispielansicht funktionieren auch ohne Internet. Die App fragt hier weder Portal-Passwörter noch API-Schlüssel ab." : "Nach der Einrichtung kannst du den Vortag über „Vortag aktualisieren“ abrufen. Es gibt hier noch keine automatische Hintergrundabfrage. Für neue Werte ist Internet nötig. Bereits gespeicherte Werte und die lokale Auswertung bleiben auch ohne Verbindung verfügbar.", "ed-note"));
+    const helpIntro = node("p"), helpUsage = node("p", undefined, "ed-note");
+    helpDetails.append(helpIntro, helpUsage);
     help.append(helpDetails);
+    let advancedHelp = null, advancedNote = null, lastRecoveryStatus = "";
     if (!isAndroid && typeof onApi === "function") {
       const advanced = detail("Für die Einrichtung: experimenteller API-Zugang");
-      advanced.append(node("p", "Dieser experimentelle Zugang übernimmt geprüfte Tageswerte in dieselbe lokale Historie. Dafür brauchst du einen genehmigten Wiener-Netze-API-Zugang. Dein normales Portal-Passwort reicht nicht. Beim Öffnen dieser lokalen Übersicht wird keine API-Abfrage gestartet.", "ed-note"));
-      const api = button("Experimentellen API-Zugang öffnen", () => {if (!busy) onApi();});
+      advancedHelp = advanced;
+      advancedNote = node("p", undefined, "ed-note");
+      advanced.append(advancedNote);
+      const api = button("Experimentellen API-Zugang öffnen", () => {if (active && !busy && !advanced.hidden) onApi();});
       api.id = "local-api";
       controls.push(api);
       advanced.append(api);
       help.append(advanced);
     }
     panels.overview.append(report, welcome, emptyCard);
-    panels.data.append(settingsCard, help);
+    panels.data.append(meterGuide, settingsCard, help);
     root.append(header, navigation, feedback, source, panels.overview, panels.contract, panels.agent, panels.data, node("p", isAndroid ? "Android-Testversion · Lokale Auswertung · Zeiten für Wien" : "Privater Open-Source-Prototyp · Lokale Auswertung · Zeiten für Wien", "ed-footer"));
     container.replaceChildren(root);
 
@@ -493,6 +671,7 @@
       const hasValues = hasDay && summary.receivedIntervals > 0;
       const agentEnabled = state.settings?.agentEnabled !== false;
       controls.forEach(control => {control.disabled = busy;});
+      paintGuideControls();
       for (const [id, panel] of Object.entries(panels)) {
         panel.hidden = currentTab !== id;
         if (currentTab === id) tabButtons[id].setAttribute("aria-current", "page");
@@ -576,6 +755,22 @@
       const {connection, demo, expired, readable, waitUntil} = connectionStatus();
       const hasHistory = Boolean(state.days?.length);
       const canSync = readable && typeof service.sync === "function";
+      const wienerContext = guideOperator === "wienernetze" || readable;
+      const recoverWienerAccess = !isAndroid && !demo && (["select-meter", "session-expired", "household-mismatch"].includes(connection.status) || (connection.status === "connected" && expired));
+      const recoveryLabel = expired ? "Bestehenden Wiener-Netze-Zugang erneuern" : connection.status === "select-meter" ? "Bestehenden Wiener-Netze-Zugang fortsetzen" : "Bestehenden Wiener-Netze-Zugang prüfen";
+      portal.hidden = demo || !wienerContext;
+      portalHelp.hidden = demo || !wienerContext;
+      if (advancedHelp) {
+        advancedHelp.hidden = demo || (!wienerContext && !recoverWienerAccess);
+        advancedHelp.children[0].textContent = recoverWienerAccess ? recoveryLabel : readable ? "Bestehenden Wiener-Netze-Zugang öffnen" : "Für die Einrichtung: experimenteller Wiener-Netze-API-Zugang";
+        advancedNote.textContent = recoverWienerAccess ? "Dieser Hinweis betrifft deinen bestehenden Wiener-Netze-Zugang. Die Auswahl in der Verbindungshilfe ändert diesen Zugang nicht. Prüfe dort die Anmeldung und den Zählpunkt. Deine gespeicherten Werte bleiben verfügbar; allein das Anzeigen dieses Hinweises startet keine Abfrage." : "Dieser experimentelle Zugang übernimmt geprüfte Tageswerte in dieselbe lokale Historie. Dafür brauchst du einen genehmigten Wiener-Netze-API-Zugang. Dein normales Portal-Passwort reicht nicht. Beim Öffnen dieser lokalen Übersicht wird keine API-Abfrage gestartet.";
+        const recoveryStatus = recoverWienerAccess ? expired ? "expired" : connection.status : "";
+        if (recoveryStatus && recoveryStatus !== lastRecoveryStatus) advancedHelp.open = true;
+        lastRecoveryStatus = recoveryStatus;
+      }
+      helpIntro.textContent = wienerContext ? isAndroid ? nativeConnectionNote : "Ein genehmigter Wiener-Netze-API-Zugang kann geprüfte Tageswerte in diese lokale Historie übernehmen. Das Öffnen des Webportals erteilt der App diese Berechtigung nicht. Du brauchst dafür einen eigenen, freigegebenen API-Zugang." : "Neue Messwerte brauchen eine passende, freigegebene Datenquelle für deinen Netzbetreiber. Prüfe die Verbindungsmöglichkeiten in der Karte oben. Eine Auswahl allein verbindet deinen Zähler noch nicht.";
+      helpUsage.textContent = wienerContext ? isAndroid ? "Deine echten Werte kannst du im externen Webportal ansehen. Es werden dabei keine Werte automatisch in diese App übernommen. Eigene lokale Daten und die Beispielansicht funktionieren auch ohne Internet. Die App fragt hier weder Portal-Passwörter noch API-Schlüssel ab." : "Nach der Einrichtung kannst du den Vortag über „Vortag aktualisieren“ abrufen. Es gibt hier noch keine automatische Hintergrundabfrage. Für neue Werte ist Internet nötig. Bereits gespeicherte Werte und die lokale Auswertung bleiben auch ohne Verbindung verfügbar." : "Mit dem Beispiel kannst du die Anzeige und den lokalen Agenten kennenlernen. Bereits gespeicherte Werte und die lokale Auswertung bleiben auch ohne Internet verfügbar. Es gibt hier noch keine automatische Hintergrundabfrage.";
+      if (recoverWienerAccess) helpIntro.textContent = "Dein bestehender Wiener-Netze-Zugang braucht deine Aufmerksamkeit. Verwende unten „" + recoveryLabel + "“. Die Orientierung für andere Netzbetreiber bleibt davon unabhängig.";
       source.classList.toggle("ed-demo", demo);
       source.classList.toggle("el-source-pending", !demo && !readable);
       sourcePill.classList.toggle("el-pill-demo", demo);
@@ -603,27 +798,27 @@
       if (warning && warning !== lastConnectionWarning) sourceDetails.open = true;
       lastConnectionWarning = warning;
       if (expired) {
-        sourceTitle.textContent = "Lesezugang abgelaufen · lokale Werte bleiben verfügbar";
-        sourceText.textContent = "Richte den API-Zugang unter „Daten & Verbindung“ erneut ein, wenn du neue Werte abrufen möchtest.";
+        sourceTitle.textContent = "Wiener-Netze-Lesezugang abgelaufen · lokale Werte bleiben verfügbar";
+        sourceText.textContent = "Öffne unter „Daten & Verbindung“ den Hinweis „Bestehenden Wiener-Netze-Zugang erneuern“, wenn du neue Werte abrufen möchtest.";
       } else if (connection.status === "household-mismatch") {
-        sourceTitle.textContent = "Anderer Zählpunkt · Übernahme gesperrt";
-        sourceText.textContent = "Die geprüfte Verbindung gehört zu einem anderen Zählpunkt. Deine gespeicherte Historie wird damit nicht vermischt. Prüfe den API-Zugang unter „Daten & Verbindung“.";
+        sourceTitle.textContent = "Wiener Netze: Anderer Zählpunkt · Übernahme gesperrt";
+        sourceText.textContent = "Die geprüfte Wiener-Netze-Verbindung gehört zu einem anderen Zählpunkt. Deine gespeicherte Historie wird damit nicht vermischt. Öffne unter „Daten & Verbindung“ den Hinweis „Bestehenden Wiener-Netze-Zugang prüfen“.";
       } else if (connection.status === "select-meter") {
-        sourceTitle.textContent = "API-Zugang erkannt · Zählpunkt noch auswählen";
-        sourceText.textContent = "Öffne unter „Daten & Verbindung“ den experimentellen API-Zugang und wähle deinen Zählpunkt. Erst danach ist ein Messwertabruf möglich.";
+        sourceTitle.textContent = "Wiener-Netze-API-Zugang erkannt · Zählpunkt noch auswählen";
+        sourceText.textContent = "Öffne unter „Daten & Verbindung“ den Hinweis „Bestehenden Wiener-Netze-Zugang fortsetzen“ und wähle deinen Zählpunkt. Erst danach ist ein Messwertabruf möglich.";
       } else if (readable) {
         sourceTitle.textContent = "Wiener-Netze-Lesezugang verbunden";
         sourceText.textContent = "Du kannst die zeitversetzten Werte des Vortags abrufen. Das ist keine Live-Anzeige und es gibt keine automatische Hintergrundabfrage.";
       } else {
         sourceTitle.textContent = hasHistory ? "Lokale Historie · kein aktiver Lesezugang" : "Lokale Übersicht · noch kein Lesezugang verbunden";
-        sourceText.textContent = hasHistory ? "Deine gespeicherten Werte bleiben sichtbar. Ein neuer Abruf benötigt einen eingerichteten, freigegebenen API-Zugang." : "Es wurden noch keine echten Messwerte in diese App übernommen. Der Portal-Link gibt der App keinen Zugriff auf dein Konto.";
+        sourceText.textContent = hasHistory ? "Deine gespeicherten Werte bleiben sichtbar. Ein neuer Abruf benötigt eine passende, freigegebene Datenquelle." : "Es wurden noch keine echten Messwerte in diese App übernommen. Prüfe zuerst die Verbindungsmöglichkeiten für deinen Netzbetreiber.";
       }
       const stamp = connection.lastSyncAt;
       lastRetrieval.textContent = typeof stamp === "number" && Number.isFinite(stamp) ? "Letzte Abfrage: " + dateTimes.format(new Date(stamp)) + " Uhr" : "Letzte Abfrage: kein bestätigter Zeitpunkt verfügbar";
       const latest = (state.days || []).slice().sort().at(-1);
       latestMeasurement.textContent = latest ? "Neuester vorhandener Messtag: " + dateLabel(latest) : "Noch kein eigener Messtag vorhanden";
       nextRetrieval.textContent = canSync ? waitUntil ? "Nächster Abruf frühestens: " + dateTimes.format(new Date(waitUntil)) + " Uhr. Der Knopf wird dann wieder freigegeben." : "Du kannst den Vortag jetzt selbst aktualisieren." : "";
-      welcomeText.textContent = isAndroid ? nativeConnectionNote + " Deine echten Werte kannst du im Wiener-Netze-Webportal ansehen." : readable ? "Mit „Vortag aktualisieren“ übernimmst du verfügbare Tageswerte in deine lokale Historie. Du kannst deinen Verbrauch auch direkt im Wiener-Netze-Webportal ansehen." : "Im Wiener-Netze-Webportal kannst du deine echten Verbrauchswerte ansehen. Für die Übernahme in diese App richtest du unter „Daten & Verbindung“ einen gesondert freigegebenen API-Zugang ein.";
+      welcomeText.textContent = !wienerContext ? "Prüfe zuerst die Verbindungsmöglichkeiten für deinen Netzbetreiber. Mit dem Beispiel kannst du die Verbrauchsanzeige und den lokalen Agenten kennenlernen." : isAndroid ? nativeConnectionNote + " Deine echten Werte kannst du im Wiener-Netze-Webportal ansehen." : readable ? "Mit „Vortag aktualisieren“ übernimmst du verfügbare Tageswerte in deine lokale Historie. Du kannst deinen Verbrauch auch direkt im Wiener-Netze-Webportal ansehen." : "Im Wiener-Netze-Webportal kannst du deine echten Verbrauchswerte ansehen. Für die Übernahme in diese App richtest du unter „Daten & Verbindung“ einen gesondert freigegebenen API-Zugang ein.";
       emptyText.textContent = isAndroid ? "Hier sind noch keine eigenen Messwerte gespeichert. Mit dem Beispiel kannst du die Anzeige und die lokalen Hinweise ausprobieren." : readable ? "Dein Lesezugang ist bereit. Tippe auf „Vortag aktualisieren“, um nach verfügbaren Messwerten zu sehen. Noch fehlende Werte werden nicht geschätzt." : "Hier sind noch keine eigenen Messwerte angekommen. Sobald dein freigegebener Lesezugang eingerichtet ist, kannst du Tageswerte abrufen und lokal auswerten.";
     }
 
@@ -783,6 +978,7 @@
       for (const url of downloads) URL.revokeObjectURL(url);
       downloads.clear();
       price.value = "";
+      searchInput.value = "";
       for (const input of Object.values(contractInputs)) input.value = "";
       state = empty();
       root.remove();

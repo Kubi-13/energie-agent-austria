@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Last Manager (Test)</string>
+    <string name="app_name">Energie Agent Austria</string>
     <string name="webview_error">Die App konnte nicht geöffnet werden. Bitte aktualisieren Sie Android System WebView und öffnen Sie die App erneut.</string>
     <string name="portal_error">Auf diesem Gerät konnte kein Browser geöffnet werden.</string>
 </resources>

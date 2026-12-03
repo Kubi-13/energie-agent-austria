@@ -13,7 +13,7 @@ public final class ContentPolicy {
     public static final String PORTAL_URL = "https://smartmeter-web.wienernetze.at/";
     private static final Set<String> ASSETS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
         "day.html", "day.css", "local-home.svg", "icon.svg", "icons/icon-192.png",
-        "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js",
+        "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js", "modules/operator-directory.js", "modules/meter-catalog.js",
         "modules/local-store.js", "modules/local-service.js", "modules/local-view.js",
         "android-platform.js", "android-boot.js"
     )));

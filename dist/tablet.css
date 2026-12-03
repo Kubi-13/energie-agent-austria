@@ -1,5 +1,5 @@
 .tt-board {
-  --tt-ink:#19392f; --tt-green:#174c3b; --tt-paper:#f7f4eb; --tt-rule:#c9cbbd; --tt-red:#942e2d;
+  --tt-ink:#382d4c; --tt-green:#624279; --tt-paper:#f7f3fa; --tt-rule:#d4c9df; --tt-red:#942e2d;
   box-sizing:border-box; width:100%; max-width:76rem; margin:0 auto; padding:clamp(1rem,3.8vw,3rem);
   background:var(--tt-paper); color:var(--tt-ink); font:normal 1.08rem/1.45 system-ui,sans-serif;
   font-variant-numeric:tabular-nums;
@@ -14,27 +14,27 @@
 [data-tablet-demo] {color:var(--tt-red);border:2px solid currentColor;padding:.32rem .8rem;border-radius:.35rem}
 .tt-metrics {display:grid;grid-template-columns:1.18fr 1fr;gap:1rem}
 .tt-metrics section {min-width:0;padding:clamp(1.2rem,3.3vw,2.6rem);border-radius:.85rem}
-.tt-now {background:var(--tt-green);color:#fffdf3}
-.tt-total {background:#edecdf;border:1px solid var(--tt-rule)}
+.tt-now {background:var(--tt-green);color:#fdfaff}
+.tt-total {background:#eee6f4;border:1px solid var(--tt-rule)}
 .tt-board .tt-reading {line-height:1.06;margin:.8rem 0 .65rem;overflow-wrap:anywhere}
 .tt-reading strong {font:650 clamp(2.85rem,7vw,6.6rem)/1 system-ui,sans-serif;letter-spacing:-.065em}
 .tt-reading span {font:500 clamp(1.3rem,2.5vw,2.2rem)/1 Georgia,serif}
-.tt-history {padding:clamp(1rem,2.5vw,2rem);margin:1rem 0;border:1px solid var(--tt-rule);background:#fffdf7;border-radius:.85rem}
+.tt-history {padding:clamp(1rem,2.5vw,2rem);margin:1rem 0;border:1px solid var(--tt-rule);background:#fdfaff;border-radius:.85rem}
 .tt-days,.tt-footer nav {display:flex;gap:.45rem}
-.tt-board button {min-height:48px;min-width:5rem;border:1px solid #aeb8a9;border-radius:.45rem;background:transparent;color:var(--tt-ink);padding:.55rem .95rem;font:600 1rem/1.2 system-ui,sans-serif;cursor:pointer}
+.tt-board button {min-height:48px;min-width:5rem;border:1px solid #bfb0c9;border-radius:.45rem;background:transparent;color:var(--tt-ink);padding:.55rem .95rem;font:600 1rem/1.2 system-ui,sans-serif;cursor:pointer}
 .tt-board button[aria-pressed=true] {background:var(--tt-green);color:white;border-color:var(--tt-green)}
 .tt-board button:focus-visible {outline:3px solid var(--tt-red);outline-offset:3px}
 .tt-board [data-tablet-scale] {margin:1.25rem 0 .25rem;font-size:1rem}
-[data-tablet-chart] {border-block:1px solid var(--tt-rule);background:repeating-linear-gradient(to top,transparent 0,transparent calc(50% - 1px),#e2e4d8 50%);}
+[data-tablet-chart] {border-block:1px solid var(--tt-rule);background:repeating-linear-gradient(to top,transparent 0,transparent calc(50% - 1px),#e7dfee 50%);}
 [data-tablet-chart] svg {display:block;width:100%;height:clamp(5rem,12vh,9rem)}
-.tt-bar {fill:#31775c}.tt-gap {fill:#d7d6ca}
+.tt-bar {fill:#806098}.tt-gap {fill:#ded5e6}
 [data-tablet-axis] {position:relative;height:1.85rem;font-size:.95rem;margin-top:.25rem}
 [data-tablet-axis] span {position:absolute;transform:translateX(-50%)}
 [data-tablet-axis] span:first-child {transform:none}
 [data-tablet-axis] span:last-child {right:0;transform:none}
 .tt-legend {display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;font-size:1rem}
-.tt-legend span:before {content:"";display:inline-block;width:.8rem;height:.8rem;border-radius:2px;margin-right:.45rem;background:#31775c}
-.tt-legend span+span:before {background:#d7d6ca;border:1px solid #a9a99d}
+.tt-legend span:before {content:"";display:inline-block;width:.8rem;height:.8rem;border-radius:2px;margin-right:.45rem;background:#806098}
+.tt-legend span+span:before {background:#ded5e6;border:1px solid #b5a8bf}
 .tt-footer {border-top:1px solid var(--tt-rule);padding-top:1rem}
 [data-tablet-status]:before {content:"";display:inline-block;width:.65rem;height:.65rem;border-radius:100%;background:#a9573e;margin-right:.55rem}
 [data-tablet-status][data-connected=true]:before {background:#377454}
@@ -45,7 +45,7 @@
   .tt-history-head {align-items:flex-start}
   .tt-footer nav {flex-wrap:wrap}
 }
-#tablet-root {width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;padding:0;background:#f7f4eb}
+#tablet-root {width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;padding:0;background:#f7f3fa}
 .tt-board .tt-footer {padding-inline:0;color:var(--tt-ink);font-size:1rem}
 @media (min-width:700px) and (max-height:820px) {
   .tt-board {padding-block:1rem}

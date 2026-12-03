@@ -1,0 +1,31 @@
+Native Windows starter — third-party notices
+
+Energie Agent Austria's own source code is licensed under the MIT License in
+LICENSE. This does not relicense components supplied by build-tool vendors.
+
+Microsoft C++ Standard Library
+Copyright (c) Microsoft Corporation.
+License: Apache License 2.0 with LLVM Exception.
+The complete unmodified license is included in windows/licenses/MSVC-STL-LICENSE.txt.
+Source: https://github.com/microsoft/STL/blob/main/LICENSE.txt
+Retrieved 2026-12-03. SHA-256:
+1fc6b6db121d4555d8f661937d7f6013693cd8fd67495d5e5d98c1d18fb83eda
+
+Microsoft Visual C++ build tools and runtime
+The native starter is built with an already installed Microsoft C++ toolchain.
+The release configuration uses /MT (static runtime), not the debug runtime.
+Compiler tools, SDK headers and library archives are not distributed in this
+application. Use and redistribution rights for Microsoft runtime components
+depend on the applicable licensed Visual Studio edition and Microsoft terms;
+the project's MIT license does not grant those rights.
+Official references:
+https://visualstudio.microsoft.com/license-terms/
+https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution
+https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+
+This local alpha build is not a legal review or a public distribution approval.
+The release owner must verify the applicable toolchain and redistribution terms
+before publishing binaries. The source package remains separately inspectable.
+
+The separately bundled Node.js runtime and its components are covered by
+THIRD-PARTY-NOTICES.txt at the application root.

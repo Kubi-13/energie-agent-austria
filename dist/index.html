@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#17352d">
+  <meta name="theme-color" content="#382d4c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Energie Agent Austria · Lastmanager</title>
+  <title>Energie Agent Austria</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="report.css">
@@ -37,11 +37,11 @@
   <div class="shell">
     <aside class="rail">
       <div class="brand"><img src="icon.svg" width="46" height="46" alt=""><span>Energie Agent<small>AUSTRIA</small></span></div>
-      <nav aria-label="Einrichtungsschritte"><p class="rail-caption">Dein Lastmanager</p><ol id="steps"></ol></nav>
+      <nav aria-label="Einrichtungsschritte"><p class="rail-caption">Deine Energieübersicht</p><ol id="steps"></ol></nav>
       <div class="rail-foot"><span class="local-dot"></span> Lokale Verarbeitung</div>
     </aside>
     <div class="workspace">
-      <header class="topline"><span>Lastmanager <span class="slash">/</span> <b id="crumb">Einrichtung</b></span><nav aria-label="Haushalt verwalten"><button type="button" class="text-btn" id="open-contracts">Stromverträge</button> <button type="button" class="text-btn" id="privacy">Lokale Daten</button></nav></header>
+      <header class="topline"><span>Energie Agent Austria <span class="slash">/</span> <b id="crumb">Einrichtung</b></span><nav aria-label="Haushalt verwalten"><button type="button" class="text-btn" id="open-contracts">Stromverträge</button> <button type="button" class="text-btn" id="privacy">Lokale Daten</button></nav></header>
       <main id="main" tabindex="-1">
         <div id="storage-notice" class="notice" role="status" hidden></div>
         <p id="contract-note" class="notice" role="status" hidden></p>
@@ -51,7 +51,7 @@
         <p id="intro" class="intro"></p>
         <div id="content"></div>
       </main>
-      <footer>Energie Agent Austria <span>Lokaler Prototyp · v0.17.0 Alpha</span></footer>
+      <footer>Energie Agent Austria <span>Lokaler Prototyp · v0.17.1 Alpha</span></footer>
     </div>
   </div>
   <main id="tablet-root" tabindex="-1" hidden></main>
@@ -200,6 +200,6 @@
     <button class="sample-btn" type="button" id="try-tablet">Beispiel am Tablet ansehen</button>
     <button class="text-btn" type="button" id="try-demo">Wochenbericht der Beispielwohnung</button>
     <p><a href="bridge.html">Kellerstation und Wohnungsbox ausprobieren</a></p></template>
-  <noscript>Bitte aktiviere JavaScript in deinem Browser, um den Lastmanager zu verwenden.</noscript>
+  <noscript>Bitte aktiviere JavaScript in deinem Browser, um Energie Agent Austria zu verwenden.</noscript>
 </body>
 </html>

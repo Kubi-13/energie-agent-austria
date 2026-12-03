@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Energie Agent Austria · Privater Windows-Test</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/analysis.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body><main>
+  <p class="brand">Energie Agent Austria</p>
+  <h1 id="page-title">Test wird vorbereitet …</h1>
+  <p id="mode" class="notice">Bitte kurz warten …</p>
+
+  <section>
+    <h2 id="step-open-title">1. Start vorbereiten</h2>
+    <p id="step-open-description">Die Anleitung wird gleich angezeigt.</p>
+    <button id="open" disabled>Test wird vorbereitet …</button>
+  </section>
+  <section>
+    <h2 id="step-detect-title">2. Zählpunkt prüfen</h2>
+    <p id="step-detect-description">Die Anleitung wird gleich angezeigt.</p>
+    <button id="detect" disabled>Zählpunkt prüfen</button>
+    <p id="status" role="status" aria-live="polite" aria-atomic="true">Test wird vorbereitet …</p>
+  </section>
+  <section>
+    <h2 id="step-read-title">3. Werte anzeigen</h2>
+    <p id="step-read-description">Die Anleitung wird gleich angezeigt.</p>
+    <div id="selection-panel" hidden>
+      <p id="selection-label">Zählpunkt:</p>
+      <p id="selection-meter" class="meter-number"></p>
+      <p id="selection-expiry"></p>
+    </div>
+    <button id="read" disabled>Werte anzeigen</button>
+    <p id="read-note">Der Knopf wird nach der Zählpunktprüfung freigegeben.</p>
+  </section>
+
+  <section id="history-panel" hidden>
+    <h2>Dein Verlauf</h2>
+    <label for="history-day">Verbrauchstag auswählen</label>
+    <select id="history-day" disabled></select>
+    <p id="history-empty"></p>
+  </section>
+  <section id="result" hidden>
+    <h2 id="date"></h2>
+    <p id="meter"></p>
+    <strong id="total"></strong>
+    <p id="coverage"></p>
+    <p id="provenance" class="notice"></p>
+    <p id="cost" hidden></p>
+    <p id="cost-note" class="small" hidden>Nur eine grobe Schätzung mit dem eingegebenen Energiepreis und den vorhandenen Werten. Ohne Netzgebühren, Abgaben, Steuern und Grundpreis. Fehlende Werte werden nicht geschätzt. Das ist keine Stromrechnung.</p>
+    <div id="chart" aria-hidden="true"></div>
+    <p>Verlauf von 00:00 bis 24:00 Uhr (Wien). Lücken bleiben frei.</p>
+    <h3 id="agent-output-status"></h3>
+    <ul id="insights"></ul>
+    <details>
+      <summary>Alle Viertelstunden ansehen</summary>
+      <table><thead><tr><th>Zeit</th><th>Verbrauch</th></tr></thead><tbody id="rows"></tbody></table>
+    </details>
+  </section>
+  <section id="agent-panel" hidden>
+    <h2>Dein lokaler Energie-Agent</h2>
+    <label class="check" for="agent-enabled"><input id="agent-enabled" type="checkbox" disabled><span>Lokalen Agenten einschalten</span></label>
+    <p id="agent-status"></p>
+    <p class="small">Die Auswertung bleibt auf diesem Rechner. Es werden keine Werte an einen KI-Dienst gesendet und keine Geräte oder Verträge verändert.</p>
+    <details>
+      <summary>Energiepreis für eine grobe Schätzung</summary>
+      <form id="price-form" autocomplete="off">
+        <label for="price">Energie-Arbeitspreis in Cent/kWh (freiwillig)</label>
+        <input id="price" type="number" min="0" max="1000" step="0.01" inputmode="decimal" aria-describedby="price-note" disabled>
+        <p id="price-note" class="small">Leer lassen, wenn du den Preis nicht kennst. Nur den Energiepreis ohne Netzgebühren, Abgaben, Steuern und Grundpreis eintragen.</p>
+        <button id="save-settings" type="submit" disabled>Strompreis übernehmen</button>
+      </form>
+    </details>
+  </section>
+  <section id="contract-panel" hidden>
+    <h2>Dein Stromvertrag</h2>
+    <p>Alle Angaben sind freiwillig. Sie dienen nur deiner Übersicht; dadurch wird kein Vertrag abgeschlossen oder geändert.</p>
+    <details>
+      <summary>Vertragsangaben ansehen oder ändern</summary>
+      <form id="contract-form" autocomplete="off">
+        <div class="form-grid">
+          <div class="field"><label for="contract-supplier">Stromanbieter / Firma</label><input id="contract-supplier" type="text" maxlength="200" autocomplete="off" disabled></div>
+          <div class="field"><label for="contract-tariff">Tarifname</label><input id="contract-tariff" type="text" maxlength="200" autocomplete="off" disabled></div>
+          <div class="field"><label for="contract-networkOperator">Netzbetreiber</label><input id="contract-networkOperator" type="text" maxlength="200" autocomplete="off" disabled></div>
+          <div class="field"><label for="contract-contractNumber">Vertragsnummer (freiwillig)</label><input id="contract-contractNumber" type="text" maxlength="200" autocomplete="off" disabled></div>
+          <div class="field"><label for="contract-validFrom">Vertragsbeginn (freiwillig)</label><input id="contract-validFrom" type="date" disabled></div>
+          <div class="field"><label for="contract-validUntil">Vertragsende (freiwillig)</label><input id="contract-validUntil" type="date" disabled></div>
+        </div>
+        <button id="save-contract" type="submit" disabled>Vertragsdaten übernehmen</button>
+      </form>
+    </details>
+  </section>
+  <section id="storage-panel" hidden>
+    <h2>Auf deinem Rechner speichern</h2>
+    <label class="check" for="remember"><input id="remember" type="checkbox" disabled><span>Auf diesem Rechner merken</span></label>
+    <p id="storage-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <p>Ohne diese Wahl bleiben Daten nur für die laufende Sitzung. Wenn du das Merken ausschaltest, wird die dauerhafte lokale Kopie entfernt; die laufende Ansicht bleibt erhalten.</p>
+    <details>
+      <summary>Aufbewahrung und Schutz deiner Daten</summary>
+      <p>Verbrauchswerte werden höchstens 30 Tage aufbewahrt. Ältere Werte werden bei der nächsten Nutzung entfernt. Vertragsangaben, Zählpunkt und Einstellungen bleiben bis zu deiner Änderung oder Löschung erhalten.</p>
+      <p>Portal-Passwörter und Portal-Sitzungsschlüssel gehören nicht in diese Historie. Die App hat keine eigene Cloud und legt keine Sicherung beim Anbieter an. Wer dein entsperrtes Windows-Benutzerkonto nutzt, kann angezeigte Werte sehen. Verwende eine Gerätesperre.</p>
+    </details>
+  </section>
+  <section>
+    <h2>Sitzung beenden oder Daten entfernen</h2>
+    <p id="session-note">Die Hinweise zur Sitzung werden gleich angezeigt.</p>
+    <button id="close" class="secondary">Test beenden</button>
+    <p id="close-description">Du kannst den Test jederzeit beenden.</p>
+    <button id="clear" class="secondary">Alle lokalen Daten und Portal-Sitzung entfernen</button>
+    <div id="clear-panel" class="erase-panel" hidden>
+      <h3 id="clear-title" tabindex="-1">Alle lokalen App-Daten wirklich löschen?</h3>
+      <p id="clear-description">Dabei werden Verlauf, Vertragsangaben, Zählpunkt, Einstellungen und die gespeicherte lokale Kopie dieser Anwendung entfernt. Die Portal-Sitzung wird geschlossen. Dein Konto und deine Daten bei Wiener Netze bleiben bestehen. Selbst angelegte Sicherungsdateien musst du selbst löschen.</p>
+      <button id="confirm-clear">Ja, alle lokalen Daten entfernen</button>
+      <button id="cancel-clear" class="secondary">Abbrechen</button>
+    </div>
+    <p class="small">Der Test ist keine Sicherheitszertifizierung und verbindet noch keine Android-App.</p>
+  </section>
+</main></body></html>

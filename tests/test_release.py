@@ -19,7 +19,7 @@ class ReleaseTest(unittest.TestCase):
             manifest.write_text("README.md\n", encoding="utf-8")
             self.assertEqual(manifest_files(root), [root / "README.md"])
             for value in ("../README.md", "/README.md", "C:/secret.txt", "README.md\nREADME.md",
-                          "private/record.md", "key.pem", "signing.jks", "signing.keystore", "app.apk", "direktstation.json", "meter.sqlite3",
+                          "private/record.md", "key.pem", "signing.jks", "signing.keystore", "app.apk", "app.exe", "runtime.dll", "setup.msi", "payload.cab", "direktstation.json", "meter.sqlite3",
                           ".env.local", "dist/../README.md", "missing.md"):
                 with self.subTest(path=value):
                     manifest.write_text(value + "\n", encoding="utf-8")

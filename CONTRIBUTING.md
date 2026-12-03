@@ -7,7 +7,7 @@ Für einen ersten Beitrag kannst du die Beispielwohnung öffnen, einen Fehler mi
 Du brauchst Python 3.11 oder neuer für die Vorschau und die Station sowie Node.js 24 LTS für die JavaScript-Tests. Starte im Projektordner eine Vorschau mit Beispieldaten.
 
 ```sh
-python start.py --preview --open
+python -B start.py --local --port 8846 --open
 ```
 
 Unter macOS und Linux heißt der Python-Befehl häufig `python3`. Die Browserdateien in `dist/` kannst du direkt bearbeiten und die Seite anschließend neu laden. Ergänze neue öffentlich benötigte App-Dateien in `PUBLIC_FILES` in `start.py`. Änderst du eine Datei der Offline-Oberfläche, aktualisiere auch die Kennung `RELEASE` in `dist/sw.js`. Neue offline benötigte Dateien gehören dort in die Liste `shell`.

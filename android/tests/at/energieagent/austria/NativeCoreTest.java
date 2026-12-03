@@ -146,7 +146,7 @@ public final class NativeCoreTest {
         });
         test("bundle policy allows only exact approved GET assets", () -> {
             String[] assets = {"day.html", "day.css", "local-home.svg", "icon.svg", "icons/icon-192.png",
-                "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js", "modules/local-store.js",
+                "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js", "modules/meter-catalog.js", "modules/local-store.js",
                 "modules/local-service.js", "modules/local-view.js", "android-platform.js", "android-boot.js"};
             for (String asset : assets) check(asset.equals(ContentPolicy.asset(ContentPolicy.ORIGIN + "/" + asset, "GET")), "Missing asset " + asset);
             String[] denied = {"http://appassets.androidplatform.net/day.html", "https://evil.example/day.html",

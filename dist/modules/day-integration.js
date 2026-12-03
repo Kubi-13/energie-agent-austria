@@ -63,7 +63,7 @@
       [SOURCE]: {isAuthorized:()=>authorized(),
         listDates:()=>authorized() && cached.day ? [cached.day.date] : [],
         getDay:date=>authorized() && cached.day?.date===date ? {meterId:cached.selectedMeterId,day:copy(cached.day)} : null}
-    });
+    }, {runtime:"browser"});
     const core=root.EnergyLocalService.create({store,registry,clock});
 
     function state() {
@@ -105,6 +105,10 @@
     async function accept(value,id) {
       live(id);
       const next=validate(value);
+      // A freshly accepted provider snapshot is a new local grant context.
+      // Replies still pending under the previous context cannot cross into it,
+      // even when a new login selects the same meter again.
+      core.invalidatePending();
       if(!next.connected) { cached=null;heldAt=0;expired=false;serverNeedsDisconnect=false;return next; }
       serverNeedsDisconnect=true;
       if(next.sessionExpiresAt<=clock() || (next.day && clock()-next.day.end>=RETENTION)) {
@@ -156,9 +160,11 @@
             if(current?.connected)current.nextSyncAt=Math.max(current.nextSyncAt || 0,attemptedAt+3600000);
           }
           if(id===generation && !disposed && ["wienernetze-not-active","unavailable"].includes(error?.code)) {
+            core.invalidatePending();
             serverNeedsDisconnect=false;cached=null;heldAt=0;expired=false;
           }
           if(id===generation && !disposed && ["session-required","credentials-rejected","access-not-approved"].includes(error?.code)) {
+            core.invalidatePending();
             cached=null;heldAt=0;expired=true;
             if(error?.code==="session-required")serverNeedsDisconnect=false;
           }

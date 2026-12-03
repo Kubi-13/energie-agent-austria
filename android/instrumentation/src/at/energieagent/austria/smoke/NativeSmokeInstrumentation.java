@@ -35,7 +35,7 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
     private static final String KEY = "last-manager-private-v1";
     private static final String TEXT = "{\"disposableSmokeTest\":\"Grüße aus Wien ⚡\",\"value\":42}";
     private static final String[] ASSETS = {"day.html", "day.css", "local-home.svg", "icon.svg", "icons/icon-192.png",
-        "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js", "modules/local-store.js",
+        "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js", "modules/operator-directory.js", "modules/meter-catalog.js", "modules/local-store.js",
         "modules/local-service.js", "modules/local-view.js", "android-platform.js", "android-boot.js"};
     private Bundle arguments;
     private Context target;
@@ -61,6 +61,13 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
             test("empty native read does not create key or file", () -> {
                 check(read() == null && !file.exists() && !keyStore().containsAlias(KEY), "empty-read-created-state");
             });
+            try (CatalogWebViewSmoke web = new CatalogWebViewSmoke(target)) {
+                test("isolated WebView executes installed operator catalog with safe Android results", web::verifyCatalog);
+                report.append("RUNTIME ").append(web.runtimeVersion()).append('\n');
+                test("isolated WebView rejects forbidden local scripts with a working allowed control", web::verifyBlockedAssets);
+                test("isolated WebView verifies provider policy, offline RAM history and revoked or regranted replies", web::verifyProviderBoundary);
+            }
+            assertEmpty();
             test("actual Keystore AES-GCM roundtrip and AtomicFile reopen", this::roundTrip);
             test("fresh native GCM nonce on each write", () -> {
                 byte[] first = readFile(file); write(TEXT); byte[] second = readFile(file);
@@ -120,7 +127,7 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
             result.putString("stream", report.toString());
             result.putString("nativeSmokeResult", success ? "PASS" : "FAIL");
             result.putInt("passed", passed);
-            result.putString("coverage", "AndroidStorage/Keystore/AtomicFile/NativeBridge/assets; no UI or Activity lifecycle test");
+            result.putString("coverage", "AndroidStorage/Keystore/AtomicFile/NativeBridge/assets; isolated WebView executes installed catalog/ContentPolicy/registry/core/store with synthetic RAM-only providers; no MainActivity/UI/JS-to-native lifecycle test");
             finish(success ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
         }
     }

@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(16, 21, 29));
+        root.setBackgroundColor(Color.rgb(17, 16, 25));
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -79,7 +79,7 @@ public final class MainActivity extends Activity {
     private void openLocalApp() {
         WebView.setWebContentsDebuggingEnabled(false);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(16, 21, 29));
+        web.setBackgroundColor(Color.rgb(17, 16, 25));
         web.setSaveEnabled(false);
         web.setSaveFromParentEnabled(false);
         web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);

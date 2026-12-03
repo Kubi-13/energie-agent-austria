@@ -6,7 +6,7 @@
   function exact(value, keys) {
     if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) bad();
   }
-  function emptyContract() { return {supplier:"",tariff:"",networkOperator:"Wiener Netze",contractNumber:"",validFrom:"",validUntil:""}; }
+  function emptyContract() { return {supplier:"",tariff:"",networkOperator:"",contractNumber:"",validFrom:"",validUntil:""}; }
   function contract(value = emptyContract()) {
     exact(value,Object.keys(emptyContract()));
     const result={...emptyContract(),...value};
@@ -32,7 +32,10 @@
     const dates = new Set(), entries = [];
     for (const entry of value.entries) {
       exact(entry,["sourceId","receivedAt","day"]);
-      if (value.meterId === null || entry.sourceId !== "wienernetze.experimentalapi" || !Number.isSafeInteger(entry.receivedAt) || entry.receivedAt > now || entry.receivedAt < 0) bad();
+      // Persisted provenance comes from the fixed, reviewed source policy, not
+      // from installed adapters or a live login. History must remain readable offline.
+      try { globalThis.EnergySourceRegistry.providerDefinition(entry.sourceId); } catch { bad(); }
+      if (value.meterId === null || !Number.isSafeInteger(entry.receivedAt) || entry.receivedAt > now || entry.receivedAt < 0) bad();
       const d = entry.day;
       exact(d,["date","timeZone","start","end","expectedIntervals","receivedIntervals","missingIntervals","complete","intervals"]);
       if (!Array.isArray(d.intervals) || d.intervals.length > 100 || d.end > now) bad();
@@ -47,7 +50,9 @@
         intervals:d.intervals.map(row=>({start:row.start,end:row.end,kwh:row.kwh,quality:row.quality}))}});
     }
     entries.sort((a,b)=>a.day.start-b.day.start);
-    return {version:1,meterId:entries.length ? value.meterId : null,settings:{retentionDays:30,priceCt:price,agentEnabled},contract:details,entries};
+    // Measurement expiry must not release the household's confirmed meter binding.
+    // Only an explicit clear resets that identity before another meter is accepted.
+    return {version:1,meterId:value.meterId,settings:{retentionDays:30,priceCt:price,agentEnabled},contract:details,entries};
   }
   function browserAdapter(storage) {
     // Lazy access: blocked storage must not stop the RAM-only application.

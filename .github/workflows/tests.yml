@@ -38,3 +38,33 @@ jobs:
       - name: Release-Dateien prüfen
         if: runner.os == 'Linux'
         run: python -B scripts/check_release.py
+
+  publish-alpha:
+    name: MIT-Quellcode-Alpha veröffentlichen
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.17.1-alpha.1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - name: Quellarchiv aus dem getesteten Tag bauen
+        run: |
+          python -B scripts/build_release.py --output-dir artifacts/github-alpha
+          cd artifacts/github-alpha
+          sha256sum --check Energie-Agent-Austria-0.17.1.zip.sha256
+      - name: Alpha mit Quellarchiv und Prüfsumme veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --verify-tag --prerelease --latest=false \
+            --title "Energie Agent Austria 0.17.1 – MIT-Alpha mit Beispieldaten" \
+            --notes-file docs/ALPHA-0.17.1.md \
+            artifacts/github-alpha/Energie-Agent-Austria-0.17.1.zip \
+            artifacts/github-alpha/Energie-Agent-Austria-0.17.1.zip.sha256

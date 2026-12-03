@@ -38,7 +38,7 @@ test('Existing local model remains opt-in, separates demo, reopens own contract 
   vm.createContext(context);
   for (const name of ['day-analysis','agent-port','local-store','source-registry','local-service']) vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/modules',name+'.js'),'utf8'),context);
   vm.runInContext(script,context);
-  const create = () => context.EnergyLocalService.create({store:context.EnergyLocalStore.create({adapter:context.EnergyAndroidPlatform.acquire().storageAdapter}),registry:context.EnergySourceRegistry.create()});
+  const create = () => context.EnergyLocalService.create({store:context.EnergyLocalStore.create({adapter:context.EnergyAndroidPlatform.acquire().storageAdapter}),registry:context.EnergySourceRegistry.create({}, {runtime:'android'})});
   let service=create();
   service.load();service.saveContract({supplier:'Synthetischer Testanbieter'});
   assert.equal(writes,0); assert.equal(saved,null);

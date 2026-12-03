@@ -1,8 +1,34 @@
 # Architektur
 
+## Ziel der weiteren Entwicklung
+
+Das [verbindliche Projektziel](PROJEKTZIEL.md) sieht **einen eigenen Zähler pro Nutzer** vor. Unterschiedliche Nutzer konfigurieren dieselbe Anwendung passend zu ihrem Netzbetreiber, Zählermodell, Vertrag und Betriebssystem. Eine Mehrhaushaltsverwaltung wird nicht eingeführt.
+
+Die Zielabdeckung umfasst alle neun österreichischen Bundesländer einschließlich kleiner und städtischer Stromnetzbetreiber. Die Betreiberauflösung ist ein eigener Schritt vor dem Datenzugang: Die implementierte Offline-Suche verwendet Firmennamen und freiwillige Bundesland-Sortierung; die Bestätigung tatsächlicher Anschlussdaten bleibt ein weiterer Schritt. Sie erteilt keine Berechtigung und löst keine Messwertabfrage aus. Betreiber und Bundesland bilden keine Eins-zu-eins-Zuordnung; Konzern- und Lieferantennamen sind lediglich Suchhilfen. GPS-, IP- oder WLAN-Standort darf den bestätigten Anschluss nicht ersetzen oder automatisch ändern. Der heutige Katalog enthält noch keine flächendeckende Auflösung.
+
+`operator-directory.js` enthält die öffentlichen Firmennamen und Quellkennungen als unveränderliche Daten. `meter-catalog.js` ergänzt belegte regionale Hinweise, begrenzte Namenssuche und die bisher eingeordneten Zählermodelle. Verzeichnis-ID, EC-Nummer und persönliche Zählpunktnummer bleiben getrennt. Regionale Hinweise priorisieren ausschließlich; Namen/Region erteilen keine Rechte in `source-registry.js`. Die zwei bisherigen Betreiber-IDs bleiben stabil. [Quellen, Abgleich und Aktualisierungsgrenzen](BETREIBERVERZEICHNIS.md)
+
+Für die Erweiterung sind Zählerprotokoll, Betreiberzugang und Plattform getrennte Module: Ein Datenadapter liefert geprüfte Werte des bestätigten Zählpunkts an den gemeinsamen Fachkern; plattformspezifische Adapter übernehmen sichere Ablage, Berechtigungen und Lebenszyklus. Der optionale Agent verarbeitet dieselben geprüften Werte. Ein vorbereiteter Adapter gilt erst nach einem dokumentierten durchgängigen Test als unterstützte Verbindung. Die folgenden Abschnitte beschreiben den bisherigen implementierten Stand, nicht bereits die vollständige Zielabdeckung.
+
+## Erweiterungsgrenze für offizielle APIs
+
+Das zusätzliche [API-Projektziel](PROJEKTZIEL.md#weiteres-projektziel-offizielle-netzbetreiber-apis-anschließen) baut auf der vorhandenen Trennung der Datenquellen auf. Geplant ist je Betreiber ein Adapter für offizielle Anmeldung, erlaubte Leseanfragen und die Normalisierung seiner Antworten. Er liefert Messwerte mit Herkunft und bestätigter Zählpunktbindung an die gemeinsame Prüfung, lokale Speicherung und optionale Analyse. Betreiberkennung, API-Version, Fähigkeiten, unterstützte Plattformen und nachgewiesener Teststatus gehören zum Adaptervertrag; unbekannte Kombinationen bleiben geschlossen.
+
+`source-registry.js` bietet die reine Lesegrenze `isAuthorized`, `listDates` und `getDay`, validiert Tageswerte und trennt Beispiel, Anbieter und externen Portal-Link. Die Quellenliste ist fest; sie lädt weder Plugins noch beliebige Endpunkte nach. Die neue `providerDefinition(id)` enthält eingefrorene Metadaten zu Betreiber, internem Adaptervertrag, API-Version, Messwertmodell, Auflösung, Lieferverzögerung, Laufzeit und Teststatus. `null` bei der API-Version bedeutet unbestätigt; der Wiener-Netze-Teststatus bleibt synthetisch.
+
+Service und Speicher prüfen Anbieterkennungen jetzt über diese gemeinsame feste Policy statt über eigene Wiener-Netze-Sonderfälle. Gespeicherte Herkunft bleibt unabhängig von installierten Adaptern und aktuellen Freigaben lesbar; Format und Speicherkennungen bleiben unverändert. `create(adapters, {runtime})` weist Anbieteradapter in nicht freigegebenen Laufzeitumgebungen zurück. Android startet ausdrücklich mit `runtime: "android"` und ohne Anbieteradapter.
+
+Vor und nach jeder asynchronen Anbieteroperation prüft die Registry Vorgangsgeneration und Freigabe. `invalidatePending(sourceId?)` verwirft laufende Vorgänge je Quelle oder insgesamt. Core-Löschung und Invalidierung sowie neue Sitzungsstände, Zugangsverlust und Beenden der Browserintegration verwenden diese Grenze. Ein verworfener alter Abruf kann weder einen neuen blockieren noch dessen Sperre aufheben. Das ersetzt keine Abmeldung oder Netzwerkabbruchfunktion beim Betreiber. [Adaptervertrag, Verantwortlichkeiten und Erweiterungsweg](NETZBETREIBER-ADAPTER.md)
+
+Dies ist **noch kein allgemeines API-Anmeldesystem**. Der experimentelle Wiener-Netze-Weg in der Browser-/Python-Version und die Android-Hülle ohne Netzwerkadapter müssen für echte neue Anbieter gesondert erweitert und geprüft werden.
+
+Der künftige Verbindungsablauf trennt **nicht verbunden**, **Freigabe erforderlich**, **Zählpunkt bestätigen**, **verbunden**, **erneut anmelden** und **vorübergehend nicht erreichbar** von bereits lokal vorhandenen Messwerten. Widerruf und Löschung müssen laufende Vorgänge ungültig machen. Transport, Tokenablage, Hintergrundabruf und Betriebssystemberechtigungen bleiben Plattformaufgaben; die WebView erhält keinen freien Netzwerkzugriff allein durch einen Katalogeintrag.
+
+Konkrete Login-Protokolle, Antwortfelder oder Endpunkte werden erst anhand freigegebener Anbieterunterlagen festgelegt. Es gibt keine Annahme eines universellen österreichischen API-Formats. Die heutige Tageslesegrenze kann als gemeinsamer Kern weiterverwendet werden; automatische Synchronisierung, Korrekturen und weitere Auflösungen benötigen eigene Implementierung und Nachweise. [Offene Arbeiten](ROADMAP.md)
+
 ## Lokale Basis mit austauschbaren Datenquellen
 
-Stand 0.17.0 trennt fachliche Messwerte, lokale Speicherung, Quellenzugriff und Darstellung. Zwei Auslieferungen nutzen denselben lokalen Kern: Browser/PWA mit Python-Host und eine eigenständige Android-Test-APK mit gebündelter Oberfläche und nativem Speicheradapter. Die APK benötigt auf dem Gerät keinen Rechner oder Server, hat aber keine `INTERNET`-Berechtigung und keinen API-Zugang.
+Stand 0.17.1 trennt fachliche Messwerte, lokale Speicherung, Quellenzugriff und Darstellung. Zwei Auslieferungen nutzen denselben lokalen Kern: Browser/PWA mit Python-Host und eine eigenständige Android-Test-APK mit gebündelter Oberfläche und nativem Speicheradapter. Die APK benötigt auf dem Gerät keinen Rechner oder Server, hat aber keine `INTERNET`-Berechtigung und keinen API-Zugang.
 
 Im Browser liefert `start.py --local --port 8846` die Oberfläche `dist/day.html` ohne API-Backend. Die dortige Integration kann geprüfte API-Tageswerte in dieselbe Historie übernehmen, führt aber beim Aufbau und beim Lesen lokaler Zustände keine Anfragen aus. `Start-API.cmd` startet ausdrücklich das API-Backend unter demselben Ursprung; erst der bewusste Einrichtungsschritt spricht es an. Das folgende Diagramm beschreibt diesen Browser-/Python-Weg.
 
@@ -27,6 +53,8 @@ flowchart LR
 Das externe Portal ist eine eigene Webseite. Sein Öffnen erteilt der App keine Berechtigung und bestätigt keine Anmeldung. Deshalb bleiben Portal-Link, lokale Historie und verbundene Messdatenquelle verschiedene Zustände. Die eigene Historie ist im Standardablauf zunächst leer. Ein Beispiel wird nie automatisch zum eigenen Haushalt.
 
 ## Module
+
+Die neue [Verbindungshilfe](KOMPATIBILITAET.md) verwendet `meter-catalog.js` als rein lokale Informationsquelle. Modellkatalog und Autorisierung bleiben getrennt: Die Auswahl aktiviert keinen Adapter und schreibt nicht in das persönliche Datenmodell. Unbekannte Betreiber werden nicht automatisch Wiener Netze zugeordnet. Die bestätigte `meterId` des einen eigenen Zählpunkts bleibt im vorhandenen Version-1-Modell nach Ablauf aller Messwerte erhalten; nur die ausdrückliche Löschung löst diese Bindung. Das verhindert unbemerkte Zählerwechsel nach der 30-Tage-Frist.
 
 | Datei | Aufgabe |
 | --- | --- |
@@ -124,6 +152,16 @@ Die Android-Löschung entfernt und überprüft zuerst die verschlüsselte Datei 
 Die Browser-/Python-Integration merkt sich vor authentifizierten Aufrufen, dass eine Serververbindung entstanden sein kann. Eine Löschung invalidiert zuerst ausstehende Übernahmen, wartet auf bereits angestoßene Aufrufe und versucht anschließend, eine im aktuellen Lauf bekannte API-Sitzung serverseitig zu beenden sowie den lokalen Bestand zu löschen. Scheitert einer der Schritte, kann der andere bereits abgeschlossen sein; `deletion-incomplete` bestätigt deshalb keinen Gesamterfolg. Auch die Löschaktion der technischen API-Ansicht umfasst die verbundene lokale Historie, Vertrag und Einstellungen. Eine nach Neuladen ungeprüfte frühere Serversitzung ist bewusst nicht als global gelöscht zugesichert. In der Offline-APK existiert diese API-Sitzung nicht.
 
 Provider-Konten, exportierte Dateien, andere Geräte und ältere Stationsdateien haben eigene Datenorte und werden nicht pauschal als mitgelöscht ausgewiesen. Insbesondere wird der Arbeitsspeicher einer anderen offline laufenden Instanz nicht durch eine Fernlöschung augenblicklich entfernt. Ein solches Versprechen ist nicht Teil dieses Modells.
+
+## Gemeinsame Historie im privaten Windows-Test
+
+Der installierte öffentliche Einstieg `EnergieAgentAustria.exe` ist ein nativer C++-Prozess. Er prüft und hält den internen `EnergieAgentAustria.Launcher.exe`, verwirft CLR-Startüberschreibungen und startet ihn mit festem Pfad und eigener Umgebung. Erst der verwaltete Helfer prüft die übrigen Paketdateien und startet das Backend. Die getrennte Stufe verhindert den nachgewiesenen AppDomainManager-Angriff vor C#-`Main`; ein direkt gestarteter interner Helfer umgeht diese Stufe. Alleinige Startpunkte sind deshalb der öffentliche Einstieg und seine Startmenü-Verknüpfungen. Die noch fehlende Herausgebersignatur und ein kompromittiertes Benutzerkonto bleiben außerhalb dieses Schutzversprechens. [Nachweise](SECURITY-REVIEW.md)
+
+`portal_test/history-service.cjs` verbindet den vorhandenen begrenzten Portalreader über die feste Quelle `wienernetze.privateportal` mit Registry, Service und Store. Der Adapter ist ausschließlich für `windows-private` freigegeben. Die einmalige Bestätigung umfasst Konto-ID, vollständigen Zählpunkt und Vortag; Konto-ID und temporäre Freigabe werden nicht gespeichert. Der bestätigte eine Zählpunkt bleibt an die Historie gebunden. Private Portalwerte tragen unbestätigte Messqualität; Simulationen öffnen keinen persönlichen Speicheradapter.
+
+Die getrennte Windows-Oberfläche bietet Tagesauswahl, freiwillige Vertragsfelder, Agentenschalter und Preisangabe. Der installierte Start kann `portal_test/windows-history.cjs` als synchronen Speicherport verwenden; der Quellcode-Start bleibt im RAM. Der Port spricht ausschließlich den fest gebündelten `EnergieAgentAustria.History.exe` über lokale Standard-Pipes an. Der Hilfsprozess verwendet DPAPI CurrentUser und den über Windows ermittelten festen LocalAppData-Pfad. Er akzeptiert keine frei wählbaren Produktpfade. Pro Aufruf gilt ein Zeitlimit von fünf Sekunden; der lokale Backendprozess wartet synchron. Es gibt keine periodischen Statusabfragen.
+
+Der native Speicher begrenzt Dateigrößen, lehnt verlinkte Pfade ab und verwendet eine exklusive Dateisperre sowie revisionsgebundene atomare Ersetzung. Eine Löschung ersetzt den verschlüsselten Bestand durch eine neue technische Markierung ohne fachliche Daten; so kann ein älteres Fenster die gelöschte Generation nicht unbemerkt zurückschreiben. Schließen invalidiert laufende Übernahmen und beendet den Portalreader, erhält aber gemerkte Historie. Bestätigtes Löschen versucht Portalbereinigung und Historienlöschung auch dann beide, wenn ein Teil scheitert. Ein Speicherwechsel während einer HTTP-Statusabfrage wird als feste Fehlerantwort ohne alte Daten behandelt. [Adaptervertrag](NETZBETREIBER-ADAPTER.md) · [Native Speicherung und Prüfgrenzen](WINDOWS-INSTALLER.md)
 
 ## PWA, Auslieferung und Prüfgrenze
 

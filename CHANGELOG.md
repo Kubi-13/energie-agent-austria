@@ -1,5 +1,87 @@
 # Änderungsprotokoll
 
+## Noch unveröffentlicht · Begrenzter Portalzugriff und geprüfter Beispielablauf
+
+- Während der manuellen Anmeldung bleibt der Portal-Tab ohne Debugging-Anbindung. Erst beim bewussten Abruf erfasst ein enger Fetch-Filter Anfragen an den festen Messwert-Endpunkt; die allgemeine Netzwerkbeobachtung entfällt. Abschaltung, Freigabe/Abbruch pausierter Requests und Trennen der Tab-Anbindung werden geprüft. Rohe verbrauchte Protokollpuffer werden überschrieben; sensible Header eines passenden Requests und JavaScript-Zeichenketten bleiben ausdrücklich dokumentierte Grenzen.
+- Einen bei der Gegenprüfung reproduzierten Abbruchfehler behoben: Löschen wartet das Ende des laufenden Abrufs ab, bevor es dessen Browserkontext entfernt. Ein ignoriertes Abbruchsignal kann die Bereinigung nicht endlos aufhalten. Anschließendes erneutes Öffnen und späte Antworten sind durch eine Regression abgesichert.
+- 61 fokussierte Prüfungen und alle 341 JavaScript-Tests bestanden. Reale lokale Chromium-Fixtures bestätigen den engen Filter einschließlich verbleibender POST-/Header-Grenze. Vier Headless-Browserszenarien prüfen den vollständigen Beispielablauf sowie Vertrag, Agent, Speicherwahl, Wiederöffnung und Löschung mit einem künstlichen Adapter. Drei Screenshots wurden visuell geprüft. Keine echten Portalzugänge; kein Ersatz für unabhängiges Audit oder die sichtbare Bedienung eines installierten Windows-Fensters. [Nachweise und Grenzen](docs/SECURITY-REVIEW.md#anmeldeweg-eingegrenzt-und-beispielablauf-geprüft-3-dezember-2026)
+- Die vier Voraussetzungen vor einem begrenzten privaten Versuch sind im Projektziel festgehalten. Eine sachliche Anfrage zum erlaubten Datenweg ist vorbereitet, aber nicht versandt. Die Node-Sicherheitsbewertung und die Betreiberklärung bleiben offen.
+
+## Noch unveröffentlicht · Verständliche Windows-Simulation
+
+- Die Simulation erklärt jetzt „Beispiel starten → Beispiel-Zählpunkt prüfen → Beispielwerte anzeigen“. Überschriften, Knöpfe, Status- und Fehlermeldungen fordern dort keine echte Anmeldung mehr an. Vor der ersten Statusantwort stehen neutrale Vorbereitungstexte. Reale Portalaktionen und Datenverarbeitung bleiben getrennt und unverändert.
+- Alle 328 bestehenden JavaScript-Tests erneut bestanden. Das neue Windows-Paket wurde im eigenen Testordner installiert, repariert und deinstalliert, jeweils Exit 0. Der öffentliche native Starter führte die Simulation aus und beendete sich mit Exit 0; das eigene temporäre Browserprofil wurde entfernt und kein Historienordner angelegt.
+- Die sichtbare Bedienfolge ist nicht bestätigt: Computer Use konnte die Browseradresse nicht zuverlässig bestimmen und stoppte vor Screenshot und Klicks. Die Start- und Bereinigungsnachweise sind keine erfolgreiche Vorführung. [Paketgenauer Prüfumfang](docs/WINDOWS-INSTALLER.md)
+
+## Noch unveröffentlicht · Verlässlicher Abschluss des Portalversuchs
+
+- Ein fehlgeschlagener Abschluss der Browserbeobachtung darf keine erfolgreiche Zählpunktauswahl oder Messwertübernahme melden. Beide finalen Abschaltschritte weisen nun Fehler zurück, beenden die Protokollverbindung und lösen die Sperren zuverlässig.
+- Drei zusätzliche Regressionen mit künstlichen Daten, 21 fokussierte Browsertests und alle 328 JavaScript-Tests bestanden. Keine echte Anmeldung oder neue Android-Funktion. [Befund und Prüfumfang](docs/SECURITY-REVIEW.md#browserabschluss-korrigiert-3-dezember-2026)
+
+## Noch unveröffentlicht · Abgleich der Windows-Abhängigkeiten
+
+- Gebündelte Laufzeit und Systemabhängigkeiten getrennt inventarisiert und mit offiziellen Node-Sicherheitsmeldungen abgeglichen. Der datierte offene Freigabepunkt und das Vorgehen nach tatsächlicher Veröffentlichung einer Korrektur stehen in der [Sicherheitsfreigabe](docs/SICHERHEITSFREIGABE.md#abgleich-der-laufzeit-am-3-dezember-2026).
+- Der Laufzeitabgleich selbst ändert keine App-Funktion; die getrennte Abschlusskorrektur steht oben. Keine echten Portalzugriffe. Paketintegrität und bestandene Funktionstests werden ausdrücklich von der noch offenen Abhängigkeitsbewertung unterschieden.
+
+## Noch unveröffentlicht · Sicherheitsprüfung vor echten Zugangsdaten
+
+- Sicherheitsfreigabe dokumentiert: vorerst ausschließlich künstliche Tests, kein belegbares „99 % sicher“ und kein freigegebener echter Portalversuch.
+- Tatsächlichen .NET-Startangriff vor `Main` reproduziert. Ein neuer nativer Einstieg prüft den internen Starter und dessen Umgebung vor dem CLR-Start; zusätzliche DLLs und Startkonfigurationen verhindern den Start. Alle 13 zugehörigen Regressionstests bestanden.
+- Python-Gesamtlauf: 170 Fälle, davon 167 bestanden und drei übersprungen. Neues unsigniertes MSI mit 25 Dateien installiert, repariert und deinstalliert, jeweils Exit 0. MSVC-/STL-Lizenzhinweise ergänzt.
+- Speicherung, Wiederöffnung, konkurrierende Revisionen und Löschung mit 62 überwachten Aufrufen des Produktionsadapters am tatsächlichen Windows-Speicherort geprüft; ausschließlich künstliche Daten, kein Browser oder Portal. Vorhandene Elternordner erhalten, eigener Testbestand entfernt.
+- Grenzen des Browserprotokolls klargestellt: rohe CDP-Nachrichten können Anmeldedaten kurzzeitig im Node-RAM enthalten. Keine eigene dauerhafte Passwortablage ist kein Beleg dafür, dass solche Daten niemals verarbeitet werden. [Prüfnachweise und offene Punkte](docs/SICHERHEITSFREIGABE.md)
+
+## Noch unveröffentlicht · lokale Historie im Windows-Portaltest
+
+- Bestätigte private Portalwerte verwenden jetzt den gemeinsamen Historienkern mit fester Ein-Zähler-Bindung und eigener experimenteller Herkunft. Portal-Konto-ID und Sitzungsschlüssel bleiben außerhalb der gespeicherten Daten; die Messqualität bleibt unbestätigt.
+- Windows-Oberfläche mit Tagesauswahl, freiwilligen Vertragsangaben, Agentenschalter und Preis. Der installierte Test bietet freiwillige native DPAPI-Speicherung für das aktuelle Windows-Benutzerkonto. Schließen bewahrt gemerkte Daten; Abwählen entfernt die dauerhafte Kopie; vollständige lokale Löschung braucht eine Bestätigung.
+- Begrenzter nativer Speicher mit atomarer Ersetzung, Revisionsprüfung und technischem Löschmarker verhindert unbemerkte Rückkehr alter Dateigenerationen. Die Simulation öffnet keinen persönlichen Speicher. Fehler bei konkurrierenden Speicheränderungen bleiben feste HTTP-Fehler und zeigen keinen veralteten Speichererfolg.
+- 325 JavaScript-Tests bestanden. Der Python-Lauf umfasste 155 Fälle: 152 bestanden, drei übersprungen. 14 native Windows-Speichertests bestanden; ein zusätzlicher Symlink-Fall wurde wegen fehlender Berechtigung übersprungen. Der durchgängige lokale Browserablauf mit tatsächlichem DPAPI-Speicher bestätigt Wiederöffnung und beständige Löschung künstlicher Daten, ohne externe Anfragen.
+- Neues Windows-MSI gebaut, im getrennten Testordner installiert, nach fehlendem Speicher-Hilfsprozess repariert und deinstalliert: jeweils Exit 0; alle 22 Paketdateien und Startmenüeinträge geprüft. Unsignierter Teststand, kein echter Betreiberabruf. [Windows-Nachweise und Grenzen](docs/WINDOWS-INSTALLER.md)
+- Aktualisiertes Android-Testpaket mit derselben festen Quellenbeschreibung gebaut und auf dem eigenen Android-16-Emulator installiert; alle 14 nativen Instrumentierungsprüfungen bestanden. Android erhält keinen Portaltransport und keine zusätzliche Internetberechtigung. Sichtbare Bedienung wurde dabei nicht erneut geprüft.
+
+## Noch unveröffentlicht · gemeinsame Anbietergrenze
+
+- Feste Anbieterdefinition mit interner Vertragsversion, unbestätigter offizieller API-Version, Messwertmodell, Verzögerung, Laufzeit- und Teststatus. Core und Historie verwenden dieselbe Quellenpolicy; gespeicherte Werte bleiben ohne aktive Anmeldung lesbar. Keine neuen Anbieter, Endpunkte, Datenfelder in der Historie oder Android-Netzwerkrechte.
+- Freigabeprüfung vor und nach Anbieterantworten sowie Invalidierung bei Sitzungswechsel, Widerruf, Löschung und Beenden. Ein alter Abruf darf weder Daten zurückbringen noch einen neuen Abruf blockieren oder dessen Sperre aufheben. Veränderte, erneut geworfene interne Fehler werden neu aus sicheren Fehlercodes erzeugt.
+- 290 JavaScript-Tests und vier Android-Buildtests bestanden. Der isolierte Chrome-Ablauf mit künstlicher Historie bestätigt Wiederöffnung, Vertrag, gespeicherten Agentenschalter und dauerhafte bestätigte Löschung ohne API- oder externe Anfragen. [Umfang der Adaptergrenze](docs/NETZBETREIBER-ADAPTER.md)
+- Neues Test-APK gebaut, im Android-16-Emulator installiert und per Prüfsumme bestätigt; 14 Instrumentierungsprüfungen einschließlich der neuen Anbietergrenze in einer isolierten WebView bestanden. Testdaten und Zusatzpaket wurden entfernt. Keine erneute sichtbare Android-Bedienprüfung oder echte Betreiberabfrage.
+
+## Noch unveröffentlicht · österreichweite Betreibersuche
+
+- Lokale Suche über drei direkt belegte Betreiber mit freiwilliger Bundesland-Auswahl. Die Suche funktioniert offline. [Quellen der öffentlichen Alpha](docs/BETREIBERVERZEICHNIS.md)
+- Neutrale Startseite und leeres Netzbetreiberfeld für neue Verträge. Fremde Betreiber erhalten keinen Wiener-Netze-Zugang als Ersatz. Bestehende Wiener-Netze-Sitzungen behalten ihren klar bezeichneten Fortsetzungsweg bei Ablauf, falschem Zählpunkt oder ausstehender Auswahl.
+- 276 JavaScript-Tests, fünf lokale Servertests, vier Android-Buildtests und 14 native Java-Kerntests bestanden. Browserablauf mit künstlichen Angaben geprüft, neues Test-APK gebaut und im Android-16-Emulator installiert. 13 native Instrumentierungsprüfungen bestätigen Speicherverhalten und die Katalogmodule in einer isolierten WebView samt blockierten unerlaubten Scriptpfaden. Keine erneute sichtbare UI-Prüfung; die Firmeneinträge schaffen keine zusätzlichen Messwertverbindungen.
+- Weiteres Projektziel festgehalten: künftige offizielle Netzbetreiber-APIs über eigene geprüfte Adapter mit der lokalen Historie und dem optionalen Agenten verbinden. Verfügbarkeit, Freigaben und echte Verbindungstests bleiben Voraussetzungen.
+
+## Noch unveröffentlicht · modulare Verbindungshilfe
+
+- Netzbetreiber und optionales Zählermodell in der lokalen Übersicht prüfen; Modellangaben, tatsächlicher Datenzugang und Plattformfähigkeit bleiben getrennt. Offiziell dokumentierte Wiener-Netze- und Netz-Niederösterreich-Modelle sind enthalten, ohne daraus eine getestete App-Verbindung abzuleiten.
+- Die Auswahl bleibt flüchtig, ändert keine Vertragsdaten und startet keine Abfrage. Die Android-Testhülle bekommt keine zusätzliche Internetberechtigung und keine neuen externen Ziele.
+- Die bestätigte Bindung an den einen eigenen Zählpunkt bleibt bestehen, wenn ältere Messwerte ablaufen. Erst die ausdrückliche Löschung erlaubt eine neue Zuordnung; kein Mehrhaushaltsumbau.
+- Technische Verbindungswege bei Bedarf aufklappen; der Verfügbarkeitsstatus bleibt sichtbar. 266 JavaScript-Tests, fünf lokale Servertests, vier Android-Buildtests und 14 native Java-Kerntests bestanden. Browserablauf mit künstlichen Angaben geprüft und Android-Test-APK gebaut; diese Erweiterung noch nicht im Android-Emulator ausgeführt. [Prüfumfang](docs/ANDROID.md)
+
+## Noch unveröffentlicht · privater Windows-Portaltest
+
+- Windows-MSI tatsächlich im getrennten Testordner installiert, repariert und deinstalliert: jeweils Exit 0. Nach Reparatur stimmen alle 15 Paketdateien; nach Deinstallation sind Programmdateien, Verknüpfungen und Installationsort-Registrierung entfernt. Paketfremde und private künstliche Testdateien bleiben erhalten. Prüfung auf frischen Systemen, Versionsupgrade und echter Portalabruf bleiben offen.
+
+- Ein-Zähler-Ablauf mit ausdrücklicher Bestätigung: selbst anmelden, erkannten Zählpunkt prüfen, anschließend Vortagswerte übernehmen. Die kurze, einmal verwendbare Bestätigung ist an Konto und vollständigen Zählpunkt gebunden; ein Wechsel im Portal führt zum Abbruch. Keine Mehrhaushaltsverwaltung.
+
+- Windows-11-MSI mit persönlicher Installation, Startmenü-Verknüpfungen, nativem Starter und violettem Symbol. MIT-Lizenz und vollständige Lizenzhinweise der gebündelten offiziellen Node-Laufzeit werden mitinstalliert. Kein Administratorzwang, Autostart oder Dienst.
+- Installierte Browserprofile liegen getrennt unter LocalAppData; Dateihashes, kontrollierte Startargumente und bereinigte Interpreter-/TLS-Umgebung schützen den Start. Öffentliche Herausgebersignatur und echter Portalabruf bleiben offen. [Windows-Installer](docs/WINDOWS-INSTALLER.md)
+
+- Getrennter Start über `Start-Privater-Test.cmd`: selbst im temporären Portalfenster anmelden und anschließend den Vortag bewusst übernehmen. Keine Passwortablage, eigene Cloud oder dauerhafte Messwerthistorie. Der vorhandene Android-Teststand wird dadurch nicht verbunden.
+- Begrenzter Portal-Leseadapter, Prüfung von Zählpunkt, Einheiten, Intervallen und Wiener Zeitumstellung; lokale Verbrauchsanzeige und Agent-Hinweise. Echtabruf und Anbieterfreigabe sind noch nicht bestätigt.
+- Angriffstests ausschließlich gegen eigene lokale Testinstanzen und künstliche Daten. Abgesichert wurden insbesondere fehlerhafte Sitzungskennungen, konkurrierende Lösch-/Öffnungsvorgänge sowie erneute Anmeldung während des Lesens. [Ablauf und Sicherheitsgrenzen](docs/PRIVATER-PORTALTEST.md)
+
+## 0.17.1 · 3. Dezember 2026
+
+- Einheitlicher Produktname **Energie Agent Austria** in der Oberfläche, den Web-App-Titeln und beim Android-App-Symbol. Neue APK-Dateien tragen denselben Namen.
+- Dezente violette Akzente für Schaltflächen, Navigation, Diagramme und Android-Symbol; Warnungen und Fehler behalten ihre eigenen Signalfarben.
+- Angepasster Zeilenumbruch für den längeren App-Namen. Browser-Offlinedateien erhalten eine neue Cache-Version.
+- Bestehende Android-Paketkennung, Signatur und Speicherkennungen bleiben erhalten, damit das Update die bisherige Installation weiterverwendet. Messwertzugang und Rechenfunktionen ändern sich nicht; EEG-/P2P-Funktionen wurden nicht ergänzt.
+- 182 JavaScript-Tests, drei Android-Buildtests und Freigabeprüfung bestanden. Test-APK erfolgreich auf dem vorhandenen Handy-Emulator aktualisiert; Launcher-Symbol, App-Name, Startseite, Agentenüberschrift und Beispieldiagramm sichtbar geprüft. Frühere Tablet-/Großschrift- und Speicherprüfungen wurden nicht wiederholt.
+
 ## 0.17.0 · 2. Dezember 2026
 
 - Der lokale Agent vergleicht den ausgewählten Verbrauchstag mit demselben Wochentag genau sieben Kalendertage zuvor. Er verwendet nur vorhandene Werte desselben Haushalts; fehlende Referenzdaten, unvollständige Tage und unbestätigte Messqualität werden erklärt.

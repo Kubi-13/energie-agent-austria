@@ -1,8 +1,16 @@
 # Sicherheit
 
-Stand: **Version 0.17.0 Alpha**. Energie Agent Austria bietet eine eigenständige Android-Testhülle und eine getrennte Browser-/PWA-Version. Ihre Speicher und Datenzugänge sind unterschiedlich; die folgenden Hinweise unterscheiden beide Betriebsarten.
+Stand: **Version 0.17.1 Alpha**. Energie Agent Austria bietet eine eigenständige Android-Testhülle und eine getrennte Browser-/PWA-Version. Ihre Speicher und Datenzugänge sind unterschiedlich; die folgenden Hinweise unterscheiden beide Betriebsarten.
+
+**Vor echten Zugangsdaten:** Der private Portalweg ist derzeit noch nicht freigegeben. Die vorhandenen Einzeltests belegen keinen Sicherheitsprozentsatz. Aktuelle Befunde, Maßnahmen und offene Freigabepunkte stehen in [SICHERHEITSFREIGABE.md](docs/SICHERHEITSFREIGABE.md).
+
+Zusätzlich ist ein **privater Windows-Portaltest** vorbereitet: eigener temporärer Browser, bewusste manuelle Anmeldung, festgelegter Messwertabruf und lokale Auswertung. Im installierten Paket können Verlauf, Vertragsangaben und Einstellungen ausdrücklich mit DPAPI für das aktuelle Windows-Benutzerkonto gespeichert werden; Portalgeheimnisse bleiben getrennt. Beenden erhält gemerkte Daten, bestätigtes Löschen entfernt den lokalen fachlichen Bestand. Der Test verwendet keinen offenen Browser-Debugging-Port und keinen Passwortspeicher. Die eigene Steuerungsseite ist nur über Loopback mit zufälliger Sitzung, Host-/Origin-Prüfung und restriktiver Content Security Policy erreichbar. Die Portal-Anmeldung selbst kann weitergehende Berechtigungen haben; der Leseclient macht daraus keinen vom Anbieter eingeschränkten Nur-Lesezugang. [Anleitung, Angriffstestumfang und verbleibende Grenzen](docs/PRIVATER-PORTALTEST.md)
+
+Während der manuellen Anmeldung bleibt der Portal-Tab ohne Debugging-Anbindung. Erst beim bewussten Abruf wird er vorübergehend angebunden; ein enger Fetch-Filter ersetzt die allgemeine Netzwerkbeobachtung. Gewöhnliche Login-Anfragen an andere Endpunkte werden dadurch nicht erfasst. Passende Messwertanfragen können jedoch weiterhin Cookies, Sitzungsschlüssel oder unerwartete POST-Inhalte im rohen CDP-Paket enthalten. Keine eigene dauerhafte Passwortablage bedeutet deshalb nicht, dass die App-Prozesse niemals Zugangsdaten verarbeiten. Der verschlüsselte Verlauf enthält diese Protokolldaten nicht. [Genaue Datenschutzgrenzen](PRIVACY.md)
 
 ## Eine Schwachstelle vertraulich melden
+
+Für den Windows-Installer gelten zusätzlich persönliche Installation ohne Administratorrechte, gebündelte und beim Build geprüfte offizielle Laufzeit, ein Launcher mit einkompilierten Dateihashes sowie getrennte persönliche Laufzeitdaten. Der private MSI-Testbuild ist zunächst unsigniert. Signatur, Aktualisierung, Löschgrenzen und offene Veröffentlichungsprüfungen sind in [WINDOWS-INSTALLER.md](docs/WINDOWS-INSTALLER.md) beschrieben.
 
 Öffne im GitHub-Repository den Sicherheitsbereich und wähle **Report a vulnerability**, sobald diese Funktion verfügbar ist. Gib den betroffenen Stand (Tag oder Commit), Betriebssystem, Betriebsart und die mögliche Auswirkung an. Verwende für ein Beispiel erfundene Werte.
 

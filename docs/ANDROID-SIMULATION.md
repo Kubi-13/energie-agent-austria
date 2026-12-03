@@ -1,5 +1,11 @@
 # Android-Simulation unter Windows 11
 
+## Ergänzung 0.17.1: Name und Violettton
+
+Am **3. Dezember 2026** wurde `Energie-Agent-Austria-Android-0.17.1-test.apk` erfolgreich als Update auf dem bestätigten Handy-Emulator `emulator-5560` installiert. Die Paketprüfung meldete **versionCode 17001 / 0.17.1-test**. Launcher-Symbol und App-Name, Startseite, Agentenüberschrift und Beispieldiagramm wurden sichtbar geprüft. Der vollständige Name lautet **Energie Agent Austria**; der enge Launcher kürzt ihn am Symbol automatisch ab. Die App blieb mit geöffnetem violettem Beispieldiagramm sichtbar.
+
+182 JavaScript-Tests, drei Android-Buildtests und die Freigabeprüfung bestanden. APK-SHA-256: `d8c43ce4fd17997bca819aa89f4031c703263976113ffd3e4d1d1ec87a3fa22c`. Keine neue Tablet-, Großschrift-, Speicher-/Lösch- oder native Instrumentierungsprüfung. Die bisherigen Emulatornamen und historischen APK-Dateinamen bleiben in diesem Protokoll erhalten, damit frühere Prüfungen nachvollziehbar bleiben.
+
 ## Ergänzung 0.17: lokaler Wochenvergleich
 
 Das Paket `Last-Manager-Android-0.17.0-test.apk` wurde auf beiden vorhandenen Emulatoren erfolgreich aktualisiert. Die Kaltstarts meldeten `ok`: Phone 817 ms, Tablet 1073 ms. Seine SHA-256-Prüfsumme lautet `7f2884e257e0d0ebf57f4414fbea444b60c2edc984f6603bb82ef31b7b97d0e3`.
@@ -12,7 +18,7 @@ Ebenfalls am **3. Dezember 2026** wurde auf `emulator-5560` die installierte Ver
 
 Dieser ergänzende Lauf prüfte native Speicherung und deren Fehlerfälle, **keine sichtbare Speicher-/Löschbedienung, Bildschirmtastatur, Rotation oder Activity-Lebenszyklen**. Dafür gelten weiterhin die nachfolgenden UI-Nachweise aus 0.16 und 0.15.
 
-Dieser Ablauf beschreibt die getrennte Testumgebung für **Last Manager (Test)**. **0.16.0-test** wurde auf Phone und Tablet installiert und mit Systemschriftgröße bis **200 %** sichtbar geprüft. Die Speicher-/Löschabläufe und die elf nativen Instrumentierungsprüfungen sind separat als Nachweise der **Basisversion 0.15.0-test** dokumentiert; sie wurden für 0.16 nicht erneut ausgeführt. TalkBack, physische Geräte und echter Messwertabruf bleiben offen. [Android-Paket und Build](ANDROID.md)
+Dieser Ablauf beschreibt die getrennte Testumgebung für **Energie Agent Austria**. **0.16.0-test** wurde auf Phone und Tablet installiert und mit Systemschriftgröße bis **200 %** sichtbar geprüft. Die Speicher-/Löschabläufe und die elf nativen Instrumentierungsprüfungen sind separat als Nachweise der **Basisversion 0.15.0-test** dokumentiert; sie wurden für 0.16 nicht erneut ausgeführt. TalkBack, physische Geräte und echter Messwertabruf bleiben offen. [Android-Paket und Build](ANDROID.md)
 
 ## Mit 0.16.0-test bestätigt
 
@@ -29,7 +35,7 @@ Der finale Prüfstand **preflight016b** wurde unverändert auf `emulator-5560` u
 
 Zum Abschluss wurde das Phone auf `font_scale=1.0` zurückgestellt und erneut geöffnet. In dieser Standardansicht waren die vier Navigationsbereiche sowie Portal- und Beispielknopf lesbar sichtbar. Das Tablet blieb für den Vergleich auf `font_scale=2.0`. Diese Sichtprüfungen ersetzen weder TalkBack-Tests noch eine allgemeine Barrierefreiheits- oder Gerätefreigabe. Die elf nativen Instrumentierungsprüfungen wurden **nicht nochmals für 0.16 ausgeführt**; ihr Nachweis bleibt der folgende 0.15-Basislauf.
 
-Während der beschriebenen 0.16-UI-Prüfungen wurde kein sichtbarer Absturz der Last-Manager-App beobachtet. Für den 0.16-Testzeitraum **ab 23:18 Uhr** enthielten die geprüften Protokolle beider Emulatoren keine Fatal-/Crash-Einträge; die App-Exit-Historie zeigte nur erwartete Paketupdates beziehungsweise manuelle Force-Stops. Der Crash-Puffer des Tablets war leer. Der Phone-Puffer enthält jedoch einen älteren Absturz von **`org.chromium.webview_shell` um 23:09:29** nach dem Portal-Link-Test mit 0.15 und vor den 0.16-Prüfungen. Dieser Eintrag gehört zum externen AOSP-Testbrowser, nicht zum Paket `at.energieagent.austria.test`. Der Portalaufruf wurde deshalb **nicht bis zur vollständigen Nutzung im Browser bestätigt**. Das ist eine bekannte Grenze dieser Testumgebung; ein pauschal leerer Crash-Puffer für beide Geräte wird nicht behauptet.
+Während der beschriebenen 0.16-UI-Prüfungen wurde kein sichtbarer Absturz der Energie-Agent-Austria-App beobachtet. Für den 0.16-Testzeitraum **ab 23:18 Uhr** enthielten die geprüften Protokolle beider Emulatoren keine Fatal-/Crash-Einträge; die App-Exit-Historie zeigte nur erwartete Paketupdates beziehungsweise manuelle Force-Stops. Der Crash-Puffer des Tablets war leer. Der Phone-Puffer enthält jedoch einen älteren Absturz von **`org.chromium.webview_shell` um 23:09:29** nach dem Portal-Link-Test mit 0.15 und vor den 0.16-Prüfungen. Dieser Eintrag gehört zum externen AOSP-Testbrowser, nicht zum Paket `at.energieagent.austria.test`. Der Portalaufruf wurde deshalb **nicht bis zur vollständigen Nutzung im Browser bestätigt**. Das ist eine bekannte Grenze dieser Testumgebung; ein pauschal leerer Crash-Puffer für beide Geräte wird nicht behauptet.
 
 ## Mit Basisversion 0.15.0-test bestätigt und noch offen
 

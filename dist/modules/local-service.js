@@ -3,7 +3,7 @@
   "use strict";
   function create({store,registry,clock=Date.now}={}) {
     if (!store || !registry) throw new Error("Lokaler Speicher und Datenquellen fehlen.");
-    let loaded=false, demo=false, exampleDay=null, exampleReference=null, examplePrice=null, exampleAgent=true, selectedDate=null, generation=0, pendingRead=false;
+    let loaded=false, demo=false, exampleDay=null, exampleReference=null, examplePrice=null, exampleAgent=true, selectedDate=null, generation=0, pendingRead=null;
     function real() { if (!loaded) { loaded=true; return store.load(); } return store.maintain(); }
     function snapshot() {
       const cached=real(), days=cached.data.entries.map(entry=>entry.day.date).reverse();
@@ -59,7 +59,7 @@
     }
     function clear() {
       if (demo) throw new Error("Kehre zum Löschen zuerst zu deinen Daten zurück.");
-      generation++; // In-flight adapters must never repopulate deleted data.
+      invalidatePending(); // In-flight adapters must never repopulate deleted data.
       store.clear();selectedDate=null;return snapshot();
     }
     function exportData() {
@@ -68,11 +68,14 @@
     }
     async function readSource({sourceId,meterId,date}={}) {
       if (demo || pendingRead) throw new Error("Eine Abfrage ist jetzt nicht möglich.");
-      if (sourceId !== "wienernetze.experimentalapi" || !/^AT[0-9A-Z]{31}$/.test(meterId || "")) throw new Error("Für diese Quelle fehlt ein freigegebener Zählpunkt.");
+      try { globalThis.EnergySourceRegistry.providerDefinition(sourceId); }
+      catch { throw new Error("Für diese Quelle fehlt ein freigegebener Zählpunkt."); }
+      if (typeof meterId !== "string" || !/^AT[0-9A-Z]{31}$/.test(meterId)) throw new Error("Für diese Quelle fehlt ein freigegebener Zählpunkt.");
       const beforeState=real(), before=beforeState.data;
       if (before.meterId && before.meterId !== meterId) throw new Error("Ein anderer Zählpunkt ist gespeichert. Vermische keine Haushalte.");
       const id=generation;
-      pendingRead=true;
+      const request={};
+      pendingRead=request;
       try {
         const receipt=await registry.getDay(sourceId,date);
         if (id!==generation) throw new Error("Die Abfrage wurde nach dem Löschen verworfen.");
@@ -85,9 +88,17 @@
         entries.push({sourceId,receivedAt:clock(),day:receipt.day});
         store.save({...current,meterId,entries});selectedDate=date;
         return snapshot();
-      } finally { pendingRead=false; }
+      } finally { if (pendingRead===request) pendingRead=null; }
     }
-    function invalidatePending() { generation++; }
+    function invalidatePending() {
+      generation++;
+      // The next grant may start a new read while the discarded old one finishes.
+      // Its finally must never release the new request's guard.
+      pendingRead=null;
+      // Also invalidate authorization checks and replies waiting inside a source.
+      // This cancels local acceptance; the platform still owns provider revocation.
+      registry.invalidatePending?.();
+    }
     return Object.freeze({load:snapshot,snapshot,example,leaveExample,selectDay,saveSettings,saveContract,setRemember,clear,exportData,readSource,invalidatePending});
   }
   globalThis.EnergyLocalService=Object.freeze({create});

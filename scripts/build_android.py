@@ -19,7 +19,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 SHARED_ASSETS = (
     "day.css", "local-home.svg", "icon.svg", "icons/icon-192.png",
-    "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js",
+    "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js", "modules/operator-directory.js", "modules/meter-catalog.js",
     "modules/local-store.js", "modules/local-service.js", "modules/local-view.js",
 )
 NATIVE_ASSETS = ("day.html", "android-platform.js", "android-boot.js")
@@ -84,7 +84,7 @@ def build(sdk: Path, jdk: Path, output: Path) -> Path:
     if output.is_relative_to(ROOT) and (output == ROOT or output.relative_to(ROOT).parts[0] != "artifacts"):
         raise ValueError("Innerhalb des Projekts nur artifacts als Ausgabeordner verwenden")
     output.mkdir(parents=True, exist_ok=True)
-    target = output / f"Last-Manager-Android-{version}-test.apk"
+    target = output / f"Energie-Agent-Austria-Android-{version}-test.apk"
     if target.exists():
         raise ValueError("Test-APK besteht bereits; einen neuen Ausgabeordner verwenden")
     artifacts = ROOT / "artifacts"
@@ -136,7 +136,7 @@ def build(sdk: Path, jdk: Path, output: Path) -> Path:
         raise ValueError("Unzulässiger Test-Schlüsselpfad")
     if not key.exists():
         command([tool["keytool"], "-genkeypair", "-keystore", key, "-storetype", "PKCS12", "-storepass:env", "LM_ANDROID_TEST_PASSWORD",
-                 "-alias", "local-test", "-keyalg", "RSA", "-keysize", "3072", "-validity", "3650", "-dname", "CN=Last Manager Local Test", "-noprompt"], env)
+                 "-alias", "local-test", "-keyalg", "RSA", "-keysize", "3072", "-validity", "3650", "-dname", "CN=Energie Agent Austria Local Test", "-noprompt"], env)
     signed = work / "signed.apk"
     signer = [tool["java"], "-jar", tool["signer"]]
     command([*signer, "sign", "--ks", key, "--ks-pass", "env:LM_ANDROID_TEST_PASSWORD", "--ks-key-alias", "local-test",

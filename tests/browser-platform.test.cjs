@@ -26,7 +26,7 @@ function storage() {
 function environment(manager, localStorage = storage(), extra = {}) {
   const context = {Date, Intl, navigator: manager === undefined ? {} : {locks: manager}, localStorage, ...extra};
   vm.createContext(context);
-  for (const name of ['day-analysis', 'local-store', 'browser-platform']) {
+  for (const name of ['day-analysis', 'source-registry', 'local-store', 'browser-platform']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../dist/modules/' + name + '.js'), 'utf8'), context);
   }
   return context;

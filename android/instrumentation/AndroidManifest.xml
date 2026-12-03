@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="at.energieagent.austria.test.instrumentation">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
-    <application android:label="Last Manager native smoke tests" android:allowBackup="false"
+    <application android:label="Energie Agent Austria native smoke tests" android:allowBackup="false"
         android:debuggable="false" android:testOnly="true" android:usesCleartextTraffic="false" />
     <instrumentation
         android:name="at.energieagent.austria.smoke.NativeSmokeInstrumentation"

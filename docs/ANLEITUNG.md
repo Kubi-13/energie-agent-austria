@@ -15,13 +15,15 @@ Ab Version 0.14 zeigt die für Android gestaltete Oberfläche dunkle Karten, ein
 
 ## 1. Die App öffnen
 
-**Android-Testversion:** Nach Installation des Testpakets **Last Manager (Test)** öffnen. Auf dem Handy oder Tablet ist dafür kein laufender Rechner und kein Python nötig. Das Paket ist noch kein Play-Store-Produkt. Installation und Testgrenzen stehen in [ANDROID.md](ANDROID.md).
+**Android-Testversion:** Nach Installation des Testpakets **Energie Agent Austria** öffnen. Auf dem Handy oder Tablet ist dafür kein laufender Rechner und kein Python nötig. Das Paket ist noch kein Play-Store-Produkt. Installation und Testgrenzen stehen in [ANDROID.md](ANDROID.md).
 
 **Browser-Version:** Zum Testen auf einem Rechner mit Python 3.11 oder neuer unter Windows **Start.cmd** öffnen. Auf macOS oder Linux kann eine helfende Person im Projektordner `python3 -B start.py --local --port 8846 --open` starten. Auf einem anderen Handy oder Tablet wird diese Browser-Version über eine vertrauenswürdige HTTPS-Adresse geladen. Ein öffentliches Installationsangebot ist mit dem Quellcodepaket noch nicht automatisch eingerichtet. [Plattformen und Installation](PLATTFORMEN.md)
 
 ## 2. Die eigenen Werte im offiziellen Portal ansehen
 
-Tippe auf **Mein Wiener-Netze-Webportal öffnen**. Es öffnet sich die echte Webseite unter `https://smartmeter-web.wienernetze.at/`. Melde dich dort mit deinem bestehenden Zugang an.
+Unter **Verbindungsmöglichkeiten prüfen** kannst du deinen Netzbetreiber und bei Bedarf dein Zählermodell wählen. Falls du Hilfe brauchst, öffne **Netzbetreiber finden**: Gib den Namen von deiner Netzrechnung ein oder wähle das Bundesland deines Anschlusses. Das Bundesland ordnet mögliche Betreiber nach vorne; du wählst deinen Betreiber selbst aus. Auch „EVN“ ist als Suchhinweis möglich. Prüfe trotzdem den Namen auf deiner Netzrechnung. **Modell weiß ich nicht** ist erlaubt. Die Hilfe zeigt, welche Wege vorbereitet sind und was dafür noch fehlt. Technische Einzelheiten lassen sich aufklappen. Diese Auswahl allein verbindet keinen Zähler und ändert deine Vertragsangaben nicht.
+
+Wenn dein Netzbetreiber **Wiener Netze** ist, wähle ihn aus und tippe auf **Wiener-Netze-Portal öffnen**. Es öffnet sich die echte Webseite unter `https://smartmeter-web.wienernetze.at/`. Melde dich dort mit deinem bestehenden Zugang an. Für andere Betreiber zeigt die App den jeweiligen Stand der Anbindung; ein Wiener-Netze-Zugang wird nicht als Ersatz verwendet.
 
 **Die Werte siehst du vorerst im Portal.** Die lokale App erhält durch das Öffnen des Links keine Verbrauchsdaten und erfährt nicht, ob deine Anmeldung erfolgreich war. Dein Portalpasswort wird nicht in unserer App eingegeben.
 
@@ -75,6 +77,8 @@ Der lokale Agent rechnet auf deinem Gerät. **Externer Agent noch nicht verfügb
 Öffne **Daten & Verbindung → Speichern und Einstellungen → Auf diesem Gerät merken**. Die Wahl ist freiwillig. Ohne diese Wahl bleiben deine Angaben nur in der laufenden Ansicht. Bei aktivierter Speicherung können vorhandene eigene Daten nach dem Schließen wieder geöffnet werden, solange der jeweilige App- oder Browserspeicher erhalten bleibt. Wenn du das Merken wieder ausschaltest, entfernt die App ihre gespeicherte Kopie; die geöffnete Ansicht kann die Angaben noch für diese Sitzung zeigen.
 
 Im aktuellen Stand gilt eine Frist von höchstens **30 Tagen** für Messwerte. Die App prüft die Frist während der Nutzung und beim Wiederöffnen. Eine geschlossene App kann nicht zu einer garantierten Uhrzeit Daten entfernen. Werden ältere Werte entfernt, bringt eine spätere Änderung oder erneutes Öffnen sie nicht zurück.
+
+Die Zuordnung zu deinem bestätigten Zählpunkt bleibt wie deine Vertragsangaben und Einstellungen bis zur ausdrücklichen Löschung erhalten. So übernimmt die App auch bei leerer Historie nicht unbemerkt Werte eines anderen Zählers. **Lokale Daten entfernen** löscht auch diese Zuordnung.
 
 **Android-Testversion:** Freiwillig gespeicherte Daten liegen verschlüsselt im privaten App-Speicher; der Schlüssel liegt im Android Keystore. Eine zusätzliche Biometriesperre gibt es nicht. Ein entsperrtes Gerät kann die Angaben weiterhin anzeigen.
 

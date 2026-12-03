@@ -268,3 +268,18 @@ test('Vienna clock-change days retain their actual 92/100 intervals through the 
     assert.equal(app.service.snapshot().summary.expectedIntervals,expected);
   }
 });
+
+test('A new provider snapshot can import while a read from its superseded grant is still finishing',async()=>{
+  let response;
+  const app=setup({handlers:{session:async()=>response}});
+  response=app.snapshot({day:null,lastSyncAt:null});await app.client.session();
+  const old=app.service.readSource({sourceId:'wienernetze.experimentalapi',meterId:METER,date:app.day.date});
+  response=app.snapshot();
+  const next=app.client.session();
+  const results=await Promise.allSettled([old,next]);
+  assert.equal(results[1].status,'fulfilled');
+  assert.equal(app.service.snapshot().connection.status,'connected');
+  assert.equal(app.service.snapshot().days.length,1);
+  assert.equal(app.service.snapshot().selectedDay.intervals.length,96);
+  assert.deepEqual(app.calls,['session','session']);
+});
