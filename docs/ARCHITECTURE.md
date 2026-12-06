@@ -61,6 +61,7 @@ Die neue [Verbindungshilfe](KOMPATIBILITAET.md) verwendet `meter-catalog.js` als
 | `dist/modules/day-analysis.js` | Viertelstunden und Wiener Tagesgrenzen prüfen; Summen, Lücken, grobe Energiepreisschätzung und erklärbare Hinweise berechnen. Ohne Netzwerk oder Speicherung. |
 | `dist/modules/local-store.js` | Datenmodell mit Versionsnummer prüfen, erlaubte Felder begrenzen, Fristen anwenden sowie Speicheradapter für Arbeitsspeicher und Browser bereitstellen. |
 | `dist/modules/browser-platform.js` | Für die gesamte App-Sitzung exklusiven Browser-Speicherzugriff über Web Locks halten; ohne Sperre ausschließlich den Betrieb ohne dauerhaften Speicher ermöglichen. |
+| `dist/modules/passkey-gate.js`, `dist/modules/passkey-vault.js` | In der Browser-Tagesansicht den Haushaltszustand vor dem Öffnen prüfen. Berechtigte lokale Entschlüsselung über WebAuthn PRF, Verschlüsselung mit AES-GCM. Anmeldebestätigungen für künftige Online-Konten benötigen eine separate, serverseitige Vertrauensprüfung. |
 | `dist/modules/local-service.js` | Eigene Historie, Tagesauswahl, Beispiel, Vertrag, Agentenschalter, Einstellungen, Speicherwahl, Export und Löschung koordinieren; geprüfte Quellenantworten mit Zählpunktbindung übernehmen. |
 | `dist/modules/day-integration.js` | Explizite API-Aufrufe serialisieren, Client-Antworten prüfen, aktive Sitzung flüchtig halten und freigegebene Tage über Registry und Service übernehmen; bekannte Serversitzung und lokale Löschung koordinieren. |
 | `dist/modules/agent-port.js` | Lokale Hinweise schaltbar berechnen; eine getrennte, derzeit unverbundene Schnittstelle für ausdrücklich bestätigte externe Auswertungen bereitstellen. |
@@ -82,7 +83,7 @@ Die Android-orientierte Darstellung ab 0.14 verwendet dunkle Karten, eine hervor
 
 `MainActivity` lädt ausschließlich die freigegebenen Dateien aus dem APK unter einem festen internen HTTPS-Ursprung. Diese Adresse erzeugt keinen Netzverkehr. Die WebView erlaubt weder fremde Dokumente noch Datei-/Content-Zugriffe, Frames, Popups, Downloads oder Service Worker. Der feste Wiener-Netze-Portal-Link darf nach einer Nutzergeste einen externen Browser öffnen. Dessen Internetzugang ist getrennt von der App; er übergibt keine Anmeldung oder Werte zurück.
 
-`EnergyAndroidPlatform.acquire()` liefert den Speicheradapter für denselben `EnergyLocalStore` und `EnergyLocalService` wie im Browser. Die Bridge nimmt keine Dateipfade oder URLs an und bestätigt Speicheroperationen mit begrenzten JSON-Antworten. Die Java-Klasse `StoreLease` hält genau einen Besitzer pro App-Prozess; Widerruf, Lesen, Schreiben und Löschen teilen dieselbe Sperre. Beim Beenden oder Rendererfehler wird die Bridge vor dem Zerstören der WebView widerrufen. Ein bloßer Hintergrundwechsel beendet den RAM-Zustand nicht automatisch.
+Die Demo ab 0.17.2 verwendet einen flüchtigen Beispielzustand. Die Activity bindet keine native Speicherbrücke an die WebView. Auch außerhalb der Beispielansicht gibt es keinen Pfad vom Android-Einstieg zu den gespeicherten Vertragsdaten eines früheren Haushaltsprofils. Ein bloßer Hintergrundwechsel beendet den RAM-Zustand nicht automatisch.
 
 Die APK blendet API-Einrichtung und Dateiexport aus. Ohne angeschlossene Messquelle bleibt die eigene Verbrauchsübersicht leer. Die getrennte Beispielansicht kann Diagramm und lokalen Agenten zeigen; sie ist kein erfolgreicher Haushaltsabruf. [Native Grenzen und Prüfungen](../android/README.md)
 
@@ -121,9 +122,9 @@ Ab 0.17 wählt `local-service.js` den Referenztag exakt sieben Wiener Kalenderda
 
 ## Vorbereitete externe Agentenschnittstelle
 
-`EnergyAgentPort.createExternal(adapter)` enthält keinen Anbieter und keinen Netzwerktransport. Ohne bewusst übergebenen Adapter ist die Funktion nicht verfügbar. `analyze(day, {confirmed, priceCt})` verlangt für jeden Aufruf exakt `confirmed === true`; die aktuelle Oberfläche bietet keinen aktiven externen Agenten an.
+`EnergyAgentPort.createExternal(adapter)` bindet den gewählten Adapter ein. `analyze(day, {confirmed})` verlangt für jeden Aufruf ausdrücklich `confirmed === true`. Der in der Demo eingesetzte Adapter erzeugt seine Antwort im Arbeitsspeicher.
 
-Ein späterer Adapter erhält ausschließlich Tagesaggregate: Datum und Zeitzone, Verbrauchssumme, Vollständigkeit und Anzahl der Intervalle, den höchsten Viertelstunden-Leistungsmittelwert sowie den optionalen Energiepreis. Zählpunkt, Vertragsfelder, Zugangsdaten und einzelne Rohintervalle werden nicht weitergereicht. Die Rückgabe ist auf begrenzte Texthinweise beschränkt und enthält keine ausführbaren Geräteaktionen. Auch Aggregate können personenbezogen sein; eine spätere Anbieterintegration benötigt eigene Datenschutzinformationen und eine verständliche Bestätigung der konkreten Übertragung. Die programmatische Grenze ersetzt diese Bedienung nicht.
+Der Zusatzagent erhält nach Bestätigung drei Tagesaggregate. Die Schnittstelle übergibt den Tagesverbrauch in kWh sowie die Anzahl der vorhandenen und der erwarteten Viertelstunden. In den Testpaketen erfolgt die Antwort auf dem Gerät. Seine Rückgabe besteht aus begrenzten Texthinweisen. Für eine spätere externe Übertragung müssen konkreter Empfänger, Zweck und Zustimmung festgelegt werden.
 
 ## Lokales Datenmodell und Speicheradapter
 
@@ -147,7 +148,7 @@ Der JSON-Export der Browserauslieferung umfasst nur das geprüfte eigene lokale 
 
 Das Löschen betrifft Messwerte, Vertragsangaben und Einstellungen des jeweiligen lokalen Datenbestands. Ein laufender Lesevorgang darf nach bestätigter Löschung nicht unbemerkt dieselben Daten wieder eintragen; die Anwendung verwirft veraltete Ergebnisse über ihre Vorgangskennung und Speicherrevision. Im Browser bleibt der nicht personenbezogene Schlüssel `at.energieagent.local.v1.deletion` als Löschmarkierung gegen veraltete Schreibzustände erhalten. Zusammen mit der exklusiven Speicherfreigabe verhindert dies Schreibrennen zwischen kooperierenden App-Fenstern.
 
-Die Android-Löschung entfernt und überprüft zuerst die verschlüsselte Datei einschließlich ihrer Dateigenerationen, danach den Keystore-Schlüssel. Ein Fehler wird nicht als vollständiger Erfolg bestätigt. Die native Speicherfreigabe verhindert Zugriffe eines widerrufenen Besitzers; sie verwendet keine Browser-Löschmarkierung. Die Entfernung ist keine Zusicherung einer forensischen Überschreibung physischer Flash-Zellen.
+Frühere Android-Teststände hatten eine native Profillöschung. In der Demo ab 0.17.2 gibt es keinen Zugriff auf diesen Bestand. Für eine bewusste vollständige Löschung kann der Nutzer den App-Speicher in den Android-Einstellungen entfernen. [Grenzen der aktuellen Demo](ANDROID.md)
 
 Die Browser-/Python-Integration merkt sich vor authentifizierten Aufrufen, dass eine Serververbindung entstanden sein kann. Eine Löschung invalidiert zuerst ausstehende Übernahmen, wartet auf bereits angestoßene Aufrufe und versucht anschließend, eine im aktuellen Lauf bekannte API-Sitzung serverseitig zu beenden sowie den lokalen Bestand zu löschen. Scheitert einer der Schritte, kann der andere bereits abgeschlossen sein; `deletion-incomplete` bestätigt deshalb keinen Gesamterfolg. Auch die Löschaktion der technischen API-Ansicht umfasst die verbundene lokale Historie, Vertrag und Einstellungen. Eine nach Neuladen ungeprüfte frühere Serversitzung ist bewusst nicht als global gelöscht zugesichert. In der Offline-APK existiert diese API-Sitzung nicht.
 

@@ -1,0 +1,21 @@
+{
+  "component": "ZXing Core",
+  "version": "3.5.4",
+  "mavenCoordinates": "com.google.zxing:core:3.5.4",
+  "license": "Apache-2.0",
+  "checkedAt": "2026-12-05",
+  "upstreamRelease": "https://github.com/zxing/zxing/releases/tag/zxing-3.5.4",
+  "sourceTag": "https://github.com/zxing/zxing/tree/zxing-3.5.4",
+  "files": {
+    "core-3.5.4.jar": "71de5d89341b5fcf5dd89da7f44e84d825d0e084cdf3ec77c9abe26b0f0ceb13",
+    "core-3.5.4.pom": "502c7368ae869f15428c020a2432eec9dde7436454f3edd1816e0d4b3d0609bf",
+    "LICENSE.txt": "3f62881f0566227a24b12e5a754cc79f39aaa94883038e95c94812e1f50af42f",
+    "NOTICE.txt": "4db4b60aace29ec6c5c4f13ca9cac1930d3c0c54bcc67dceead0c10771120e66"
+  },
+  "sources": {
+    "core-3.5.4.jar": "https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.4/core-3.5.4.jar",
+    "core-3.5.4.pom": "https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.4/core-3.5.4.pom",
+    "LICENSE.txt": "https://raw.githubusercontent.com/zxing/zxing/zxing-3.5.4/LICENSE",
+    "NOTICE.txt": "https://raw.githubusercontent.com/zxing/zxing/zxing-3.5.4/NOTICE"
+  }
+}

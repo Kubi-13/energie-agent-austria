@@ -63,7 +63,7 @@ test('Remembering is explicit and restores only validated history, settings and 
   assert.equal(first.service.setRemember(true).remembered, true);
   const model = JSON.parse(storage.peek());
   assert.equal(model.version, 1);
-  assert.deepEqual(Object.keys(model).sort(), ['contract', 'entries', 'meterId', 'settings', 'version']);
+  assert.deepEqual(Object.keys(model).sort(), ['contract', 'entries', 'invoiceSetup', 'meterId', 'settings', 'version']);
   assert.deepEqual(Object.keys(model.entries[0]).sort(), ['day', 'receivedAt', 'sourceId']);
   assert.ok(!storage.peek().includes(IDS.account));
   const second = setup({adapter: storage.adapter});

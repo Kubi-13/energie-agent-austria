@@ -2,7 +2,7 @@
    for existing tabs to close before activating its complete shell. */
 "use strict";
 
-const RELEASE = "2026-12-03.branding.0171";
+const RELEASE = "dashboard.01764";
 const root = self.registration.scope;
 const prefix = "energie-agent-austria:shell:" + encodeURIComponent(root) + ":";
 const cacheName = prefix + RELEASE;
@@ -11,7 +11,7 @@ const shell = [
   "index.html", "app.css", "report.css", "tablet.css", "contract.css", "setup.css", "modules/setup.js", "modules/prepared.js", "modules/device-storage.js", "app.js", "icon.svg", "pwa.js",
   "manifest.webmanifest", "modules/data.js", "modules/entry.js", "modules/meter.js", "modules/report.js", "modules/tablet.js", "modules/station.js",
   "modules/contract.js", "modules/contract-cost.js", "modules/contract-view.js", "modules/contract-pdf.js",
-  "vorlage.csv", "icons/icon-192.png", "icons/icon-512.png",
+  "vorlage.csv", "hausgarten.png", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"
 ].map(path => new URL(path, root).href);
 const paths = new Set(shell);

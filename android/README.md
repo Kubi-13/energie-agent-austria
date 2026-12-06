@@ -1,40 +1,61 @@
 # Android-Testhülle
 
-Diese Hülle startet die gebündelte lokale Oberfläche ohne Rechner oder Server. Sie enthält keinen Wiener-Netze-Client und fordert keine Internet-, Kamera-, Konto- oder Speicherberechtigung an. Beispielverbrauch bleibt ein Beispiel. Ein Klick auf das Wiener-Netze-Portal öffnet dessen feste Adresse in einer externen Browser-App; dadurch erhält Energie Agent Austria keinen Zugang zu Messdaten.
+## Vollständiger neuer Haushalt ab 0.17.14
 
-`scripts/build_android.py` baut die Test-APK mit einem bereits installierten JDK und Android-SDK ohne Gradle oder Bibliotheksdownloads. Manifest-Paket: `at.energieagent.austria.test`; Launcher: `at.energieagent.austria.MainActivity`. Mindestversion: Android 8.0/API 26. Erforderlich ist eine für das Gerät aktuelle Android-System-WebView-Version. Der Build vergibt Versionsname und Versionscode. Die lokale Testsignatur ist keine Veröffentlichungssignatur.
+Die Beispielansicht bleibt der Start. **Daten → Eigene Übersicht öffnen** öffnet einen getrennten Haushalt mit Verbrauchstagen, Vertrag, Einstellungen und Anschlussangaben. Seine Speicherung ist freiwillig; vollständige verschlüsselte Sicherungen sind mit der Browser-Tagesansicht austauschbar. `HouseholdHost` verwendet ausschließlich `household-v2.enc` und `energie-household-v2`; `HouseholdLease` serialisiert Änderungen mit Revision und Besitzerprüfung. Die frühere `NativeBridge` bleibt ungebunden. Es gibt keine automatische Migration aus Haushalts- oder Anschlussaltbeständen. [Anleitung](../docs/SICHERUNG.md) · [Prüfung](../docs/PRUEFUNG-ANDROID-HAUSHALT-0.17.14.md)
+
+## Zählercode und Fotoablage ab 0.17.35
+
+Die Startseite bietet **Lokal auf diesem Gerät** und **Mit Beispieldaten ausprobieren** getrennt an. Im lokalen Stromanschluss-Schritt können QR-/Strichcodes aus einer Kameraaufnahme oder einem gewählten Bild erkannt werden. Jede Übernahme und das dauerhafte Speichern eines Zählerfotos verlangen eigene Bestätigungen. Die neue AES-GCM-Fotoablage ist vom Haushalt und Altprofil getrennt. Der PDF-Export ist ausdrücklich, lokal und unverschlüsselt. Ab 0.17.36 enthält die verschlüsselte Haushaltssicherung auch diese Fotos; beim Wiederherstellen werden vorhandene Bilder erhalten und gleiche Kopien übersprungen. Fotos bleiben nach ausdrücklicher Bestätigung dauerhaft verschlüsselt, auch wenn Haushaltsangaben nur in der Sitzung geöffnet werden. [Vollständiger Ablauf](../docs/ZAEHLERFOTOS.md).
+
+## Rechnungsfoto in 0.17.11
+
+Unter **Daten → Rechnung übernehmen** gibt es eine getrennte Anschlussvorbereitung mit eigener Kamera und lokaler OCR. Nur die bestätigten Felder Zählpunkt/Netzbetreiber gelangen in den separaten verschlüsselten Speicher. CAMERA wird erst bei Nutzung angefragt; INTERNET und allgemeine Speicherrechte bleiben ausgeschlossen. Das alte Haushaltsprofil bleibt ungebunden. Kompilierung und Hosttests ersetzen den noch offenen Kamera-/WebView-/Keystore-Gerätetest nicht. [Details](../docs/RECHNUNGSFOTO.md).
+
+Diese Hülle öffnet auf Handy oder Tablet die **Stromübersicht**. Sie zeigt den Beispielverbrauch des Wiener Vortags und die einzelnen Viertelstunden auf einer Kurve. Der Ablauf funktioniert im Flugmodus. Der lokale Agent vergleicht den Tagesverbrauch bei passenden Tagen mit der Vorwoche. Im Bereich **Agent** lässt sich zusätzlich eine simulierte KI-Antwort mit einem eigenen öffentlichen Testschlüssel anfordern. Beide Beispielschlüssel sind fest im Demo-Modul hinterlegt. Die Beispieltage und die Zusatzantwort werden nur im Arbeitsspeicher gehalten.
+
+Die Test-App fordert keine Internet-, Konto- oder allgemeinen Speicherberechtigungen an. Kamera wird nur für die bewusste Rechnungsaufnahme angefragt; Sicherungsdateien werden über die begrenzte System-Dateiauswahl gewählt. Ein Klick auf das Wiener-Netze-Portal öffnet dessen feste Adresse im externen Browser. Der Abruf neuer eigener Messwerte in die App erfordert einen getrennten, für den jeweiligen Haushalt freigegebenen Anschluss.
+
+`scripts/build_android.py` baut die Demo mit einem bereits installierten JDK, Android-SDK 36 und Build Tools 36.0.0. Die App startet mit `at.energieagent.austria.MainActivity` und benötigt mindestens Android 8.0 (API 26).
+
+## Test- und Veröffentlichungssignatur
+
+| Build | App-ID | Versionsname | Signatur |
+|---|---|---|---|
+| Standard für lokale Tests | `at.energieagent.austria.test` | `<VERSION>-test` | Vorhandener lokaler Testschlüssel. Auf einem neuen Buildrechner wird bei Bedarf ein neuer Testschlüssel angelegt. |
+| `--release` für die öffentliche Demo | `at.energieagent.austria` | `<VERSION>` | Vom Herausgeber bereitgestelltes Zertifikat mit geprüftem SHA-256-Fingerabdruck. |
+
+Die beiden App-IDs können getrennt auf demselben Gerät installiert sein. Für den Altprofiltest 17001 → 17002 werden die ursprünglich geprüften APK mit der Test-ID und demselben Testzertifikat benötigt. Eine öffentliche Demo hat eine eigene Datenablage. Ein späteres Update dieser öffentlichen Demo erfordert wiederum ihre Signieridentität und einen höheren Versionscode.
+
+Für einen künftigen öffentlichen Build:
+
+1. Die nächste unverbrauchte Projektversion in `VERSION` festlegen. Beide Buildwege prüfen das Versionsregister und binden jede Version ihrer App-ID an genau ein Paket. Der numerische Android-Code wird aus der Projektversion berechnet, beispielsweise 17003 für 0.17.3.
+2. Einen dauerhaften PKCS12-Signierschlüssel mit gesicherter Wiederherstellung außerhalb der Projektmappe bereitstellen. Der Build verwendet denselben Passwortschutz für den Keystore und den privaten Schlüsseleintrag. Den SHA-256-Fingerabdruck des autorisierten Zertifikats über einen vertrauenswürdigen, vom Build unabhängigen Weg bestätigen. Den bestätigten öffentlichen Fingerabdruck in `releases/identities/android-publisher.sha256` eintragen und die Änderung prüfen und versionieren. Bis zur Einrichtung ist die öffentliche Signierung gesperrt.
+3. Im Projektordner den Befehl ausführen und die Platzhalter ersetzen. Das Passwort wird im Terminal verdeckt abgefragt. Für einen nichtinteraktiven Build kann ein Secret-Manager `EAA_ANDROID_STORE_PASSWORD` in der Umgebung des Prozesses bereitstellen.
+
+   ```powershell
+   python scripts/build_android.py --sdk "<Android-SDK>" --jdk "<JDK>" --output-dir artifacts --release --keystore "<externer Keystore.p12>" --key-alias "<Freigabealias>" --cert-sha256 "<bestätigter SHA-256-Fingerabdruck>"
+   ```
+
+4. Der Build kontrolliert mit `apksigner` die Signatur und den Zertifikatsfingerabdruck und liest mit `aapt2` App-ID, Versionscode und Versionsname aus dem fertigen Paket. Das geprüfte APK und seine Paketprüfsumme erscheinen im Ausgabeordner. Die Veröffentlichung erfolgt anschließend in einem eigenen Freigabeschritt.
 
 ## Grenzen zwischen Oberfläche und Gerät
 
-Die WebView lädt ausschließlich `https://appassets.androidplatform.net/day.html`. `ContentPolicy` erlaubt genau die gebündelten Dateien aus `assets/www`. Abweichende URLs, Methoden, Query-Strings und Pfadvarianten werden abgewiesen. Die Dokumentadresse darf nur das Hauptdokument sein; andere Dateien dürfen kein Hauptdokument sein. Alle nicht bedienten Requests erhalten eine lokale 403-Antwort. Dateizugriff, Content-Provider-Zugriff, Netzwerk, Popups, Downloads, Service Worker und Web-Berechtigungen sind gesperrt. CSP erlaubt keine Frames und keine Verbindungen. Fremde Webseiten werden nie in der mit der Bridge verbundenen WebView geladen.
+Die WebView lädt die mitgelieferten Ressourcen unter `https://appassets.androidplatform.net/day.html`. Die lokale Dateiliste in `ContentPolicy` begrenzt die erreichbaren Dateien. Die Activity bindet ausschließlich den neuen revisionierten `HouseholdHost` für v2-Haushaltsdaten ein; die frühere `NativeBridge` bleibt ungebunden. Dateizugriff, Netzwerkzugriff aus der WebView, Downloads und Popups sind gesperrt.
 
-`EnergyAndroidHost` bietet drei synchrone JavaScript-Methoden ohne Pfad- oder URL-Parameter:
+## Profil und Lebenszyklus
 
-| Methode | Erfolgsantwort als JSON-String |
-| --- | --- |
-| `read()` | `{"ok":true,"value":null}` oder `{"ok":true,"value":"…"}` |
-| `write(text)` | `{"ok":true}` |
-| `remove()` | `{"ok":true}` |
+Die Beispielsitzung bleibt im Arbeitsspeicher. Seit 0.17.14 öffnet die bewusste Aktion **Eigene Übersicht öffnen** zusätzlich den getrennten v2-Haushalt; dauerhaft gespeichert wird erst nach ausdrücklicher Speicherwahl. Die App eröffnet keine Speicherverbindung oder Keystore-Sitzung zum alten v1-Haushaltsprofil und migriert es nicht. Frühere verschlüsselte Profile bleiben bei einem Update erhalten. Die Legacy-v1-Klassen dienen weiterhin den getrennt gekennzeichneten technischen Prüfungen; die aktive v2-Kette hat ihre eigene Instrumentierungsabdeckung.
 
-Bei Fehlern wird ausschließlich `{"ok":false}` geliefert. Keine Ausnahme, kein Dateipfad und kein Schlüssel wird weitergegeben. Text ist auf 1.200.000 UTF-16-Codeeinheiten begrenzt; das bestehende JavaScript-Modell validiert die fachliche Struktur. Die native Bridge ersetzt diese Modellvalidierung nicht.
-
-## Ablage und Löschung
-
-Die Oberfläche schreibt erst nach der ausdrücklichen Speicherwahl. `EncryptedStore` verschlüsselt den Datentext mit AES-256-GCM und jeweils neuem 96-Bit-IV. Der Schlüssel liegt im Android Keystore; die authentifizierte, versionierte Hülle liegt als `household-v1.enc` im privaten `noBackupFilesDir`. Es gibt keinen Klartext-Dateicache. `AtomicFile` und eine native prozessweite Sperre schützen vor überlappenden Schreibvorgängen. Die Implementierung prüft den Abschluss eines Schreibvorgangs durch erneutes Lesen. Der Keystore-Schlüssel verlangt keine zusätzliche PIN oder Biometrie bei jeder App-Nutzung.
-
-Ein fehlender Schlüssel, eine beschädigte Datei oder ein Lesefehler dürfen beim nächsten Speichern nicht still überschrieben werden. Erst eine ausdrückliche Löschung erlaubt die Wiederverwendung. Die Löschung entfernt zuerst alle Dateigenerationen, prüft deren Abwesenheit und entfernt anschließend den Schlüssel. Jeder Fehler bleibt sichtbar und die Löschung kann erneut versucht werden. Dies ist keine Zusicherung einer forensischen Überschreibung physischer Flash-Zellen.
-
-`StoreLease` hält genau einen nativen Besitzer pro App-Prozess. Die Übernahme durch eine neue Bridge und der Widerruf beim Schließen erfolgen unter derselben Sperre wie alle Speicheroperationen. Eine alte Activity kann nach einer Löschung durch den neuen Besitzer keine Daten wiederherstellen. `singleTask` und behandelte Konfigurationswechsel vermeiden zusätzliche App-Instanzen. Die App speichert keine WebView-Formularzustände. Beim Beenden oder bei einem Rendererfehler wird die Bridge widerrufen und die WebView zerstört. Ein bloßer Wechsel in den Hintergrund beendet die Sitzung nicht; Android kann den Prozess später selbst beenden.
-
-Backup und Gerätetransfer werden im Manifest und in beiden XML-Regelsätzen deaktiviert; die Datendatei liegt zusätzlich außerhalb des Android-Backupbereichs. `FLAG_SECURE` sperrt gewöhnliche Screenshots und schützt die Vorschau zuletzt verwendeter Apps. Diese technischen Maßnahmen ersetzen weder eine Gerätesperre noch aktuelle Betriebssystemupdates und sind keine Datenschutz-Zertifizierung.
+Das Manifest schließt Backup und Gerätetransfer aus. `FLAG_SECURE` schützt die gewöhnliche Bildschirmaufnahme und Vorschau. Die Mindestversion und die Bedienung auf physischen Geräten sind gesondert zu prüfen.
 
 ## Prüfungen
 
 `android/tests/run-tests.ps1` kompiliert und prüft `EncryptedStore`, `StoreLease` und `ContentPolicy` mit einem lokalen JDK. Die Tests verwenden kontrollierbare Speicher- und Schlüsseladapter und prüfen insbesondere Integrität, Fehler beim Löschen, Nichtüberschreiben beschädigter Datensätze sowie Widerruf und konkurrierenden Besitzerwechsel. Sie benötigen weder Android-SDK noch Netzwerk und prüfen **nicht** Android Keystore, AtomicFile auf einem Gerät, WebView oder die Benutzeroberfläche.
 
-`android/instrumentation/run.py` baut dagegen ein separates Instrumentation-Test-APK für einen ausdrücklich freigegebenen, leeren Android-Emulator. Es verwendet die bereits installierten App-Klassen und den vorhandenen lokalen Testsignaturschlüssel; die eigentliche App wird nicht geändert. Ohne `--run-disposable-emulator` wird nur gebaut. Der Runner startet keine Activity und verwendet keine UI-Automation, Screenshots oder WebView-Debugging. Zusätzlich zu Speicher und Bridge führt eine isolierte WebView die installierten Suchmodule und die gemeinsame Anbietergrenze mit festen RAM-Daten aus und prüft erlaubte beziehungsweise gesperrte lokale Scriptpfade. Das ersetzt keine Bedienprüfung der App. Einzelheiten und die 14 bestandenen Emulatorprüfungen stehen in [instrumentation/README.md](instrumentation/README.md).
+`android/instrumentation/run.py` kompiliert standardmäßig ausschließlich die Instrumentierung ohne Schlüssel-/Gerätezugriff. Erst `--build-signed` oder `--run-disposable-emulator` nutzt den lokalen Testsignaturschlüssel. Der Emulatorlauf verlangt ein ausdrücklich leeres Wegwerfziel, die exakte erwartete Appversion und das Fehlen aller v1-/v2-/Rechnungsstores samt Aliassen. Die Basisfixture enthält 25 Fälle mit aktiver HouseholdStorage-v2-/HouseholdBridge-/CAS-Abdeckung, synthetischer v1-Canary und echten JS-Bridge-Aufrufen aus einer isolierten WebView; die 14 Legacy-/Katalogfälle bleiben erhalten. Der gesonderte Opt-in `--include-main-activity` ergänzt drei Fälle mit echter MainActivity, installiertem Dokument/Adapter und `finish()`/Activity-Neustart. Keine UI-Klicks, Screenshots oder WebView-Debugging. Ältere 14-PASS-Berichte belegen v2 nicht. Nachweise, sichere Befehle und offene Bedien-/SAF-/Gerätefälle stehen in [instrumentation/README.md](instrumentation/README.md).
 
-Vor einer Freigabe auf einem echten Android-Gerät zu prüfen: Start im Flugmodus; Beispiel- und echte Daten getrennt; Speichern nach Zustimmung und Wiederöffnung; Löschen und Wiederöffnung; Prozessende während eines Schreibvorgangs; Rotation; große Systemschrift; Tastatur und Systemleisten; externer Portalaufruf; Rückkehr aus dem Browser; aktuelle und minimale unterstützte Android-/WebView-Versionen. Ein erfolgreicher APK-Build ist kein Ersatz für diese Tests.
+Die Abnahme auf einem physischen Android-Gerät umfasst Installation und Update mit künstlichem Altprofil, Start im Flugmodus, Beispielabruf, Agent, erneutes Öffnen, große Schrift und Bedienung mit TalkBack. Der Zustand des Altprofils muss vor und nach dem Durchgang übereinstimmen.
 
 ## Offizielle Grundlagen
 

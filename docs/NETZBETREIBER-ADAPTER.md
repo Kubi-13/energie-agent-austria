@@ -12,7 +12,9 @@ Der bisherige Vertrag heißt `electricity-import-day.v1`: Strombezug in kWh, Vie
 
 ## Leseadapter einbinden
 
-`EnergySourceRegistry.create(adapters, {runtime})` nimmt nur Adapter für feste Quellen an. Die aktuell benannten Laufzeitumgebungen sind `browser`, `android` und `windows-private`; ohne Angabe bleibt der bisherige Browseraufruf kompatibel. Ein Anbieteradapter wird nur in der für ihn eingetragenen Umgebung angenommen: `wienernetze.experimentalapi` ausschließlich in `browser`, `wienernetze.privateportal` ausschließlich in `windows-private`. Ein vorhandener Portal-Link oder eine gefüllte Historie zählt nicht als aktiver Adapter.
+`EnergySourceRegistry.create(adapters, {runtime})` nimmt nur Adapter für feste Quellen an. Die Laufzeitumgebungen heißen `browser`, `android`, `windows-demo` und `windows-private`. Der Browser ist die Vorgabe. Die Registry akzeptiert `wienernetze.experimentalapi` ausschließlich im Browser und `wienernetze.privateportal` ausschließlich im privaten Windows-Test.
+
+Die öffentlichen Plattformen erproben den Ablauf im lokalen Entwicklungsstand mit `EnergyWienerNetzeDemo.create({runtime}).readYesterday()`. Ihr Leseadapter arbeitet unter der Quellenkennung `example`. Der Vortag in Wiener Zeit und der Vergleichstag der Vorwoche durchlaufen die gemeinsame Tagesprüfung und erreichen den lokalen Agenten ausdrücklich als Beispiel. Eine freiwillige zweite Aktion ruft über `EnergyAgentPort.createExternal` einen simulierten Zusatzagenten im Arbeitsspeicher auf. Dafür gibt es einen eigenen öffentlichen Testschlüssel. Die regulären Autorisierungswege für Betreiber und KI-Dienst müssen jeweils mit dem konkreten Anbieter umgesetzt werden.
 
 Ein Anbieteradapter bietet genau diese drei Funktionen:
 

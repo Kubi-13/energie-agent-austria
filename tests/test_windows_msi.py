@@ -10,6 +10,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 POWERSHELL = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
 
 
@@ -40,7 +41,7 @@ class WindowsMsiTest(unittest.TestCase):
     def build(cls, payload, output):
         return subprocess.run(
             [str(POWERSHELL), "-NoProfile", "-File", str(ROOT / "windows/build-msi.ps1"),
-             "-PayloadDirectory", str(payload), "-OutputPath", str(output), "-Version", "0.17.1"],
+             "-PayloadDirectory", str(payload), "-OutputPath", str(output), "-Version", VERSION],
             cwd=ROOT, capture_output=True, text=True, timeout=60, env={k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"},
         )
 
@@ -117,6 +118,18 @@ $result|ConvertTo-Json -Depth 10 -Compress
         self.assertLess(actions["InstallFiles"], actions["InstallFinalize"])
         self.assertTrue(any(row[4] == "2" and row[6] == "EAANEWERPRODUCTS" for row in self.data["Upgrade"]))
         self.assertIn("EAANEWERPRODUCTS", dict(self.data["Property"])["SecureCustomProperties"])
+
+    def test_product_identity_and_upgrade_range_cover_published_alpha3(self):
+        # These identities were read from the published v0.17.1-alpha.3 MSI.
+        family = "{C300441B-916E-5297-BE1E-4B9884521915}"
+        old_product = "{E43606CD-DA95-5012-8885-583C010A9EB6}"
+        props = dict(self.data["Property"])
+        self.assertEqual(props["ProductVersion"], VERSION)
+        self.assertGreater(tuple(map(int, VERSION.split("."))), (0, 17, 1))
+        self.assertEqual(props["UpgradeCode"], family)
+        self.assertNotEqual(props["ProductCode"], old_product)
+        self.assertIn([family, "", VERSION, "", "1", "ALL", "EAAOLDPRODUCTS"], self.data["Upgrade"])
+        self.assertIn([family, VERSION, "", "", "2", "", "EAANEWERPRODUCTS"], self.data["Upgrade"])
 
     def test_license_ui_and_non_advertised_start_menu_are_present(self):
         controls = self.data["Control"]

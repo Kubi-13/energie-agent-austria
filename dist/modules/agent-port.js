@@ -31,14 +31,15 @@
   function createExternal(adapter=null) {
     if(adapter!==null && (typeof adapter!=="function"))throw new Error("Der Analyse-Anschluss ist ungültig.");
     return Object.freeze({available:adapter!==null,
-      async analyze(day,{confirmed=false,priceCt=null}={}) {
+      async analyze(day,{confirmed=false}={}) {
         if(!adapter)throw new Error("Es ist kein externer Agent eingerichtet.");
         if(confirmed!==true)throw new Error("Die Datenübertragung muss für diese Auswertung ausdrücklich bestätigt werden.");
-        const summary=EnergyDayAnalysis.summarize(day,priceCt);
-        // Never forward meter identity, contract numbers, credentials or arbitrary fields.
-        const payload={date:summary.date,timeZone:"Europe/Vienna",totalKwh:summary.totalKwh,
-          complete:summary.complete,receivedIntervals:summary.receivedIntervals,expectedIntervals:summary.expectedIntervals,
-          peakQuarterAverageKw:summary.peakKw,energyPriceCt:typeof priceCt==="number"&&Number.isFinite(priceCt)&&priceCt>=0&&priceCt<=1000?priceCt:null};
+        const summary=EnergyDayAnalysis.summarize(day);
+        // The deliberately small payload has no quality metadata. Do not send
+        // estimates or gaps as though they described a measured daily pattern.
+        if(!summary.qualitySummary.usableForPatternAdvice)throw new Error("Für den Zusatzagenten ist ein vollständiger gemessener Tag erforderlich. Ersatzwerte, vorläufige Werte und Lücken werden nicht übertragen.");
+        const payload={totalKwh:summary.totalKwh,receivedIntervals:summary.receivedIntervals,
+          expectedIntervals:summary.expectedIntervals};
         let response;
         try { response=await adapter(Object.freeze(payload)); }
         catch { throw new Error("Der externe Agent konnte die Auswertung nicht abschließen."); }

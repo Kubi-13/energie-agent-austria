@@ -86,6 +86,18 @@ test("integrated setup respects the shared agent switch and contract price", asy
   p.view.destroy();
 });
 
+test("quality is shown independently from complete intervals and uncertain patterns are not claimed",async()=>{
+  for(const [quality,label] of [["substitute","Ersatzwerte"],["provisional","Vorläufig"],["unknown","Unbestätigt"]]){
+    const p=page({getSettings:()=>({priceCt:25}),session:snapshot=>({...snapshot,day:{...snapshot.day,intervals:snapshot.day.intervals.map(value=>({...value,quality}))}})});
+    await settle();assert.match(p.id("day-quality").textContent,new RegExp(label));
+    assert.match(p.id("day-agent-quality").textContent,/keine sicheren/);
+    assert.match(p.id("day-quality-note").textContent,/Ersatzwerte/);
+    assert.doesNotMatch(p.id("day-insights").textContent,/Deine höchste|größte Verbrauchsspitze/);
+    if(quality!=="substitute")assert.match(p.id("day-cost").textContent,/Messwertqualität/);
+    p.view.destroy();
+  }
+});
+
 test("session expiry removes personal DOM and price while offline", async () => {
   const p = page({sync: () => {throw error("network");}});
   await settle();

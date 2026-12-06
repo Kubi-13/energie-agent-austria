@@ -41,6 +41,8 @@ test('Offline installation caches only public same-origin shell files without cr
   assert.ok(sw.installed.length > 10);
   const targets = new Set(sw.installed.map(request => request.url));
   assert.equal(targets.size, sw.installed.length);
+  assert.ok(targets.has(new URL('hausgarten.png', scope).href), 'Wall illustration is available offline');
+  assert.ok(targets.has(new URL('modules/flow-demo.js', scope).href), 'Power simulation is available offline');
   for (const request of sw.installed) {
     const url = new URL(request.url);
     assert.equal(url.origin, new URL(scope).origin);
@@ -52,7 +54,7 @@ test('Offline installation caches only public same-origin shell files without cr
     assert.equal(request.redirect, 'error');
     assert.equal(request.cache, 'reload');
     const relative = url.href.slice(scope.length);
-    assert.match(relative, /\.(?:html|css|js|webmanifest|svg|png)$/);
+    assert.match(relative, /\.(?:html|css|js|webmanifest|svg|png|wasm|traineddata|json|txt)$/);
     assert.ok(!relative.startsWith('api/'));
     assert.ok(fs.existsSync(path.join(dist, relative)), 'Every cached shell file must exist: ' + relative);
   }
@@ -106,88 +108,61 @@ test('Activation deletes only this scoped public shell cache family', async () =
 const bootSource = fs.readFileSync(path.join(dist, 'modules/day-boot.js'), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 function boot(url = scope + 'day.html') {
-  const events = new Map(), acquisitions = [], stores = [], views = [];
-  const service = {leaveExample() {}}, container = {}, integrations = [];
-  function mount(kind, target, options) {
-    const view = {kind, target, options, destroyed: 0, destroy() { this.destroyed++; }};
-    views.push(view);
-    return view;
-  }
-  const context = {URL, location: {href: url}, document: {getElementById: () => container},
-    addEventListener: (name, callback) => events.set(name, callback),
-    EnergyBrowserPlatform: {acquire: () => new Promise(resolve => acquisitions.push(resolve))},
-    EnergyLocalStore: {create: options => { stores.push(options); return {maintain: () => ({data: {entries: []}})}; }},
-    EnergySourceRegistry: {create: () => ({})}, EnergyLocalService: {create: () => service},
-    EnergyDayAnalysis: {}, EnergyDayClient: {create: () => ({})},
-    EnergyDayIntegration: {create: () => {
-      const integration = {service, client: {}, disposed: 0, dispose() {this.disposed++;}};
-      integrations.push(integration); return integration;
-    }},
-    EnergyLocalView: {mount: (target, options) => mount('local', target, options)},
-    EnergyDayView: {mount: (target, options) => mount('api', target, options)}
+  const events = new Map(), acquisitions = [], gates = [];
+  const container = {};
+  const context = {URL, location:{href:url}, document:{getElementById:()=>container},
+    addEventListener:(name, callback)=>events.set(name, callback),
+    EnergyBrowserPlatform:{acquire:()=>new Promise(resolve=>acquisitions.push(resolve))},
+    EnergyPasskeyGate:{mount(target, lease) {
+      assert.equal(target, container);
+      const gate = {lease, destroyed:false, destroy() { this.destroyed = true; }};
+      gates.push(gate); return gate;
+    }}
   };
   vm.runInNewContext(bootSource, context);
   function grant(index) {
-    const lease = {storageAdapter: {leaseIndex: index}, mode: 'exclusive', closed: 0,
-      close() { this.closed++; return Promise.resolve(); }};
-    acquisitions[index](lease);
-    return lease;
+    const lease = {closed:0,close() { this.closed++; return Promise.resolve(); }};
+    acquisitions[index](lease); return lease;
   }
-  return {events, acquisitions, stores, views, grant, service, integrations};
+  return {events,acquisitions,gates,grant};
 }
-
-test('A lease arriving after pagehide is closed before any store or view is created', async () => {
+test('An abandoned lease is closed without opening any entrance or household', async () => {
   const page = boot();
-  assert.equal(page.acquisitions.length, 1);
   page.events.get('pagehide')();
   const stale = page.grant(0);
   await flush();
-  assert.equal(stale.closed, 1);
-  assert.equal(page.stores.length, 0);
-  assert.equal(page.views.length, 0);
+  assert.equal(stale.closed,1);
+  assert.equal(page.gates.length,0);
   page.events.get('pageshow')();
-  const active = page.grant(1);
+  const current = page.grant(1);
   await flush();
-  assert.equal(page.views[0].kind, 'local');
-  assert.equal(page.stores[0].adapter, active.storageAdapter);
+  assert.equal(page.gates[0].lease,current);
   page.events.get('pagehide')();
-  assert.equal(active.closed, 1);
-  assert.equal(page.views[0].destroyed, 1);
-  assert.equal(page.integrations[0].disposed, 1);
+  assert.equal(page.gates[0].destroyed,true);
+  assert.equal(current.closed,1);
 });
-
-test('A resumed page ignores a delayed old lease and does not create duplicate views', async () => {
+test('Repeated pageshow does not replace the new lease with an earlier one', async () => {
   const page = boot();
   page.events.get('pagehide')();
   page.events.get('pageshow')();
   page.events.get('pageshow')();
-  assert.equal(page.acquisitions.length, 2);
+  assert.equal(page.acquisitions.length,2);
   const current = page.grant(1);
   await flush();
   const stale = page.grant(0);
   await flush();
-  assert.equal(stale.closed, 1);
-  assert.equal(current.closed, 0);
-  assert.equal(page.views.length, 1);
-  assert.equal(page.stores.length, 1);
+  assert.equal(stale.closed,1);
+  assert.equal(current.closed,0);
+  assert.deepEqual(page.gates.map(gate => gate.lease),[current]);
   page.events.get('pageshow')();
-  assert.equal(page.acquisitions.length, 2);
+  assert.equal(page.acquisitions.length,2);
   page.events.get('pagehide')();
-  assert.equal(current.closed, 1);
+  assert.equal(current.closed,1);
 });
-
-test('API mode is explicit and switching views keeps the same storage lease', async () => {
+test('A direct API bookmark also reaches the entrance before any integration is created', async () => {
   const page = boot(scope + 'day.html?view=api');
-  const lease = page.grant(0);
+  const current = page.grant(0);
   await flush();
-  assert.equal(page.views[0].kind, 'api');
-  assert.equal(page.views[0].options.client, page.integrations[0].client);
-  page.views[0].options.onClose();
-  assert.equal(page.views[0].destroyed, 1);
-  assert.equal(page.views[1].kind, 'local');
-  assert.equal(page.views[1].options.service, page.service);
-  assert.equal(page.acquisitions.length, 1);
-  assert.equal(lease.closed, 0);
-  page.events.get('pagehide')();
-  assert.equal(lease.closed, 1);
+  assert.equal(page.gates[0].lease,current);
+  assert.equal(page.acquisitions.length,1);
 });

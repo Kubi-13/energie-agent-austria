@@ -1,10 +1,28 @@
 # Wiener-Netze-API für die private Vortagsanalyse
 
+## Aktueller nächster Schritt · 5. Dezember 2026
+
+**Ergänzung 0.17.43:** Der Android-Beispielanschluss hat jetzt einen eigenen nativen Sitzungskern und einen geführten Assistenten. Er verarbeitet nur erfundene Zählpunkte und Tage; eine echte Provideranmeldung oder Schlüsselablage wird nicht angeboten. [Android-Einrichtung und Testgrenzen](ANDROID-WIENER-NETZE.md). Der nachstehende .42-Nachweis bleibt als vorheriger Python-Schritt erhalten.
+
+**Arbeitsstand 0.17.42:** Die Unterlagen zu `WN_SMART_METER_API` Version 1.0 liegen inzwischen vor: OpenAPI, Swagger, RAML, eine Postman-Sammlung, die Anleitung vom 3. November 2022 und eine leere Support-Anfragevorlage. Die Originaldateien und ihre Beispielinhalte sind nicht Teil unseres MIT-Quellarchivs. Die drei Exporte widersprechen sich teilweise beim OAuth-Verfahren, den Headern und einem zusätzlichen GET-Body. Das Postman-Beispiel zeigt `client_credentials` am Token-Endpunkt von `log.wien`, danach Bearer-Token und `x-Gateway-APIKey` für den Messdatenzugang. Dies ersetzt keinen echten Abruf oder die Freigabe für weitere Haushalte.
+
+Der bisherige Python-Anschluss liest jetzt das dokumentierte Stammdatenfeld **zaehlpunktnummer** und weiterhin den bisherigen Alias **zaehlpunkt**. Sind beide vorhanden, müssen beide gültig und identisch sein. Unterstützt werden Einzelobjekte, Listen sowie ein Wrapper mit genau dem Feld `$rootArray` und einer Liste. Der Wrapper ist eine begrenzte Kompatibilitätsoption für die Exportdarstellung, kein nachgewiesenes Serverformat. Duplikate, Mengenüberschreitungen und widersprüchliche Hüllen werden abgewiesen. Zurückgegeben werden nur Kennung und maskiertes Label; Adress- und Gerätedaten werden nicht übernommen. Das separate Messwertmodell behält `zaehlpunkt`.
+
+Die Anleitung beschreibt einen persönlichen Weg: Application für **PROD / WN_SMART_METER_API 1.0** erstellen oder eine vorhandene verwenden, anschließend die Verknüpfung mit dem Smart-Meter-Konto beim offiziellen Support anfordern. Die leere Vorlage fragt nach Application-ID, Application-Name und der Portal-E-Mail-Adresse. Nach Bestätigung beschreibt die ältere Anleitung den Abruf von Client-ID und Client-Secret im Smart-Meter-Businessportal unter **Anlagendaten → Vertragsverbindung hinzufügen/entfernen → API**. Aktuelle Menüs und Freigabeumfang müssen bestätigt werden. Es wurde keine Nachricht versandt.
+
+Ein gemeinsames Client-Secret wird nicht in eine veröffentlichte App eingebaut. Ein für öffentliche native Clients zugelassener Anmeldeweg mit PKCE ist bislang nicht belegt. Persönlicher Testzugang und Zulässigkeit für viele Haushalte bleiben getrennte Etappen. Die [aktuelle Anschluss-Checkliste](WIENER-NETZE-ANSCHLUSS-CHECKLISTE.md) und der [verbindliche Veröffentlichungsplan](VEROEFFENTLICHUNGSPLAN.md) nennen die offenen Abnahmen. Die native Android-App hat weiterhin keine INTERNET-Berechtigung und ruft keine echten Werte ab.
+
+Der [lokale Nachweis für 0.17.42](PRUEFUNG-WIENER-NETZE-0.17.42.md) beschreibt den vollständig künstlichen Abruf bis zur Auswertung durch den lokalen Agenten. Die tägliche Ablaufsteuerung wird weiterhin getrennt [mit Beispieldaten vorbereitet](TAEGLICHER-ABRUF.md).
+
+## Historischer Python-Einrichtungsstand
+
+Der folgende Abschnitt beschreibt den älteren experimentellen Zugang. Er ist keine aktuelle technische Spezifikation und keine Freigabe für echte Haushaltsdaten. Für aktuelle Speichergrenzen gelten [PRIVACY.md](../PRIVACY.md) und die neueren Sicherheitsunterlagen; insbesondere ist die nachfolgend erwähnte unverschlüsselte Browserablage kein freigegebener Pilotweg.
+
 Stand: 3. Dezember 2026 · Version 0.17.0 (Alpha)
 
 Diese Anleitung betrifft den experimentellen API-Zugang innerhalb der lokalen App. **Start-API.cmd** beziehungsweise `python -B start.py --wienernetze --port 8846 --open` aktiviert das nötige Python-Backend und öffnet zunächst dieselbe Übersicht wie **Start.cmd**. Erst unter **Daten & Verbindung** wird die API-Einrichtung bewusst geöffnet. Der normale Start mit `--local` enthält kein aktives API-Backend. Ein vorhandener Portalzugang oder ein Klick auf den Portal-Link erteilt dieser App keine Leseberechtigung.
 
-Diese Einrichtung gilt für das Python-Backend. Die eigenständige Android-Test-App enthält weiterhin keinen Providerzugriff; ihr Portal-Link öffnet nur den externen Browser.
+Diese Einrichtung gilt für das Python-Backend. Im lokalen Entwicklungsstand für Windows und Android lässt sich der Vortagsabruf bis zu den Agentenhinweisen mit Beispieldaten ausprobieren. Der optionale simulierte Zusatzagent nutzt einen zweiten Testschlüssel. Der Portal-Link auf Android öffnet den externen Browser. [Plattformadapter](NETZBETREIBER-ADAPTER.md)
 
 ## Portalzugang und API-Zugang sind zwei Schritte
 
@@ -12,7 +30,7 @@ Wenn du deine Werte bereits im Smart-Meter-Webportal lesen kannst, funktioniert 
 
 Unsere App ist für eine gesondert genehmigte Anwendung mit **Client-ID**, **Client-Secret** und **API-Key** vorbereitet. Das normale Portalpasswort und der Kundenschnittstellenschlüssel des Zählers gehören nicht in diese Felder. Für diesen Projektstand liegen keine echten API-Zugangsdaten vor; ein erfolgreicher Live-Abruf ist daher noch nicht nachgewiesen.
 
-Bei der öffentlichen Browserprüfung am 2. Dezember 2026 zeigte die API-Gallery nur `WL_WIENMOBIL_API`; die Suche nach `WN_SMART_METER_API` lieferte keinen Treffer. Das beschreibt lediglich die nicht angemeldete Katalogsicht und widerlegt weder die Existenz der Kund*innen-API noch eine spätere Freigabe. Der konkrete Zugang muss mit dem Anbieter geklärt werden. [API-Entwicklerportal](https://api-portal.wienerstadtwerke.at/)
+Für das Projekt wurde eine erteilte Freigabe gemeldet. Zur technischen Umsetzung gehören die Dokumentation der freigegebenen API-Version, die zulässige Anmeldeart für verteilte Apps und der Umfang der Freigabe je Haushalt. Für die Prüfung dieser Angaben reichen Unterlagen ohne Zugangsdaten. [API-Entwicklerportal](https://api-portal.wienerstadtwerke.at/)
 
 ## Datenfreigabe an berechtigte Dritte
 

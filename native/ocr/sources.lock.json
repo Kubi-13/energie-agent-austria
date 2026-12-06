@@ -1,0 +1,201 @@
+{
+  "format": 1,
+  "sourceDateEpoch": 1795651200,
+  "sources": [
+    {
+      "project": "tesseract",
+      "version": "5.5.5",
+      "commit": "4292f6890aa86ef64eba32090358f40f69dd6d28",
+      "archiveFile": "tesseract-4292f6890aa86ef64eba32090358f40f69dd6d28.tar.gz",
+      "archiveUrl": "https://codeload.github.com/tesseract-ocr/tesseract/tar.gz/4292f6890aa86ef64eba32090358f40f69dd6d28",
+      "archiveBytes": 2094841,
+      "archiveSha256": "39c4bf5a786227d60177b5d347621ca8ba9939adcfa748346bbcc87239fbb22a",
+      "archiveRoot": "tesseract-4292f6890aa86ef64eba32090358f40f69dd6d28",
+      "files": 772,
+      "baseTreeSha256": "db4118fbf59d2421b56d0035cdaaee08a5b0bf874aa7744f29b735da65305a4b",
+      "patchedTreeSha256": "db4118fbf59d2421b56d0035cdaaee08a5b0bf874aa7744f29b735da65305a4b",
+      "signatureVerifiedLocally": false
+    },
+    {
+      "project": "leptonica",
+      "version": "1.87.0",
+      "commit": "13275a278eb55b5746e33f95fbf5a2c8f604b3ab",
+      "archiveFile": "leptonica-13275a278eb55b5746e33f95fbf5a2c8f604b3ab.tar.gz",
+      "archiveUrl": "https://codeload.github.com/DanBloomberg/leptonica/tar.gz/13275a278eb55b5746e33f95fbf5a2c8f604b3ab",
+      "archiveBytes": 13725547,
+      "archiveSha256": "e72242133adf678e8584081a506ca3a665c8f6f6de8c3fe7b47d1d5fcf9a4ce4",
+      "archiveRoot": "leptonica-13275a278eb55b5746e33f95fbf5a2c8f604b3ab",
+      "files": 988,
+      "baseTreeSha256": "393d754f408fb7354137a05615ef37aae104016fdca4c3fb5e347c3342aa55db",
+      "patchedTreeSha256": "32d14d4e7c5e2b83e4df12f0af4846440d92db1bfcf98ca93795d9d0f9a078bc",
+      "signatureVerifiedLocally": false
+    }
+  ],
+  "patches": [
+    {
+      "project": "leptonica",
+      "commit": "c493a776e6bc6cfb1d8d15152a0b74f3d15b33fd",
+      "file": "patches/leptonica-c493a776.patch",
+      "url": "https://github.com/DanBloomberg/leptonica/commit/c493a776e6bc6cfb1d8d15152a0b74f3d15b33fd.patch",
+      "originalSha256": "3c7b28e8019adeb4377ba5d4e1d9106a25ccd39270bca2210e28ba8021069bf5",
+      "appliedCodeSha256": "3c7b28e8019adeb4377ba5d4e1d9106a25ccd39270bca2210e28ba8021069bf5",
+      "excludedDocumentation": null,
+      "before": {
+        "src/bytearray.c": "b5740bbd65a5a7d18fa60220138411a5cc72ad838045e86d015889d835eccbc7"
+      },
+      "after": {
+        "src/bytearray.c": "60a6546d8bdd48fdbd5724d3586552d445349676d5d29ef8f13bac84c78fe9f0"
+      },
+      "fuzz": 0
+    },
+    {
+      "project": "leptonica",
+      "commit": "4060f4609c46dbb696b0637d2dec99a806aa2e96",
+      "file": "patches/leptonica-4060f460.patch",
+      "url": "https://github.com/DanBloomberg/leptonica/commit/4060f4609c46dbb696b0637d2dec99a806aa2e96.patch",
+      "originalSha256": "2f09b6f61c78e682b0c657a7d252c0d4ebf91bc8a8cd7f62a96ae61c96fba067",
+      "appliedCodeSha256": "843c2bf93d9cf48336a98d408cfa0b536639d27c02880e9db375ff61fcfe36ff",
+      "excludedDocumentation": "version-notes.html",
+      "before": {
+        "src/edge.c": "ba2350144f636e09a66644965a35d8e9f3f1a69fa20579f50f241a4e42c3bfdc"
+      },
+      "after": {
+        "src/edge.c": "64616609f7410edaf847d13080dee5e4e01c0f8fcf2954464a6d1639f186c5e2"
+      },
+      "fuzz": 0
+    },
+    {
+      "project": "leptonica",
+      "commit": "28fb0b72fea83545e7d0f58a3f9e94ae010b2811",
+      "file": "patches/leptonica-28fb0b72.patch",
+      "url": "https://github.com/DanBloomberg/leptonica/commit/28fb0b72fea83545e7d0f58a3f9e94ae010b2811.patch",
+      "originalSha256": "e462a5dbc8a7d629ba14e22c83294d5c85947be83dabfc6f0284fd4274a15104",
+      "appliedCodeSha256": "e462a5dbc8a7d629ba14e22c83294d5c85947be83dabfc6f0284fd4274a15104",
+      "excludedDocumentation": null,
+      "before": {
+        "src/rop.c": "10a75f821f5a7ea30080ab68af5b30d189e8aa4610d3926b0afc3cb94ae5c6ca",
+        "src/roplow.c": "82e40a4beaaa1d99b0ff1b40db24301d9de5b314ea9aae7a6c3786883cb244e5"
+      },
+      "after": {
+        "src/rop.c": "5cc4d0580dbba2cccc6e669ce9e37f427c0c1daf8b042eced479c27aaa248df5",
+        "src/roplow.c": "011aa36ca9a63a8cefdf1b1468ad6b7b7e0033ddefb161c9e55f730450af32de"
+      },
+      "fuzz": 0
+    },
+    {
+      "project": "leptonica",
+      "commit": "69c035d8fc29806b68bb709423c96374de178128",
+      "file": "patches/leptonica-69c035d8.patch",
+      "url": "https://github.com/DanBloomberg/leptonica/commit/69c035d8fc29806b68bb709423c96374de178128.patch",
+      "originalSha256": "f5c621fac6093b92d0cfc5828a1c354b59a47595b87ec91c57608fd654f7b24b",
+      "appliedCodeSha256": "f5c621fac6093b92d0cfc5828a1c354b59a47595b87ec91c57608fd654f7b24b",
+      "excludedDocumentation": null,
+      "before": {
+        "src/roplow.c": "011aa36ca9a63a8cefdf1b1468ad6b7b7e0033ddefb161c9e55f730450af32de"
+      },
+      "after": {
+        "src/roplow.c": "8dea34657654a92880e87e72322394975a0e490f4641ea1d669a8d854487111d"
+      },
+      "fuzz": 0
+    },
+    {
+      "project": "leptonica",
+      "commit": "6b7b9bcd4a85d1947aa0ea441178a7d421d29336",
+      "file": "patches/leptonica-6b7b9bcd.patch",
+      "url": "https://github.com/DanBloomberg/leptonica/commit/6b7b9bcd4a85d1947aa0ea441178a7d421d29336.patch",
+      "originalSha256": "521f1d2e1bcbc35c02baae82670edce0c8ea9a2495759aa6608ba0b1be346aa0",
+      "appliedCodeSha256": "521f1d2e1bcbc35c02baae82670edce0c8ea9a2495759aa6608ba0b1be346aa0",
+      "excludedDocumentation": null,
+      "before": {
+        "src/ptabasic.c": "7644a48eed42d2ed209ba45f30eacaeb73f403737eb2d1b14d7dd951f8eb9d94"
+      },
+      "after": {
+        "src/ptabasic.c": "0bf362beceb754f982ace6e39ff0e5dc46d083f40ba6f0acd00639c40fb427a0"
+      },
+      "fuzz": 0
+    },
+    {
+      "project": "leptonica",
+      "commit": "c8976c2108a0a68331bbd868201c10ecbf8ecb7b",
+      "file": "patches/leptonica-c8976c21.patch",
+      "url": "https://github.com/DanBloomberg/leptonica/commit/c8976c2108a0a68331bbd868201c10ecbf8ecb7b.patch",
+      "originalSha256": "d614ec5efe878e94dee138e52f52059bcfa43a8d15f4ab4455fa65132afd7506",
+      "appliedCodeSha256": "d614ec5efe878e94dee138e52f52059bcfa43a8d15f4ab4455fa65132afd7506",
+      "excludedDocumentation": null,
+      "before": {
+        "src/pix5.c": "c15d7d9008c792a7f66509728de18f416787a3ade48a62c8ed00a3d58a5e18ea"
+      },
+      "after": {
+        "src/pix5.c": "55d0fa2ce2278ed5713af54a266e8e7af154997b821b31feb20d8df1aab4170d"
+      },
+      "fuzz": 0
+    },
+    {
+      "project": "leptonica",
+      "commit": "8ad618f103972eed12f195499b92cff1ab37067b",
+      "file": "patches/leptonica-8ad618f1-jp2-optional.patch",
+      "url": "https://github.com/DanBloomberg/leptonica/commit/8ad618f103972eed12f195499b92cff1ab37067b.patch",
+      "originalSha256": "bbb033ec30f7ddb4bc8bc46ec078cd4dfd0e4c9907a4aaa5f2498bed9e38313b",
+      "appliedCodeSha256": "bbb033ec30f7ddb4bc8bc46ec078cd4dfd0e4c9907a4aaa5f2498bed9e38313b",
+      "excludedDocumentation": null,
+      "before": {
+        "src/jp2kio.c": "16f5c448e7a103126bafe9513ae30c61513d244332150071105abf57158bce5c"
+      },
+      "after": {
+        "src/jp2kio.c": "19c4ec7ec0f57d69ef0011bf6c3027c534c01b6c9dc22ac55baa5d80b544bc50"
+      },
+      "fuzz": 0
+    }
+  ],
+  "bridge": {
+    "file": "eaa_ocr_bridge.cpp",
+    "sha256": "bb5adf51d722466745809dcca3008fa0295006951429b885f965160dbe2fb14e"
+  },
+  "toolchain": {
+    "emscriptenRelease": "4.0.15",
+    "releaseBuild": "b412b6307e541b93dd93f01b61181e15c17302ec",
+    "archiveUrl": "https://storage.googleapis.com/webassembly/emscripten-releases-builds/win/b412b6307e541b93dd93f01b61181e15c17302ec/wasm-binaries.zip",
+    "observedArchiveSha256": "726046170075416370af4f13276990dde9560a844c14ece74912fce6fffd03da",
+    "sdkFiles": {
+      "upstream/emscripten/emcc.py": "b568f029fb754df5fbe247237f5e14296f485c73c515f67029514571b103a353",
+      "upstream/emscripten/em++.py": "017f735c953318fdaaa4af68c8d4bf13936a787ddbd5dad804d532b0223b6c2f",
+      "upstream/emscripten/emcmake.py": "dcf5673ab743f8ded047f52fa7c48de0a9e1f119a7ccfa45f93e4431493c7136",
+      "upstream/bin/clang.exe": "c6d657e4526ee468c92b253aa1e0c2680b286547b2c70aeffe527ba300053cd7",
+      "upstream/bin/wasm-ld.exe": "e263d154b50a49622f50a74436e300afaf6b82f45a3a290f79348692ffc28bb8",
+      "upstream/bin/llvm-ar.exe": "de98b7f77494a480d6648baf7f9f21b43e3774e8f4e1ec84f706417fba56ab69",
+      "upstream/bin/llvm-ranlib.exe": "de98b7f77494a480d6648baf7f9f21b43e3774e8f4e1ec84f706417fba56ab69",
+      "upstream/bin/wasm-opt.exe": "01bc21a3f43563a932905cfb15c04035fe5df6de759c3702694c9d5e8acbc5d2"
+    },
+    "hostTools": {
+      "cmake": {
+        "sha256": "3c05de86fbc0ec0610bbee201588e4fc1017347ec61b0f8080981fc6bfe93681",
+        "version": "3.31.10"
+      },
+      "ninja": {
+        "sha256": "2df494116decdae84d74c02373119176bbfc4797a6f49a6c709d85d961d6a0d8",
+        "version": "1.13.1"
+      },
+      "node": {
+        "sha256": "997cbe90550068963d674ee6d3bf8c130b46927dd6e5b41886d735c6e70767d9",
+        "version": "24.22.3"
+      },
+      "patch": {
+        "sha256": "d77a8f8499909a711d343fea72235b8de473c4928243b976589073efafa941d7",
+        "version": "GNU patch 2.7.6"
+      }
+    }
+  },
+  "expectedRuntime": {
+    "tesseract": "5.5.5",
+    "leptonica": "leptonica-1.87.0"
+  },
+  "memory": {
+    "initialBytes": 33554432,
+    "maximumBytes": 268435456
+  },
+  "expectedReferenceArtifacts": {
+    "eaa-ocr-core.js": "21b5566e589aacd9187b4faade902f8c222c85815a78927aabf91f54d726447e",
+    "eaa-ocr-core.wasm": "02ff1c53edd2946628eac7bb47b7752fd1b3e6ecf889d74611e21ee97383dfe4"
+  },
+  "referenceArtifactsNote": "Reference bytes from the first functional build; a rebuild must report whether it matches. Source/patch/config checks are mandatory independently of byte comparison."
+}

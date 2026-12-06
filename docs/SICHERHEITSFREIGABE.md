@@ -1,5 +1,9 @@
 # Sicherheit vor echten Zugangsdaten
 
+## Einordnung für den nächsten Veröffentlichungsschritt
+
+Stand 5. Dezember 2026: Die nachfolgenden historischen Start-/Portalprüfungen betreffen ihren jeweils genannten Paketstand. Der aktuelle Android-Gerätewechsel ist in 0.17.40 mit erfundener Samsung-Fotosicherung auf einem getrennten Android-Emulator nachgewiesen; der neue Arbeitsstand bereitet zusätzliche Abläufe vor. Das ist keine Freigabe des experimentellen Portalverfahrens. Die übergebenen unabhängigen Gegenaudits der früheren Demo-Pakete und interne neue Agentenprüfungen sind getrennte Nachweise. Für den späteren echten Android-Anschluss fehlen noch die freigegebene technische API-Dokumentation und dessen eigene Implementierung und Abnahme. [Verbindlicher Veröffentlichungsplan](VEROEFFENTLICHUNGSPLAN.md) · [API-Unterlagen](WIENER-NETZE-ANSCHLUSS-CHECKLISTE.md).
+
 Stand: 3. Dezember 2026. **Für die Nutzung des experimentellen Portalzugangs mit echten Zugangsdaten steht die Sicherheitsfreigabe aus.** Die bisherigen Prüfungen verwenden künstliche Daten.
 
 Eine Anzahl bestandener Tests ist kein Maß für die Wahrscheinlichkeit eines Angriffs. Ein funktionierender Installer, Verschlüsselung oder eine MIT-Lizenz bestätigt auch keine allgemeine Sicherheit oder DSGVO-Konformität. Die folgenden Grenzen und Nachweise gelten für den jeweiligen geprüften Paketstand; spätere Änderungen benötigen eine erneute Bewertung ihres betroffenen Umfangs.

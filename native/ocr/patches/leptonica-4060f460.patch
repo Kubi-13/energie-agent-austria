@@ -1,0 +1,53 @@
+From 4060f4609c46dbb696b0637d2dec99a806aa2e96 Mon Sep 17 00:00:00 2001
+From: danblooomberg <dan.bloomberg@gmail.com>
+Date: Mon, 16 Nov 2026 15:49:40 -0800
+Subject: [PATCH] Resolves fuzzing issue #859, read beyond allocated buffer
+
+* do not evaluate for horizontal edge when height is 1;
+  likewise, do not evaluate for vertical edge when width is 1.
+---
+ src/edge.c         | 10 +++++++---
+ version-notes.html |  2 +-
+ 2 files changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/src/edge.c b/src/edge.c
+index 9b36d0ae1..6ab539990 100644
+--- a/src/edge.c
++++ b/src/edge.c
+@@ -191,9 +191,9 @@ PIX       *pixt, *pixd;
+  *          the result using pixThresholdToBinary().  If the high
+  *          edge values are to be fg (1), invert after running
+  *          pixThresholdToBinary().
+- *      (3) This runs at about 60 Mpix/sec on a 3 GHz processor.
+- *          It is about 30% faster than Sobel, and the results are
+- *          similar.
++ *      (3) Require h > 1 to find horiz edge, and w > 1 to vind vertcal edge.
++ *      (4) This is slightly faster than the Sobel edge filter, and the
++ *          results are similar.
+  * </pre>
+  */
+ PIX *
+@@ -212,6 +212,10 @@ PIX       *pixd;
+         return (PIX *)ERROR_PTR("pixs not 8 bpp", __func__, NULL);
+     if (orientflag != L_HORIZONTAL_EDGES && orientflag != L_VERTICAL_EDGES)
+         return (PIX *)ERROR_PTR("invalid orientflag", __func__, NULL);
++    if (orientflag == L_VERTICAL_EDGES && w < 2)
++        return (PIX *)ERROR_PTR("no vert edges for w < 2", __func__, NULL);
++    if (orientflag == L_HORIZONTAL_EDGES && h < 2)
++        return (PIX *)ERROR_PTR("no horiz edges for h < 2", __func__, NULL);
+ 
+     pixd = pixCreateTemplate(pixs);
+     datas = pixGetData(pixs);
+diff --git a/version-notes.html b/version-notes.html
+index 03da1910e..d107e13c1 100644
+--- a/version-notes.html
++++ b/version-notes.html
+@@ -106,7 +106,7 @@ <h2 align=center>  <IMG SRC="moller52.jpg" border=1 ALIGN_MIDDLE> </h2>
+              boxbasic,c, boxfunc2.c, bytearray.c, ccbord.c,
+              classapp.c, colorcontent.c, coloring.c, colorfill.c,
+              colorquant1.c, conncomp.c, dewarp1.c, dnabasic.c,
+-             encoding.c, fpix1.c, gplot.c grayquant.c, heap.c,
++             edge.c, encoding.c, fpix1.c, gplot.c grayquant.c, heap.c,
+              kernel.c, morphdwa.c, morphseq.c, numabasic.c,
+              numafunc1.c, numafunc2.c, pageseg.c, pdfapp.c,
+              pdfappstub.c, pdfio2.c, pix1.c, pix2.c, pix3.c,

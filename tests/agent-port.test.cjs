@@ -1,5 +1,15 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 function setup(){const c={Intl,Date};vm.createContext(c);for(const n of ['day-analysis','agent-port'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/modules/'+n+'.js'),'utf8'),c);return c;}
+test('external aggregates are not sent without quality context for substitutes, provisional values, unknown values or gaps',async()=>{
+  const c=setup();let calls=0;const api=c.EnergyAgentPort.createExternal(async()=>{calls++;return{insights:[]};});
+  for(const quality of ['substitute','provisional','unknown']){
+    const d=c.EnergyDayAnalysis.example();d.intervals[0].quality=quality;
+    await assert.rejects(api.analyze(d,{confirmed:true}),/vollständiger gemessener Tag/);
+  }
+  const d=c.EnergyDayAnalysis.example();d.intervals.pop();d.receivedIntervals--;d.missingIntervals++;d.complete=false;
+  await assert.rejects(api.analyze(d,{confirmed:true}),/vollständiger gemessener Tag/);assert.equal(calls,0);
+  const measured=c.EnergyDayAnalysis.example();await api.analyze(measured,{confirmed:true});assert.equal(calls,1);
+});
 test('A disabled local agent provides no hints; arithmetic remains available',()=>{
   const c=setup(),d=c.EnergyDayAnalysis.example(),off=c.EnergyAgentPort.local(d,{enabled:false});
   assert.equal(off.insights.length,0);assert.ok(off.totalKwh>0);assert.ok(c.EnergyAgentPort.local(d).insights.length>0);
@@ -50,9 +60,12 @@ test('Zero reference and tiny differences never produce misleading percentages o
   assert.match(hint,/ungefähr gleich viel/);assert.doesNotMatch(hint,/kWh mehr|kWh weniger|%/);
 });
 
-test('Weekly local comparison never expands the external payload',async()=>{
+test('Even with a price and comparison day, the optional agent receives only the three displayed aggregates',async()=>{
   const c=setup(),d=c.EnergyDayAnalysis.example(),reference=c.EnergyDayAnalysis.example();let sent;
   const external=c.EnergyAgentPort.createExternal(async payload=>{sent=payload;return {insights:[]};});
-  await external.analyze(d,{confirmed:true,referenceDay:reference});
-  assert.deepEqual(Object.keys(sent).sort(),['date','timeZone','totalKwh','complete','receivedIntervals','expectedIntervals','peakQuarterAverageKw','energyPriceCt'].sort());
+  await external.analyze(d,{confirmed:true,priceCt:37.5,referenceDay:reference});
+  assert.deepEqual(Object.keys(sent).sort(),['expectedIntervals','receivedIntervals','totalKwh']);
+  assert.equal(sent.expectedIntervals,d.expectedIntervals);
+  assert.equal(sent.receivedIntervals,d.intervals.length);
+  assert.equal(sent.totalKwh,d.intervals.reduce((sum,row)=>sum+row.kwh,0));
 });

@@ -1,4 +1,5 @@
 """Synthetic protocol fixtures; no real household credentials or external I/O."""
+from copy import deepcopy
 from datetime import datetime, timezone
 import http.client
 import json
@@ -9,7 +10,7 @@ from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs
 
 from start import Gateway, main
-from wienernetze import (API_HOST, API_PATH, COOKIE_NAME, MAX_RESPONSE, SESSION_SECONDS,
+from wienernetze import (API_HOST, API_PATH, COOKIE_NAME, MAX_METERS, MAX_RESPONSE, SESSION_SECONDS,
                         TOKEN_HOST, TOKEN_PATH, WienerNetzeClient, WienerNetzeError,
                         WienerNetzeService, _json_request, normalize_day, previous_day)
 
@@ -28,6 +29,219 @@ def fixture(now=NOW, *, count=None, unit="WH"):
              "zeitBis": datetime.fromtimestamp((begin + (i + 1) * 900000) / 1000, timezone.utc).isoformat(),
              "messwert": 0 if i == 0 else 250, "qualitaet": "VAL"} for i in range(count)]
     return {"zaehlpunkt": METER, "zaehlwerke": [{"obisCode": "1-1:1.9.0", "einheit": unit, "messwerte": rows}]}
+
+
+def metadata_fixture(identifier=METER, *, field="zaehlpunktnummer"):
+    """Field-shaped synthetic metadata, not copied from a provider response.
+
+    The names reflect the documented meter metadata shape. Every value is
+    invented here; unrelated address/equipment metadata must not leave meters().
+    Measurement responses intentionally retain the separate `zaehlpunkt` field.
+    """
+    return {field: identifier,
+            "zaehlpunktname": "SYNTHETISCHER-ZAEHLPUNKT-NICHT-UEBERNEHMEN",
+            "anlage": {"anlage": "SYNTHETISCHE-ANLAGE-4711", "sparte": "STROM-TEST", "typ": "BEZUG-TEST"},
+            "geraet": {"equipmentnummer": "SYNTHETISCHES-EQUIPMENT-4711", "geraetenummer": "SYNTHETISCHES-GERAET-4711"},
+            "idex": {"granularity": "QUARTER_HOUR", "displayLocked": False, "customerInterface": "SYNTHETISCHE-SCHNITTSTELLE"},
+            "verbrauchsstelle": {"haus": "SYNTHETISCHES-HAUS", "hausnummer1": "47", "hausnummer2": "11",
+                                 "land": "AT-TEST", "ort": "SYNTHETISCHER-ORT", "postleitzahl": "0000",
+                                 "stockwerk": "TEST-STOCK", "strasse": "SYNTHETISCHE-STRASSE",
+                                 "strasseZusatz": "NUR-TEST", "tuernummer": "TEST-TUER"}}
+
+
+class MeterMetadataTest(unittest.TestCase):
+    """Parser contract only: injected transport, no loopback or provider I/O."""
+
+    def meters(self, payload):
+        calls = []
+
+        def transport(host, path, **kwargs):
+            calls.append((host, path))
+            if (host, path) == (TOKEN_HOST, TOKEN_PATH):
+                return {"access_token": "synthetic-metadata-bearer", "expires_in": 300}
+            self.assertEqual((host, path), (API_HOST, API_PATH + "zaehlpunkte?resultType=ALL"))
+            return payload
+
+        original = deepcopy(payload)
+        client = WienerNetzeClient(CREDS, transport=transport, clock=lambda: NOW)
+        try:
+            with patch("wienernetze.http.client.HTTPSConnection", side_effect=AssertionError("External I/O forbidden")):
+                result = client.meters()
+            self.assertEqual(payload, original, "Metadata parsing must not mutate the supplied response")
+            self.assertEqual(calls, [(TOKEN_HOST, TOKEN_PATH), (API_HOST, API_PATH + "zaehlpunkte?resultType=ALL")])
+            return result
+        finally:
+            client.clear()
+
+    def rejected(self, payload):
+        with self.assertRaises(WienerNetzeError) as caught:
+            self.meters(payload)
+        self.assertEqual((caught.exception.code, caught.exception.status), ("unexpected-response", 502))
+
+    def test_metadata_canonical_legacy_and_equal_aliases_in_all_accepted_shapes(self):
+        for field in ("zaehlpunktnummer", "zaehlpunkt", "both"):
+            point = metadata_fixture(field="zaehlpunktnummer" if field == "both" else field)
+            if field == "both":
+                point["zaehlpunkt"] = METER
+            for shape, payload in (("single", point), ("list", [point]), ("wrapper", {"$rootArray": [point]})):
+                with self.subTest(field=field, shape=shape):
+                    result = self.meters(payload)
+                    self.assertEqual(result, [{"id": METER, "label": "Zählpunkt …000000"}])
+                    self.assertEqual(set(result[0]), {"id", "label"})
+                    self.assertNotIn("SYNTHETISCH", json.dumps(result))
+        result = self.meters([metadata_fixture(METER), metadata_fixture(OTHER, field="zaehlpunkt")])
+        self.assertEqual(result, [{"id": METER, "label": "Zählpunkt …000000"}, {"id": OTHER, "label": "Zählpunkt …111111"}])
+
+    def test_metadata_missing_invalid_alias_values_and_conflicts_fail_closed_in_every_shape(self):
+        invalid = (None, True, 17, 1.5, {}, [], "", "at" + "0" * 31, "AT" + "0" * 30,
+                   "AT" + "0" * 32, "AT" + "!" * 31, METER + " ", "../other")
+        points = [{}]
+        for value in invalid:
+            points.extend(({"zaehlpunktnummer": value}, {"zaehlpunkt": value},
+                           {"zaehlpunktnummer": METER, "zaehlpunkt": value},
+                           {"zaehlpunktnummer": value, "zaehlpunkt": METER},
+                           {"zaehlpunktnummer": value, "zaehlpunkt": value}))
+        points.append({"zaehlpunktnummer": METER, "zaehlpunkt": OTHER})
+        for index, point in enumerate(points):
+            for shape, payload in (("single", point), ("list", [point]), ("wrapper", {"$rootArray": [point]})):
+                with self.subTest(case=index, shape=shape):
+                    self.rejected(payload)
+        for payload in (None, False, 7, "not-a-meter", [None], [False], [7], ["not-a-meter"]):
+            with self.subTest(top_type=type(payload).__name__):
+                self.rejected(payload)
+
+    def test_metadata_wrapper_is_exact_and_cannot_hide_a_point_or_nested_wrapper(self):
+        for payload in ({"$rootArray": None}, {"$rootArray": {}}, {"$rootArray": metadata_fixture()},
+                        {"$rootArray": "not-a-list"}, {"$rootArray": False}, {"$rootArray": ()},
+                        {"$rootArray": [], "zaehlpunktnummer": METER},
+                        {"$rootArray": [], "zaehlpunkt": METER},
+                        {"$rootArray": [metadata_fixture()], "total": 1},
+                        {"$rootArray": [], "data": []},
+                        {"$rootArray": [{"$rootArray": [metadata_fixture()]}]},
+                        [{"$rootArray": [metadata_fixture()]}],
+                        {"data": [metadata_fixture()]}, {"meters": [metadata_fixture()]}):
+            with self.subTest(payload=payload):
+                self.rejected(payload)
+
+    def test_metadata_empty_list_and_exact_empty_wrapper_are_empty_not_an_invented_point(self):
+        self.assertEqual(self.meters([]), [])
+        self.assertEqual(self.meters({"$rootArray": []}), [])
+        self.rejected({})
+
+    def test_metadata_size_limit_is_shared_by_single_list_and_wrapper(self):
+        points = [metadata_fixture("AT" + str(index).zfill(31)) for index in range(MAX_METERS)]
+        for shape in (lambda rows: rows, lambda rows: {"$rootArray": rows}):
+            with self.subTest(shape=shape):
+                result = self.meters(shape(points))
+                self.assertEqual(len(result), MAX_METERS)
+                self.assertEqual(len({point["id"] for point in result}), MAX_METERS)
+                self.assertTrue(all(set(point) == {"id", "label"} for point in result))
+                self.rejected(shape(points + [metadata_fixture("AT" + str(MAX_METERS).zfill(31))]))
+        # A lower shared limit must also govern single-object responses: no
+        # alternative envelope is permitted to bypass the common cardinality cap.
+        with patch("wienernetze.MAX_METERS", 0):
+            for payload in (metadata_fixture(), [metadata_fixture()], {"$rootArray": [metadata_fixture()]}):
+                self.rejected(payload)
+
+    def test_metadata_duplicate_detection_is_shared_across_aliases_and_envelopes(self):
+        for fields in (("zaehlpunktnummer", "zaehlpunktnummer"), ("zaehlpunkt", "zaehlpunkt"),
+                       ("zaehlpunktnummer", "zaehlpunkt"), ("zaehlpunkt", "zaehlpunktnummer")):
+            points = [metadata_fixture(field=field) for field in fields]
+            points[1]["zaehlpunktname"] = "ANDERER-SYNTHETISCHER-NAME-GLEICHE-ID"
+            for shape, payload in (("list", points), ("wrapper", {"$rootArray": points})):
+                with self.subTest(fields=fields, shape=shape):
+                    self.rejected(payload)
+
+
+class MetadataServiceFlowTest(unittest.TestCase):
+    """Client/service integration with canonical metadata and synthetic rows."""
+
+    def test_metadata_complete_confirmed_service_flow_and_disconnect_for_gaps_and_dst(self):
+        for timestamp, expected, missing in (("2026-12-02T12:00:00+00:00", 96, False),
+                                             ("2026-12-02T12:00:00+00:00", 96, True),
+                                             ("2026-03-30T12:00:00+00:00", 92, False),
+                                             ("2026-10-26T12:00:00+00:00", 100, True)):
+            with self.subTest(timestamp=timestamp, missing=missing), \
+                    patch("wienernetze.http.client.HTTPSConnection", side_effect=AssertionError("External I/O forbidden")):
+                now = datetime.fromisoformat(timestamp).timestamp()
+                calls, clients = [], []
+                metadata = {"$rootArray": [metadata_fixture(METER), metadata_fixture(OTHER)]}
+                measurements = fixture(now)
+                self.assertIn("zaehlpunkt", measurements)
+                self.assertNotIn("zaehlpunktnummer", measurements)
+                if missing:
+                    rows = measurements["zaehlwerke"][0]["messwerte"]
+                    rows[1]["messwert"] = None
+                    rows[2]["qualitaet"] = "EST"
+                    del rows[4]
+
+                def transport(host, path, **kwargs):
+                    calls.append((host, path))
+                    if (host, path) == (TOKEN_HOST, TOKEN_PATH):
+                        return {"access_token": "synthetic-service-bearer", "expires_in": 300}
+                    if (host, path) == (API_HOST, API_PATH + "zaehlpunkte?resultType=ALL"):
+                        return deepcopy(metadata)
+                    self.assertEqual(host, API_HOST)
+                    self.assertTrue(path.startswith(API_PATH + "zaehlpunkte/" + METER + "/messwerte?"))
+                    return deepcopy(measurements)
+
+                def client_factory(credentials):
+                    client = WienerNetzeClient(credentials, transport=transport, clock=lambda: now)
+                    clients.append(client)
+                    return client
+
+                service = WienerNetzeService(client_factory=client_factory, clock=lambda: now)
+                connected, token = service.action("connect", CREDS)
+                self.assertTrue(connected["connected"])
+                self.assertEqual([point["id"] for point in connected["meters"]], [METER, OTHER])
+                self.assertIsNone(connected["selectedMeterId"])
+                self.assertIsNone(connected["day"])
+                self.assertEqual(len(calls), 2)
+                with self.assertRaises(WienerNetzeError) as caught:
+                    service.action("sync", {}, token)
+                self.assertEqual((caught.exception.code, caught.exception.status), ("select-meter", 409))
+                self.assertEqual(len(calls), 2, "No values may be fetched before explicit meter selection")
+                with self.assertRaises(WienerNetzeError):
+                    service.action("select", {"meterId": METER})
+                self.assertIsNone(service.snapshot()["selectedMeterId"])
+                selected, _ = service.action("select", {"meterId": METER}, token)
+                self.assertEqual(selected["selectedMeterId"], METER)
+                self.assertIsNone(selected["day"])
+                synced, _ = service.action("sync", {}, token)
+                day = synced["day"]
+                self.assertEqual(len(calls), 3)
+                self.assertEqual(day["expectedIntervals"], expected)
+                self.assertEqual(day["end"] - day["start"], expected * 900000)
+                self.assertEqual(day["intervals"][0]["kwh"], 0, "A measured zero remains a real reading")
+                self.assertEqual(day["receivedIntervals"], expected - (2 if missing else 0))
+                self.assertEqual(day["missingIntervals"], 2 if missing else 0)
+                self.assertEqual(day["complete"], not missing)
+                self.assertEqual(set(day["intervals"][0]), {"start", "end", "kwh", "quality"})
+                if missing:
+                    self.assertEqual(day["intervals"][1]["quality"], "unknown")
+                    self.assertNotIn(day["start"] + 900000, [row["start"] for row in day["intervals"]])
+                    self.assertNotIn(day["start"] + 4 * 900000, [row["start"] for row in day["intervals"]])
+                else:
+                    self.assertTrue(all(row["quality"] == "measured" for row in day["intervals"]))
+                self.assertEqual(service.snapshot(), synced)
+                self.assertEqual(service.action("session", {}, token)[0], synced)
+                serialized = json.dumps(synced)
+                for forbidden in ("SYNTHETISCH", "verbrauchsstelle", "anlage", "geraet", "idex",
+                                  "clientSecret", "apiKey", "synthetic-secret", "synthetic-key", "synthetic-service-bearer", token):
+                    self.assertNotIn(forbidden, serialized)
+                disconnected, cleared_cookie = service.action("disconnect", {}, token)
+                self.assertFalse(disconnected["connected"])
+                self.assertEqual(disconnected["meters"], [])
+                self.assertIsNone(disconnected["selectedMeterId"])
+                self.assertIsNone(disconnected["day"])
+                self.assertIsNone(disconnected["sessionExpiresAt"])
+                self.assertEqual(cleared_cookie, "")
+                self.assertEqual(clients[0].credentials, {})
+                self.assertIsNone(clients[0].token)
+                self.assertIsNone(service.session_digest)
+                with self.assertRaises(WienerNetzeError):
+                    service.action("session", {}, token)
+                self.assertEqual(len(calls), 3)
 
 
 class ProtocolTest(unittest.TestCase):

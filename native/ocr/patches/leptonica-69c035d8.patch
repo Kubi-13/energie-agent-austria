@@ -1,0 +1,284 @@
+From 69c035d8fc29806b68bb709423c96374de178128 Mon Sep 17 00:00:00 2001
+From: Stefan Weil <sw@weilnetz.de>
+Date: Thu, 3 Dec 2026 07:39:22 +0100
+Subject: [PATCH] Fix integer overflow in the clipping of the low-level
+ rasterops
+
+The overhang of the rectangle was computed as dx + dw - dpixw with
+32 bit integers, after scaling the horizontal values by the depth.
+For a rectangle with a very large width or height the sum overflowed,
+the rectangle was not clipped, and the rasterop wrote beyond the image,
+for example with
+
+    box = boxCreate(101, 0, 0x7fffffff, 1);
+    pixClearInRect(pix, box);   /* pix is 100 pixels wide */
+
+Clip in pixel units before scaling by the depth, and without adding
+location and size (rasteropUniLow, rasteropVipLow, rasteropHipLow) or
+with 64 bit integers (rasteropLow).  After clipping all values are
+within the image, so the scaling by the depth cannot overflow.
+
+Found with AddressSanitizer and UndefinedBehaviorSanitizer.
+
+Assisted-by: Claude Fable 5.2 (Anthropic)
+Signed-off-by: Stefan Weil <sw@weilnetz.de>
+---
+ src/roplow.c | 172 ++++++++++++++++++++++++++++++---------------------
+ 1 file changed, 102 insertions(+), 70 deletions(-)
+
+diff --git a/src/roplow.c b/src/roplow.c
+index 0546561d2..af0fc8897 100644
+--- a/src/roplow.c
++++ b/src/roplow.c
+@@ -136,41 +136,45 @@ rasteropUniLow(l_uint32  *datad,
+                l_int32    dh,
+                l_int32    op)
+ {
+-l_int32  dhangw, dhangh;
+-
+-   /* -------------------------------------------------------*
+-    *            scale horizontal dimensions by depth
+-    * -------------------------------------------------------*/
+-    if (depth != 1) {
+-        dpixw *= depth;
+-        dx *= depth;
+-        dw *= depth;
+-    }
+-
+    /* -------------------------------------------------------*
+     *            clip rectangle to dest image
++    * -------------------------------------------------------*
++    *  This is done in pixel units, before scaling by the depth,
++    *  and without adding the location and the size of the
++    *  rectangle, to avoid integer overflow for a rectangle that
++    *  extends far outside the image.
+     * -------------------------------------------------------*/
++    if ((dw <= 0) || (dh <= 0))
++        return;
++
+        /* first, clip horizontally (dx, dw) */
+     if (dx < 0) {
+         dw += dx;  /* reduce dw */
+         dx = 0;
+     }
+-    dhangw = dx + dw - dpixw;  /* rect ovhang dest to right */
+-    if (dhangw > 0)
+-        dw -= dhangw;  /* reduce dw */
++    if (dw <= 0 || dx >= dpixw)  /* clipped entirely */
++        return;
++    if (dw > dpixw - dx)  /* rect ovhang dest to right */
++        dw = dpixw - dx;  /* reduce dw */
+ 
+        /* then, clip vertically (dy, dh) */
+     if (dy < 0) {
+         dh += dy;  /* reduce dh */
+         dy = 0;
+     }
+-    dhangh = dy + dh - dpixh;  /* rect ovhang dest below */
+-    if (dhangh > 0)
+-        dh -= dhangh;  /* reduce dh */
+-
+-        /* if clipped entirely, quit */
+-    if ((dw <= 0) || (dh <= 0))
++    if (dh <= 0 || dy >= dpixh)  /* clipped entirely */
+         return;
++    if (dh > dpixh - dy)  /* rect ovhang dest below */
++        dh = dpixh - dy;  /* reduce dh */
++
++   /* -------------------------------------------------------*
++    *            scale horizontal dimensions by depth
++    * -------------------------------------------------------*/
++    if (depth != 1) {
++        dpixw *= depth;
++        dx *= depth;
++        dw *= depth;
++    }
+ 
+    /* -------------------------------------------------------*
+     *       dispatch to aligned or non-aligned blitters
+@@ -499,62 +503,83 @@ rasteropLow(l_uint32  *datad,
+             l_int32    sx,
+             l_int32    sy)
+ {
+-l_int32  dhangw, shangw, dhangh, shangh;
+-
+-   /* -------------------------------------------------------*
+-    *            Scale horizontal dimensions by depth        *
+-    * -------------------------------------------------------*/
+-    if (depth != 1) {
+-        dpixw *= depth;
+-        dx *= depth;
+-        dw *= depth;
+-        spixw *= depth;
+-        sx *= depth;
+-    }
++l_int64  dx64, dy64, dw64, dh64, sx64, sy64;
++l_int64  dhangw, shangw, dhangh, shangh;
+ 
+    /* -------------------------------------------------------*
+     *      Clip to max rectangle within both src and dest    *
++    * -------------------------------------------------------*
++    *  This is done in pixel units, before scaling by the    *
++    *  depth, and with 64 bit integers, to avoid integer     *
++    *  overflow for a rectangle that extends far outside     *
++    *  the images.                                           *
+     * -------------------------------------------------------*/
++    dx64 = dx;
++    dy64 = dy;
++    dw64 = dw;
++    dh64 = dh;
++    sx64 = sx;
++    sy64 = sy;
++
+        /* Clip horizontally (sx, dx, dw) */
+-    if (dx < 0) {
+-        sx -= dx;  /* increase sx */
+-        dw += dx;  /* reduce dw */
+-        dx = 0;
++    if (dx64 < 0) {
++        sx64 -= dx64;  /* increase sx */
++        dw64 += dx64;  /* reduce dw */
++        dx64 = 0;
+     }
+-    if (sx < 0) {
+-        dx -= sx;  /* increase dx */
+-        dw += sx;  /* reduce dw */
+-        sx = 0;
++    if (sx64 < 0) {
++        dx64 -= sx64;  /* increase dx */
++        dw64 += sx64;  /* reduce dw */
++        sx64 = 0;
+     }
+-    dhangw = dx + dw - dpixw;  /* rect ovhang dest to right */
++    dhangw = dx64 + dw64 - dpixw;  /* rect ovhang dest to right */
+     if (dhangw > 0)
+-        dw -= dhangw;  /* reduce dw */
+-    shangw = sx + dw - spixw;   /* rect ovhang src to right */
++        dw64 -= dhangw;  /* reduce dw */
++    shangw = sx64 + dw64 - spixw;   /* rect ovhang src to right */
+     if (shangw > 0)
+-        dw -= shangw;  /* reduce dw */
++        dw64 -= shangw;  /* reduce dw */
+ 
+        /* Clip vertically (sy, dy, dh) */
+-    if (dy < 0) {
+-        sy -= dy;  /* increase sy */
+-        dh += dy;  /* reduce dh */
+-        dy = 0;
++    if (dy64 < 0) {
++        sy64 -= dy64;  /* increase sy */
++        dh64 += dy64;  /* reduce dh */
++        dy64 = 0;
+     }
+-    if (sy < 0) {
+-        dy -= sy;  /* increase dy */
+-        dh += sy;  /* reduce dh */
+-        sy = 0;
++    if (sy64 < 0) {
++        dy64 -= sy64;  /* increase dy */
++        dh64 += sy64;  /* reduce dh */
++        sy64 = 0;
+     }
+-    dhangh = dy + dh - dpixh;  /* rect ovhang dest below */
++    dhangh = dy64 + dh64 - dpixh;  /* rect ovhang dest below */
+     if (dhangh > 0)
+-        dh -= dhangh;  /* reduce dh */
+-    shangh = sy + dh - spixh;  /* rect ovhang src below */
++        dh64 -= dhangh;  /* reduce dh */
++    shangh = sy64 + dh64 - spixh;  /* rect ovhang src below */
+     if (shangh > 0)
+-        dh -= shangh;  /* reduce dh */
++        dh64 -= shangh;  /* reduce dh */
+ 
+         /* If clipped entirely, quit */
+-    if ((dw <= 0) || (dh <= 0))
++    if ((dw64 <= 0) || (dh64 <= 0))
+         return;
+ 
++        /* The clipped rectangle is within both images */
++    dx = (l_int32)dx64;
++    dy = (l_int32)dy64;
++    dw = (l_int32)dw64;
++    dh = (l_int32)dh64;
++    sx = (l_int32)sx64;
++    sy = (l_int32)sy64;
++
++   /* -------------------------------------------------------*
++    *            Scale horizontal dimensions by depth        *
++    * -------------------------------------------------------*/
++    if (depth != 1) {
++        dpixw *= depth;
++        dx *= depth;
++        dw *= depth;
++        spixw *= depth;
++        sx *= depth;
++    }
++
+ #if 0
+     lept_stderr("dx = %d, dy = %d, dw = %d, dh = %d, sx = %d, sy = %d\n",
+                 dx, dy, dw, dh, sx, sy);
+@@ -2200,19 +2225,14 @@ l_int32    vlimit;     /* vertical limit value for iterations */
+ l_int32    i, j;
+ 
+ 
+-   /*--------------------------------------------------------*
+-    *            Scale horizontal dimensions by depth        *
+-    *--------------------------------------------------------*/
+-    if (depth != 1) {
+-        pixw *= depth;
+-        x *= depth;
+-        w *= depth;
+-    }
+-
+-
+    /*--------------------------------------------------------*
+     *                   Clip horizontally                    *
++    *--------------------------------------------------------*
++    *  This is done in pixel units, before scaling by the     *
++    *  depth, to avoid integer overflow.                      *
+     *--------------------------------------------------------*/
++    if (w <= 0)
++        return;
+     if (x < 0) {
+         w += x;    /* reduce w */
+         x = 0;     /* clip to x = 0 */
+@@ -2220,9 +2240,19 @@ l_int32    i, j;
+     if (x >= pixw || w <= 0)  /* no part of vertical slice is in the image */
+         return;
+ 
+-    if (x + w > pixw)
++    if (w > pixw - x)
+         w = pixw - x;   /* clip to x + w = pixw */
+ 
++
++   /*--------------------------------------------------------*
++    *            Scale horizontal dimensions by depth        *
++    *--------------------------------------------------------*/
++    if (depth != 1) {
++        pixw *= depth;
++        x *= depth;
++        w *= depth;
++    }
++
+     /*--------------------------------------------------------*
+      *                Preliminary calculations                *
+      *--------------------------------------------------------*/
+@@ -2396,14 +2426,16 @@ l_int64    bitshift;
+ l_uint32  *line;
+ 
+         /* clip band if necessary */
++    if (h <= 0)
++        return;
+     if (y < 0) {
+         h += y;  /* reduce h */
+         y = 0;   /* clip to y = 0 */
+     }
+-    if (h <= 0 || y > pixh)  /* no part of horizontal slice is in the image */
++    if (h <= 0 || y >= pixh)  /* no part of horizontal slice is in the image */
+         return;
+ 
+-    if (y + h > pixh)
++    if (h > pixh - y)
+         h = pixh - y;   /* clip to y + h = pixh */
+ 
+     bitshift = (l_int64)shift * depth;

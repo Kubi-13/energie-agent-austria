@@ -121,41 +121,59 @@
     root.setAttribute("aria-label", "Verbrauchsanzeige");
     root.innerHTML = `
       <header class="tt-header"><div><h1>Stromverbrauch</h1><p data-tablet-date></p></div><strong data-tablet-demo hidden>Beispielanzeige</strong></header>
-      <div class="tt-metrics">
-        <section class="tt-now"><h2>Netzbezug jetzt</h2><p class="tt-reading"><strong data-tablet-watts>–</strong> <span>Watt</span></p><p data-tablet-power-note></p></section>
-        <section class="tt-total"><h2 data-tablet-energy-title>Netzbezug heute</h2><p class="tt-reading"><strong data-tablet-energy>–</strong> <span>kWh</span></p><p data-tablet-coverage></p></section>
+      <div class="tt-modes" role="group" aria-label="Messwerte anzeigen">
+        <button type="button" data-tablet-mode="interval" aria-pressed="true">15-Minuten-Werte</button>
+        <button type="button" data-tablet-mode="live" aria-pressed="false">Live-Werte</button>
       </div>
-      <section class="tt-history"><div class="tt-history-head"><div><h2>Tagesverlauf</h2><p data-tablet-chart-date></p></div><div class="tt-days" role="group" aria-label="Angezeigter Tag"><button type="button" data-tablet-day="today">Heute</button><button type="button" data-tablet-day="yesterday">Gestern</button></div></div>
+      <div class="tt-metrics">
+        <section class="tt-now" data-tablet-live-panel hidden><h2>Netzbezug jetzt</h2><p class="tt-reading"><strong data-tablet-watts>–</strong> <span>Watt</span></p><p data-tablet-power-note></p></section>
+        <section class="tt-total" data-tablet-energy-panel><h2 data-tablet-energy-title>Netzbezug heute</h2><p class="tt-reading"><strong data-tablet-energy>–</strong> <span>kWh</span></p><p data-tablet-coverage></p></section>
+      </div>
+      <section class="tt-history" data-tablet-history><div class="tt-history-head"><div><h2>Tagesverlauf</h2><p data-tablet-chart-date></p></div><div class="tt-days" role="group" aria-label="Angezeigter Tag"><button type="button" data-tablet-day="today">Heute</button><button type="button" data-tablet-day="yesterday">Gestern</button></div></div>
         <p data-tablet-scale></p><div data-tablet-chart></div><div data-tablet-axis aria-hidden="true"></div>
-        <p class="tt-legend"><span>Netzbezug je Viertelstunde</span><span>Messwert fehlt</span></p>
+        <p class="tt-legend"><span data-tablet-period-label></span><span>Messwert fehlt</span></p>
       </section>
       <footer class="tt-footer"><div><strong data-tablet-status role="status"></strong><p data-tablet-last></p><span data-tablet-wake-status role="status"></span></div><nav aria-label="Verbrauchsanzeige"><button type="button" data-tablet-wake hidden aria-pressed="false">Bildschirm wach halten</button><button type="button" data-tablet-report>Bericht öffnen</button><button type="button" data-tablet-setup>Einrichtung</button></nav></footer>`;
     container.replaceChildren(root);
     const find = name => root.querySelector("[data-tablet-" + name + "]");
     const stopWake = wakeControl(find("wake"), find("wake-status"));
     const set = (name, value) => {const node = find(name); if (node.textContent !== value) node.textContent = value;};
-    let selection = "today", state = {}, previousRows, cachedKey, cachedDue, active = true;
+    let mode = "interval", selection = "today", state = {}, previousRows, cachedKey, cachedDue, active = true;
+    const modeButtons = root.querySelectorAll("[data-tablet-mode]");
+    for (const btn of modeButtons) btn.onclick = () => {
+      mode = btn.dataset.tabletMode;
+      const live = mode === "live";
+      find("live-panel").hidden = !live;
+      find("energy-panel").hidden = live;
+      find("history").hidden = live;
+      for (const item of modeButtons) item.setAttribute("aria-pressed", String(item === btn));
+      render();
+    };
     function render() {
       if (!active) return;
       const now = state.now == null ? Date.now() : instant(state.now);
       const demo = Boolean(state.demo);
+      root.classList.toggle("tt-example", demo);
+      root.classList.toggle("tt-yesterday", selection === "yesterday");
       find("demo").hidden = !demo;
       set("setup", demo ? "Eigenen Haushalt verbinden" : "Verbindung einrichten");
       const power = currentPower(state, now);
       set("watts", power === null ? "–" : wattsFormat.format(power));
-      set("power-note", power === null ? "Kein aktueller Leistungswert" : (demo ? "Beispielwert um " : "Am Zähler gemessen um ") + clock.format(instant(state.live.time)));
+      set("power-note", power === null ? "Kein aktueller Leistungswert. Live-Werte brauchen eine verbundene Lesestation und ein frisches Signal vom Zähler." : (demo ? "Beispielwert um " : "Am Zähler gemessen um ") + clock.format(instant(state.live.time)));
       set("date", date.format(now));
       const connection = state.connection || "unpaired";
       set("status", demo ? "Beispieldaten" : statusText[connection] || "Verbindung unbekannt");
       find("status").dataset.connected = String(!demo && connection === "online");
       const seen = instant(state.lastSeen);
       set("last", Number.isFinite(seen) ? "Letzter Stand · " + shortDate.format(seen) + ", " + clock.format(seen) + " Uhr" : demo ? "Beispielwoche · Ortszeit Wien" : "Noch kein Stationskontakt");
+      if (mode === "live") return;
       const cache = globalThis.EnergyReport.dayKey(now) + selection;
       const due = Math.floor(now / quarter);
       if (cache === cachedKey && due === cachedDue && state.rows === previousRows) return;
       cachedKey = cache; cachedDue = due; previousRows = state.rows;
       const summary = summarize(state.rows || [], now, selection);
       set("energy-title", "Netzbezug " + (selection === "today" ? "heute" : "gestern"));
+      set("period-label", (selection === "today" ? "Heute" : "Vortag") + " · je Viertelstunde");
       set("energy", summary.recorded ? number.format(summary.total) : "–");
       const missing = summary.due - summary.recorded;
       set("coverage", !summary.recorded ? "Keine Viertelstundenwerte" : missing ? "Teilsumme · " + missing + (missing === 1 ? " Messwert fehlt" : " Messwerte fehlen") : summary.due === summary.slots.length ? "Ganzer Tag erfasst" : "Bis " + clock.format(summary.slots[summary.due - 1].time + quarter) + " Uhr erfasst");

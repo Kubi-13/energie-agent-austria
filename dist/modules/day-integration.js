@@ -209,6 +209,15 @@
     const service={
       load:()=>{if(disposed)throw failure("integration-disposed");core.load();return state();},snapshot:state,
       exportData:()=>{if(disposed)throw failure("integration-disposed");return core.exportData();},
+      exportMeasurements:(from,to)=>{if(disposed)throw failure("integration-disposed");return core.exportMeasurements(from,to);},
+      backupSnapshot:()=>{if(disposed)throw failure("integration-disposed");return core.backupSnapshot();},
+      restoreBackup(text,options) {
+        if(disposed)throw failure("integration-disposed");
+        if(serverNeedsDisconnect||cached?.connected||deleting)throw Object.assign(new Error(),{code:"backup-connection-active"});
+        const result=core.restoreBackup(text,options);
+        generation++;cached=null;heldAt=0;expired=false;
+        return state();
+      },
       async readSource(query) {if(disposed)throw failure("integration-disposed");await core.readSource(query);return state();},
       async sync() {
         if(disposed)throw failure("integration-disposed");
@@ -221,7 +230,7 @@
       async clear() {await erase(false);return state();},
       invalidatePending() {generation++;core.invalidatePending();}
     };
-    for(const name of ["example","leaveExample","selectDay","saveSettings","saveContract","setRemember"]) {
+    for(const name of ["example","leaveExample","selectDay","saveSettings","saveContract","saveInvoiceSetup","clearInvoiceSetup","startNightTrial","stopNightTrial","setRemember"]) {
       service[name]=(...args)=>{if(disposed)throw failure("integration-disposed");core[name](...args);return state();};
     }
     function dispose() {

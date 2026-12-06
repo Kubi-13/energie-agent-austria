@@ -2,48 +2,254 @@
 <html lang="de-AT">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file:; img-src file:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Beispielhaushalt · Energie Agent Austria</title>
+  <meta name="color-scheme" content="dark">
+  <title>Stromübersicht · Energie Agent Austria</title>
   <link rel="stylesheet" href="demo.css">
   <script defer src="../../dist/modules/day-analysis.js"></script>
+  <script defer src="../../dist/modules/comfort-analysis.js"></script>
+  <script defer src="../../dist/modules/source-registry.js"></script>
+  <script defer src="../../dist/modules/daily-read.js"></script>
+  <script defer src="../../dist/modules/operator-directory.js"></script>
+  <script defer src="../../dist/modules/meter-catalog.js"></script>
+  <script defer src="../../dist/modules/net-tariff.js"></script>
+  <script defer src="../../dist/modules/wienernetze-demo.js"></script>
   <script defer src="../../dist/modules/agent-port.js"></script>
+  <script defer src="../../dist/modules/flow-demo.js"></script>
+  <script defer src="../../dist/modules/local-store.js"></script>
+  <script defer src="../../dist/modules/backup-crypto.js"></script>
+  <script defer src="../../dist/modules/backup-data.js"></script>
+  <script defer src="../../dist/modules/backup-port.js"></script>
+  <script defer src="../../dist/modules/backup-view.js"></script>
   <script defer src="demo.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <p class="brand">Energie Agent Austria</p>
-      <h1>Ein Tag im Beispielhaushalt</h1>
-      <p>Hier siehst du erfundene Verbrauchswerte. Die Auswertung läuft direkt auf deinem Gerät.</p>
-    </header>
-    <p id="demo-status" role="status">Für die Beispielansicht wird ein Browser mit aktiviertem JavaScript benötigt.</p>
-    <div id="demo-results" hidden>
-      <section aria-labelledby="usage-title">
-        <h2 id="usage-title">Stromverbrauch am Beispieltag</h2>
-        <p id="demo-day"></p>
-        <p class="total" id="demo-total"></p>
-        <figure>
-          <figcaption>Jeder Balken zeigt den Verbrauch einer Viertelstunde in Kilowattstunden (kWh).</figcaption>
-          <svg id="demo-chart" viewBox="0 0 640 215" role="img" aria-labelledby="chart-title chart-desc">
-            <title id="chart-title">Verbrauch im Tagesverlauf</title>
-            <desc id="chart-desc">Die genauen Uhrzeiten und Werte stehen unter „Alle Viertelstundenwerte ansehen“.</desc>
-          </svg>
-        </figure>
-      </section>
-      <details id="demo-agent" open>
-        <summary>Hinweise des Energie-Agenten</summary>
-        <ul id="demo-tips"></ul>
-      </details>
-      <details id="demo-values">
-        <summary>Alle Viertelstundenwerte ansehen</summary>
-        <table>
-          <caption>Verbrauch je Viertelstunde am Beispieltag</caption>
-          <thead><tr><th scope="col">Beginn (Wiener Zeit)</th><th scope="col">Verbrauch (kWh)</th></tr></thead>
-          <tbody id="demo-rows"></tbody>
-        </table>
-      </details>
+  <header class="app-bar">
+    <div class="frame bar-inner">
+      <div class="brand">
+        <svg class="brand-symbol" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M5 18h6l4-9 3 14 4-9h5"/></svg>
+        <span>Energie Agent Austria</span>
+      </div>
+      <span class="source"><span aria-hidden="true"></span>Beispieldaten</span>
     </div>
+  </header>
+  <main class="frame" id="demo-main">
+    <div class="page-heading" id="demo-heading">
+      <h1>Strom<wbr>übersicht</h1>
+      <button id="demo-refresh" class="refresh" type="button" aria-label="Beispieltag neu laden" title="Beispieltag neu laden" disabled>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5"/><path d="M20 10a8 8 0 1 0-1.6 7.2"/></svg><span>Neu laden</span>
+      </button>
+    </div>
+    <p id="demo-status" class="load-status" role="status">Für die Beispielansicht wird ein Browser mit aktiviertem JavaScript benötigt.</p>
+    <section id="demo-connect" class="connection" aria-labelledby="demo-connect-title" hidden>
+      <div class="page-heading">
+        <h1 id="demo-connect-title" tabindex="-1">Verbindung prüfen</h1>
+        <button id="demo-connect-close" class="refresh" type="button">Zur Übersicht</button>
+      </div>
+      <div class="card connection-card">
+        <div id="demo-connect-selection">
+          <p class="connection-step">Schritt 1 von 2 · Netzbetreiber wählen</p>
+          <h2>Wer betreibt dein Stromnetz?</h2>
+          <p>Der Name steht auf deiner Netzrechnung. Er kann sich von deinem Stromanbieter unterscheiden. Du brauchst hier keine Zugangsdaten.</p>
+          <label for="demo-connect-region">Bundesland (freiwillig)</label>
+          <select id="demo-connect-region" aria-describedby="demo-connect-region-note"></select>
+          <p id="demo-connect-region-note" class="connection-note">Passende Betreiber stehen weiter oben. Andere bleiben auswählbar, denn ein Bundesland kann mehrere Netzbetreiber haben.</p>
+          <label for="demo-connect-operator">Netzbetreiber</label>
+          <select id="demo-connect-operator"></select>
+          <p class="connection-note">Die Liste ist noch nicht vollständig. Fehlt dein Betreiber, wähle „Ein anderer Netzbetreiber“.</p>
+          <p class="connection-scope">Wir prüfen, welche Verbindung diese App-Version unterstützt. Die Prüfung läuft auf diesem Gerät und fragt keinen Netzbetreiber ab.</p>
+          <button id="demo-connect-check" class="primary" type="button">Verfügbarkeit prüfen</button>
+        </div>
+        <div id="demo-connect-result" hidden>
+          <p class="connection-step">Schritt 2 von 2 · Dein nächster Schritt</p>
+          <p id="demo-connect-chosen" class="connection-chosen"></p>
+          <h2 id="demo-connect-result-title" tabindex="-1"></h2>
+          <p id="demo-connect-description"></p>
+          <p class="connection-scope">Diese Windows-Demo zeigt ausschließlich erfundene Werte. Dein Zähler ist damit noch nicht verbunden.</p>
+          <p id="demo-connect-checked" class="connection-note"></p>
+          <button id="demo-connect-back" class="refresh" type="button">Auswahl ändern</button>
+        </div>
+        <p id="demo-connect-error" role="alert" hidden></p>
+        <button id="demo-connect-example" class="refresh connection-example" type="button">Beispiel ansehen</button>
+      </div>
+    </section>
+    <section id="demo-usage" class="summary-card" aria-labelledby="usage-title" hidden>
+      <div class="summary-content">
+        <div class="house-heading">
+          <p id="demo-day" class="date"></p>
+          <h2 id="usage-title">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2-9 12H11l-.5 8 9-13H13z"/></svg>
+            Verbrauch gestern
+          </h2>
+          <p class="total" id="demo-total"><span id="demo-amount"></span> <span class="unit">kWh</span></p>
+          <p id="demo-change-note" class="change-note" hidden><strong id="demo-change"></strong> zum Vorwochentag</p>
+        </div>
+        <div id="demo-house-stats" class="house-stats">
+          <div class="house-stat reference">
+            <h3>Vor<wbr>wochentag</h3>
+            <p class="stat-value" id="demo-reference"></p>
+            <p class="stat-note" id="demo-compare-note"></p>
+          </div>
+          <button type="button" class="house-stat peak" id="demo-show-peak" aria-label="Höchste Leistung im Verlauf zeigen" aria-describedby="peak-amount demo-peak-time">
+            <span class="stat-label">Höchste Leistung <span aria-hidden="true">↗</span></span>
+            <span class="stat-value" id="peak-amount"><span id="demo-peak"></span> kW</span>
+            <span class="stat-note" id="demo-peak-time"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+    <aside id="demo-data-panel" class="data-status" aria-label="Datenstand">
+      <strong>Beispieldaten · kein verbundener Zähler</strong>
+      <p id="demo-data-state">Diese Ansicht verwendet ausschließlich erfundene Verbrauchswerte.</p>
+    </aside>
+    <div id="demo-actions" class="page-actions overview-actions">
+      <button id="demo-simple" class="refresh" type="button" aria-pressed="false">Einfach anzeigen</button>
+      <button id="demo-connect-open" class="refresh" type="button">Verbindung prüfen</button>
+      <button id="demo-wall-open" class="wall-action" type="button" disabled>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>Daueransicht öffnen
+      </button>
+    </div>
+    <div id="demo-results" hidden>
+      <button id="demo-chart-toggle" class="refresh comfort-toggle" type="button" aria-expanded="false" aria-controls="demo-consumption" hidden>Verlauf ansehen</button>
+      <section id="demo-consumption" class="card consumption" aria-labelledby="chart-heading">
+          <figure>
+            <figcaption class="chart-heading">
+              <span id="chart-heading">Tages<wbr>verlauf <span class="chart-unit">kWh je Viertelstunde</span></span>
+              <span class="legend"><span>Vortag</span><span id="demo-reference-legend" hidden>Vorwoche</span></span>
+            </figcaption>
+            <div class="chart-grid">
+              <div id="demo-y-labels" class="y-labels" aria-hidden="true"></div>
+              <div class="plot">
+                <svg id="demo-chart" viewBox="0 0 960 180" preserveAspectRatio="none" role="img" aria-labelledby="chart-title chart-desc">
+                  <title id="chart-title">Stromverbrauch im Tagesverlauf</title>
+                  <desc id="chart-desc">Die Linie zeigt den Verbrauch jeder Viertelstunde. Die genauen Werte stehen auch in der Tabelle unter Messwerte.</desc>
+                  <defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ac85fa" stop-opacity=".52"/><stop offset="1" stop-color="#ac85fa" stop-opacity=".09"/></linearGradient></defs>
+                  <g id="demo-chart-data"></g>
+                  <line id="demo-crosshair" class="crosshair" y1="0" y2="180"/>
+                  <line id="demo-point" class="point"/>
+                </svg>
+                <input id="demo-scrub" class="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Viertelstunde im Tagesverlauf auswählen">
+              </div>
+              <div id="demo-x-labels" class="x-labels" aria-hidden="true"></div>
+            </div>
+            <div class="chart-reading">
+              <label class="selection-label" for="demo-scrub">Zeitpunkt wählen</label>
+              <span class="selected-reading"><span class="key" aria-hidden="true"></span><span id="demo-selection"></span></span>
+              <span class="coverage" id="demo-coverage"></span>
+            </div>
+          </figure>
+      </section>
+      <section class="card briefing" aria-labelledby="demo-briefing-title">
+        <h2 id="demo-briefing-title" tabindex="-1">Dein Tag in drei Aussagen</h2>
+        <p class="comfort-note">Ein erfundener Haushalt · Auswertung auf diesem Gerät</p>
+        <ol id="demo-briefing"></ol>
+      </section>
+      <section class="card experiment" aria-labelledby="demo-experiment-title">
+        <h2 id="demo-experiment-title">Nachts weniger verbrauchen</h2>
+        <p class="comfort-note">Begleiteter Sparversuch · nur mit Beispieldaten</p>
+        <p id="demo-experiment-status" role="status"></p>
+        <div id="demo-experiment-intro">
+          <p>Vergleiche sieben Nächte vor einer kleinen Änderung mit sieben Nächten danach. So erkennst du einen Unterschied im Verbrauch.</p>
+          <button id="demo-experiment-open" class="primary" type="button">Sparversuch mit Beispiel ausprobieren</button>
+        </div>
+        <div id="demo-experiment-plan" hidden>
+          <h3 id="demo-experiment-plan-title" tabindex="-1">Schritt 1 von 2 · Einen kleinen Versuch planen</h3>
+          <ol class="experiment-steps">
+            <li><strong>Zuerst beobachten.</strong> Sieben vollständige Tage bilden den Vergleichswert für die Nacht von 00:00 bis 05:00 Uhr.</li>
+            <li><strong>Eine kleine Änderung wählen.</strong> Prüfe zum Beispiel, ob ein unbenutztes Unterhaltungsgerät im Standby bleiben muss. Schalte Kühlgeräte, Heizung, Sicherheits- und medizinische Geräte nicht für diesen Versuch ab.</li>
+            <li><strong>Danach vergleichen.</strong> Weitere sieben vollständige Tage zeigen, wie sich der durchschnittliche Nachtverbrauch verändert hat.</li>
+          </ol>
+          <p>Hier sind alle 14 Tage erfunden und bereits vorbereitet. Du musst nichts umstellen oder warten. Der Vergleich verwendet dieselben Beispieltage wie die Übersicht.</p>
+          <div class="page-actions comfort-actions">
+            <button id="demo-experiment-start" class="primary" type="button">Beispielvergleich starten</button>
+            <button id="demo-experiment-cancel" class="refresh" type="button">Abbrechen</button>
+          </div>
+        </div>
+        <div id="demo-experiment-result" hidden>
+          <h3 id="demo-experiment-result-title" tabindex="-1">Schritt 2 von 2 · Dein Beispielvergleich</h3>
+          <h4 id="demo-experiment-outcome"></h4>
+          <p id="demo-experiment-description"></p>
+          <dl id="demo-experiment-metrics" class="experiment-metrics" hidden>
+            <div><dt>Sieben Nächte vorher</dt><dd id="demo-experiment-before"></dd><dd id="demo-experiment-before-dates" class="comfort-note"></dd></div>
+            <div><dt>Sieben Nächte danach</dt><dd id="demo-experiment-after"></dd><dd id="demo-experiment-after-dates" class="comfort-note"></dd></div>
+          </dl>
+          <p class="connection-scope">Dies sind erfundene Werte, keine gemessene Ersparnis. Ein Unterschied allein beweist nicht, dass die gewählte Änderung ihn verursacht hat. Wetter und Nutzung können ebenfalls eine Rolle spielen.</p>
+          <div class="page-actions comfort-actions">
+            <button id="demo-experiment-back" class="refresh" type="button">Schritte noch einmal ansehen</button>
+            <button id="demo-experiment-close" class="refresh" type="button">Zur Übersicht</button>
+          </div>
+        </div>
+      </section>
+      <button id="demo-more-toggle" class="refresh comfort-toggle" type="button" aria-expanded="false" aria-controls="demo-more" hidden>Weitere Funktionen anzeigen</button>
+      <div class="detail-grid" id="demo-detail-grid">
+        <details id="demo-agent" class="card detail" open>
+          <summary><svg class="icon accent" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z"/></svg>Energie-Agent</summary>
+          <ul id="demo-tips"></ul>
+        </details>
+        <div class="detail-stack" id="demo-more">
+          <div id="demo-net-tariff"></div>
+          <details id="demo-values" class="card detail">
+            <summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg>Messwerte</summary>
+            <table>
+              <caption>Alle Viertelstundenwerte des Beispieltages</caption>
+              <thead><tr><th scope="col">Beginn (Wiener Zeit)</th><th scope="col">Verbrauch (kWh)</th></tr></thead>
+              <tbody id="demo-rows"></tbody>
+            </table>
+          </details>
+          <details class="card detail">
+            <summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>Zusätzlichen KI-Agenten ausprobieren</summary>
+            <p>Der Zusatzagent wird auf diesem Gerät simuliert. Wenn du ihn ausprobierst, erhält er den Tagesverbrauch in kWh sowie die Anzahl der vorhandenen und erwarteten Viertelstunden.</p>
+            <button id="demo-extra" class="primary" type="button" disabled>Zusatzagent mit Testschlüssel ausprobieren</button>
+            <p id="demo-extra-status" role="status"></p>
+            <ul id="demo-extra-tips"></ul>
+          </details>
+          <details id="demo-backup" class="card detail">
+            <summary>Sicherung mit Beispieldaten üben</summary>
+            <p>Erstelle eine verschlüsselte Übungsdatei und öffne sie auf diesem oder einem anderen Gerät. Dazu brauchst du die Datei und den getrennt aufbewahrten Rettungscode.</p>
+            <p>Diese Windows-Demo verwendet ausschließlich erfundene Daten. Sicherungen eines eigenen Haushalts können hier nicht wiederhergestellt werden.</p>
+            <button id="demo-backup-open" class="primary" type="button">Sicherung mit Beispieldaten üben</button>
+            <p id="demo-backup-status" role="status"></p>
+            <div id="demo-backup-host" hidden></div>
+          </details>
+        </div>
+      </div>
+    </div>
+    <section id="demo-wall" class="wall" aria-labelledby="wall-title" hidden>
+      <div class="page-heading">
+        <h1 id="wall-title">Daueransicht</h1>
+        <button id="demo-wall-close" class="refresh" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h17"/></svg>Zur Übersicht</button>
+      </div>
+      <div class="wall-scene">
+        <img class="wall-art" src="../../dist/hausgarten.png" alt="" loading="lazy">
+        <div class="wall-clock">
+          <p>Simulierte Uhrzeit</p>
+          <p id="demo-wall-time"></p>
+        </div>
+      </div>
+      <dl class="wall-meters">
+        <div id="demo-wall-use" class="meter use">
+          <dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-13h-7z"/></svg>Verbrauch</dt>
+          <dd><span id="demo-wall-consumption"></span><span class="flow-line" aria-hidden="true"></span></dd>
+        </div>
+        <div id="demo-wall-pv" class="meter production">
+          <dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Erzeugung</dt>
+          <dd><span id="demo-wall-production"></span><span class="flow-line" aria-hidden="true"></span></dd>
+        </div>
+        <div class="meter history">
+          <dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6v5h5m-4.5-1a8.5 8.5 0 1 1 .8 6M12 7v5l3 2"/></svg>Vortag</dt>
+          <dd><span id="demo-wall-history"></span><small>in derselben Viertelstunde</small></dd>
+        </div>
+      </dl>
+      <div class="wall-controls">
+        <p>Beispieltag im Zeitraffer</p>
+        <div class="page-actions">
+          <button type="button" id="demo-wall-pause" class="refresh">Simulation pausieren</button>
+          <button type="button" id="demo-wall-next" class="refresh">Nächste Viertelstunde</button>
+        </div>
+      </div>
+    </section>
   </main>
+  <footer class="frame app-version">0.17.18 Alpha · Beispieldaten</footer>
 </body>
 </html>

@@ -1,16 +1,24 @@
 # Energie Agent Austria
 
-**Kostenlose Open-Source-Software für Haushalte in Österreich. Version 0.17.1 · Alpha · MIT-Lizenz.** Die App wertet den Stromverbrauch in Viertelstunden aus und gibt auf Wunsch lokale Hinweise. Jede Installation erhält dieselben Programmdateien. Für die Demo erzeugt das Programm einen erfundenen Beispieltag.
+**Arbeitsstand 0.17.64:** Der native Wiener-Netze-Anschluss ist mit begrenztem Transport, strengem JSON-Decoder, getrenntem verschlüsseltem Pilot-Zugangsspeicher und einer simulierten Gesamtkette vorbereitet. Die App bleibt ohne INTERNET-Berechtigung bei Beispieldaten; produktiver Netzwerkaufbau und offizielle native Anmeldung sind nicht freigeschaltet. Eine verspätete Speicherung nach Sitzungsschluss ist korrigiert. [Prüfung und offene Grenzen 0.17.64](docs/PRUEFUNG-ANDROID-ANSCHLUSS-0.17.64.md). Der [vollständige sechs Schritte umfassende Echtpilot](docs/ANDROID-PILOT.md) bleibt gesondert nachzuweisen. Historische Geräteberichte gelten jeweils nur für ihr bezeichnetes Paket.
+
+**Neu in 0.17.11:** [Stromrechnung lokal erkennen](docs/RECHNUNGSFOTO.md): Foto → Zählpunkt und Netzbetreiber prüfen → selbst bestätigen. Android-Testapp und lokale Browser-App; kein automatischer Portalzugang. Die Windows-Beispieldemo bleibt getrennt. Gebündelte OCR-Komponenten haben eigene Drittanbieter-Lizenzen.
+
+**Kostenlose Open-Source-Software für Haushalte in Österreich. Entwicklungsstand 0.17.64 · Alpha · MIT-Lizenz.** Die App wertet vorhandene Viertelstundenwerte aus und gibt auf Wunsch lokale Hinweise. Jede Installation erhält dieselben Programmdateien. Für die Demo erzeugt das Programm erfundene Verbrauchstage.
+
+**Archivierter Fotosicherungs-Gerätewechsel: 0.17.40-test.** Die verschlüsselte Samsung-Beispielsicherung mit Zählerfoto wurde auf einem getrennten Android-16-Emulator wiederhergestellt, nach Prozessneustart geöffnet und erneut gesichert. Bildbytes und Metadaten blieben erhalten. Ein späterer Sicherungsabbruch bewahrt die eigene Sitzung. Neue Quellstände erhalten eigene Prüfungen; ältere Gerätebelege gelten nur für das dort bezeichnete Paket. [Android-Nachweise](docs/ANDROID.md) · [Gerätewechsel in drei Schritten](docs/GERAETEWECHSEL.md)
 
 ## Windows-Demo ausprobieren
 
-1. Lade den [Installer für Windows 11 x64](https://github.com/Kubi-13/energie-agent-austria/releases/download/v0.17.1-alpha.3/Energie-Agent-Austria-0.17.1-Windows-Demo-x64.msi) herunter. Die Alpha hat keine Herausgebersignatur.
-2. Öffne die MSI-Datei und wähle **Installieren**.
-3. Öffne im Startmenü **Energie Agent Austria Demo**. Der Browser zeigt 96 erfundene Viertelstundenwerte mit insgesamt 7,56 kWh und vier Hinweisen des lokalen Agenten.
+Der öffentliche MSI-Download 0.17.1 wurde zurückgezogen. Im lokalen Projekt lässt sich die [Beispielseite](windows/demo/index.html) direkt im Browser öffnen.
 
-Die installierte Demo funktioniert offline und benötigt weder ein Konto noch Python. Sie enthält ausschließlich die Beispielauswertung und keine Verbindung zum Wiener-Netze-Portal. [Release und SHA-256-Prüfsumme](https://github.com/Kubi-13/energie-agent-austria/releases/tag/v0.17.1-alpha.3) · [Installationsanleitung](docs/WINDOWS-INSTALLER.md)
+Unter **Daueransicht öffnen** erscheint das Haus mit Photovoltaikanlage und Außenspeicher. Weiß zeigt den simulierten Stromverbrauch in Watt, Grün die simulierte Erzeugung in Watt. Lila zeigt den Verbrauch der entsprechenden Viertelstunde des Vortags in kWh. Die Animation lässt sich pausieren. Bild und Simulation sind im Programm enthalten. [Hausgrafik](dist/hausgarten.png)
+
+Die installierte Demo funktioniert offline und benötigt weder ein Konto noch Python. Die Prüfungen der installierten 0.17.2 und der künftige Signierablauf sind gesondert beschrieben. [Gerätetests](docs/UPDATE-PRUEFUNG.md) · [Signierung und Versionierung](docs/VEROEFFENTLICHUNG.md)
 
 ## Projekt und Entwicklung
+
+**Im lokalen Entwicklungsstand für Windows und Android** lässt sich der Wiener-Netze-Abruf vom Beispieltag bis zum Diagramm und zu den Hinweisen auf dem Gerät ausprobieren. Der Beispieltag folgt dem gestrigen Datum in Wien. Ein optionaler Zusatzagent lässt sich mit einem separaten Testschlüssel ebenfalls offline ausprobieren. Die Testfassungen benötigen keine persönlichen Schlüssel. [Schritte zum Wiener Pilotbetrieb und zur Österreich-Abdeckung](docs/ROADMAP.md)
 
 Der experimentelle Portalzugang wird mit künstlichen Daten geprüft. Für eine Nutzung mit echten Zugangsdaten steht die Sicherheitsfreigabe aus. [Freigabepunkte und offene Risiken](docs/SICHERHEITSFREIGABE.md)
 
@@ -22,27 +30,33 @@ Die App erhält eine gemeinsame lokale Basis für Handy, Tablet und Rechner. Obe
 
 Die erste [gemeinsame Adaptergrenze](docs/NETZBETREIBER-ADAPTER.md) ist implementiert: feste Quellenbeschreibung, einheitliche Herkunftsprüfung in Speicher und Auswertung sowie Verwerfen verspäteter Antworten nach Freigabewechsel. Neue produktive Anbieter oder Android-Internetabrufe sind damit noch nicht ergänzt.
 
-Die Oberfläche ist auf Android-Handys und -Tablets ausgerichtet: dunkle Karten, eine große Verbrauchsanzeige in kWh, ein grünes Tagesdiagramm und vier Bereiche in der unteren Navigation. Die Gestaltung verwendet eigene Symbole und eine eigene Wiener Hausillustration; Logos, Screenshots und Grafikdateien anderer Apps werden nicht übernommen.
+Die eigene Android-Übersicht bietet die Bereiche **Übersicht**, **Vertrag**, **Agent** und **Daten & Verbindung**. Die Startseite trennt lokale Einrichtung, Beispiel und Gerätewechsel. Rechnungsscan und bestätigte Zählerfotoablage arbeiten lokal; das Beispiel besitzt keinen Zugriff auf die native eigene Fotosammlung.
 
-Die **Android-Testhülle mit gebündelter Oberfläche** arbeitet ohne Python oder laufenden Rechner. Das aktuelle Paket heißt **`Energie-Agent-Austria-Android-0.17.1-test.apk`**, App-Name **Energie Agent Austria**. Version 0.17.1 vereinheitlicht den Namen einschließlich Android-App-Symbol und verwendet dezente violette Akzente. Der Wochenvergleich aus 0.17.0 wurde im Android-16-Handy-Emulator bei 100 % und im Tablet-Emulator bei 200 % Schriftgröße geprüft. Physische Geräte, TalkBack und echter Messwertabruf bleiben ungeprüft. Dies ist kein Play-Store-Produkt. [Genaue Testnachweise und Installation](docs/ANDROID.md)
+Die **Android-Testhülle mit gebündelter Oberfläche** arbeitet ohne Python oder laufenden Rechner. Der Android-Versionscode wird zentral aus der Projektversion abgeleitet; der konkrete Paketstand steht bei den Android-Nachweisen. Der native Beispielanschluss besitzt eigene Host-, Browser- und Emulatorbelege; diese ersetzen keine physische Geräte- oder Providerprüfung. Der unabhängige Gegenaudit der archivierten 0.17.2 und die neueren internen Entwicklungsprüfungen bleiben getrennt. Neue Nachweise beziehen sich jeweils nur auf die ausdrücklich genannte Paketprüfsumme. [Testnachweise und Installation](docs/ANDROID.md)
 
 **Eigene Verbrauchswerte kannst du über den angebotenen Link im offiziellen Wiener-Netze-Webportal ansehen. Der Link überträgt keine Daten in diese App.** Die Android-Testversion öffnet dafür den externen Browser und enthält noch keinen automatischen Messwertabruf. In der Browser-/Python-Version gibt es für einen bereits genehmigten Wiener-Netze-API-Zugang einen experimentellen Ablauf: Geprüfte Tageswerte werden in die lokale Historie übernommen und dort ausgewertet. Der normale Portalzugang genügt dafür nicht. Ohne eingerichtete Quelle bleibt die eigene Historie leer; ein klar getrenntes Beispiel ist sofort nutzbar. Ein Abruf mit einem echten Haushaltszugang wurde noch nicht bestätigt.
 
 ## Browser-Version lokal starten
 
-Der getrennte private Windows-Portaltest ist Entwicklungscode. Für echte Portal-Zugangsdaten steht die Sicherheitsfreigabe aus. [Prüfstand des Portaltests](docs/PRIVATER-PORTALTEST.md)
+Für den eigenen Haushalt gibt es in der lokalen Browser-App einen freiwilligen Passkey-Schutz. Damit lässt sich das auf diesem Gerät gespeicherte Tagesprofil verschlüsseln und wieder öffnen. Die Beispieldaten sind ohne Anmeldung zugänglich. [Passkey einrichten und Grenzen der Alpha](docs/ANMELDUNG.md)
+
+Der getrennte private Windows-Portaltest ist archivierter Entwicklungscode. Sein Direktstarter und der alte Handy-/LAN-Starter wurden entfernt, damit sie nicht mit der lokalen App verwechselt werden. Für den App-Start nur **Start.cmd** verwenden. Für echte Portal-Zugangsdaten steht die Sicherheitsfreigabe aus. [Prüfstand des Portaltests](docs/PRIVATER-PORTALTEST.md)
 
 1. Das vollständige Projekt herunterladen und entpacken.
 2. Unter Windows **Start.cmd** doppelklicken. Alternativ im Projektordner `python -B start.py --local --port 8846 --open` ausführen; auf macOS/Linux gegebenenfalls `python3` verwenden. Dafür wird Python 3.11 oder neuer benötigt.
-3. **Mit Beispiel ausprobieren** oder **Verbindungsmöglichkeiten prüfen** wählen. Dort den eigenen Netzbetreiber auswählen; bei Wiener Netze wird der externe Portal-Link angeboten.
+3. Im Browser **Beispiel ausprobieren** oder die eigene Übersicht öffnen. Unter **Daten & Verbindung** den Netzbetreiber auswählen und den Unterstützungsstatus ansehen. In Android erfolgt die Wahl zwischen lokaler Einrichtung, Beispiel und Gerätewechsel bereits auf der Willkommensseite.
 
 Für die lokale Oberfläche sind keine zusätzlichen Python-Pakete und kein JavaScript-Build erforderlich. Python liefert beim Rechnerstart die öffentlichen App-Dateien aus; die lokale Auswertung und Datenhaltung erfolgen im Browser.
 
 Dieser Startweg verwendet die **Browser-App mit PWA-Grundlage**. Wird sie einmal über vertrauenswürdiges HTTPS oder auf dem Rechner über localhost vollständig für die Offline-Nutzung geladen, können die App, Beispiele und bereits lokal vorhandene Daten ohne Serverkontakt verfügbar bleiben. Der Browser kann gespeicherte App-Dateien entfernen; Offline-Verfügbarkeit muss am konkreten Gerät geprüft werden. Die Android-Testhülle bündelt dieselbe Oberfläche und lokale Rechenlogik direkt im APK; sie benötigt diesen Python-Start nicht. Der externe Wiener-Netze-Portalzugang benötigt Internet. [Plattformen und Installation](docs/PLATTFORMEN.md)
 
-## Funktionsumfang und Grenzen
+## Funktionsumfang der Browser-App
 
-Die Verbindungshilfe der Alpha kennt Wiener Netze, Netz Niederösterreich und Energieversorgung Kleinwalsertal. Alle neun Bundesländer können freiwillig als Sortierhilfe gewählt werden. Für andere Betreiber gibt es die Auswahl „Ein anderer Netzbetreiber“. Die Modellwahl dient zur Orientierung. [Modelle und mögliche Datenwege](docs/KOMPATIBILITAET.md) · [Quellen der Betreiberliste](docs/BETREIBERVERZEICHNIS.md)
+Ab 0.17.10 stehen drei verständliche Aussagen zum gewählten Messtag, zwei vollständigen Wochen und einem lokalen Hinweis im Vordergrund. **Einfach anzeigen** vergrößert die Schrift und macht den Verlauf bei Bedarf zugänglich. Unter **Agent** lässt sich ein Nachtverbrauchsversuch begleiten. Für einen eigenen Versuch müssen sieben vollständige gemessene Vortage vorhanden sein; anschließend werden sieben weitere Tage beobachtet. In den Demos lässt sich der Vergleich mit 14 erfundenen Tagen sofort ausprobieren. [Ablauf, Speicherung und Grenzen](docs/KOMFORT.md)
+
+Der Verbindungsassistent führt durch **Netzbetreiber auswählen → Möglichkeiten prüfen → nächster Schritt**. Die Auswahl enthält Betreiber aus allen neun Bundesländern. Das Bundesland dient freiwillig als Sortierhilfe. Für unbekannte und weitere lokale Betreiber gibt es eigene Optionen. Die Prüfung verwendet den gebündelten App-Funktionsstand und kontaktiert keinen Betreiber. Eine Auswahl verbindet keinen Zähler und verändert kein Haushaltsprofil. Windows- und Android-Demos führen weiterhin zu Beispieldaten. [Modelle und mögliche Datenwege](docs/KOMPATIBILITAET.md) · [Quellen und Umfang der Betreiberliste](docs/BETREIBERVERZEICHNIS.md)
+
+Weitere vereinfachende Funktionen, darunter Rechnungserkennung, QR-Kopplung von Handy und Tablet sowie sichere Wiederherstellung, sind mit Abnahmekriterien als [Projektziele](docs/PROJEKTZIEL.md#bequeme-einrichtung-und-nutzung-in-ganz-österreich) festgehalten.
 
 - Vier Bereiche: **Übersicht**, **Vertrag**, **Agent** und **Daten**. Der letzte Bereich öffnet **Daten & Verbindung**; eigene Daten, Beispiel und externes Portal bleiben getrennt.
 - Freiwillige Angaben zu Stromanbieter/Firma, Tarif, Netzbetreiber, Vertragsnummer und Laufzeit; dadurch wird kein Vertrag abgeschlossen oder geändert.
@@ -51,17 +65,20 @@ Die Verbindungshilfe der Alpha kennt Wiener Netze, Netz Niederösterreich und En
 - Ein- und ausschaltbare lokale Verbrauchshinweise ohne Übermittlung an einen KI-Dienst. Ein externer Agent ist noch nicht angeschlossen.
 - Vergleich mit genau sieben Kalendertagen zuvor, sobald beide Tage vollständig mit bestätigter Messqualität und gleicher Dauer vorliegen. Fehlende Werte werden nicht als null Verbrauch behandelt; das Beispiel verwendet einen getrennten erfundenen Vergleichstag.
 - Freiwilliges Speichern auf diesem Gerät; ohne diese Wahl bleiben Angaben nur in der laufenden Ansicht.
-- Eigene lokale Daten entfernen; JSON-Export gibt es derzeit nur in der Browser-Version. Eine Wiederherstellungsoberfläche und nativer Android-Dateiexport sind noch nicht vorhanden.
+- Eigene lokale Daten entfernen; verschlüsselte Sicherung und geführte Wiederherstellung unterstützen den Gerätewechsel. Die jeweiligen Plattform- und Paketnachweise stehen in der [Sicherungsanleitung](docs/SICHERUNG.md).
+- Android: gespeicherte **Beispielhistorie** separat sichern und bestätigt wiederherstellen. Höchstens 30 Wiener Kalendertage bleiben erhalten; Lücken werden nicht aufgefüllt. Eine neue Übernahme startet pausiert und enthält weder Zugangsschlüssel noch Hintergrundaufträge. Die Haushaltssicherung mit optionalen Zählerfotos bleibt ein anderer Sicherungstyp.
 - Begrenzte lokale Historie mit höchstens 30 Tagen; Bereinigung bei Nutzung und Wiederöffnen.
 - Vorbereitete Datenquellen mit sichtbaren Fähigkeiten: Ein externer Link gilt nicht als verbundene Messquelle, ein Beispiel nicht als echter Haushalt.
 
 Es gibt keine automatische Erfassung allein durch das Installieren der App. Die Alpha enthält keinen heimlichen Portalabruf, keine automatische Gerätesteuerung und keine gesicherte Geräteerkennung aus dem Gesamtverbrauch. Aus Summen oder Zählerständen werden keine Viertelstunden erfunden. Eine grobe Schätzung zum eingegebenen Energiepreis ist keine vollständige Stromrechnung.
 
-Die 30-Tage-Frist betrifft Messwerte. Freiwillig gespeicherte Vertragsangaben und Einstellungen bleiben bis zur eigenen Änderung beziehungsweise Löschung erhalten. Der Browserspeicher ist nicht zusätzlich verschlüsselt und auf ein App-Fenster je Speicherbereich begrenzt; weitere Fenster und Browser ohne die benötigte Sperrfunktion arbeiten nur im Arbeitsspeicher. Die Android-Testhülle verwendet bei freiwilliger Speicherung eine verschlüsselte Datei im privaten App-Speicher mit Schlüssel im Android Keystore. Handy, Tablet, Browser und APK teilen ihre Daten nicht automatisch. Es gibt keinen Browserdaten-Import oder Cloud-Backup in der Android-Testversion. Diese technischen Maßnahmen sind kein pauschales DSGVO-Konformitätsversprechen. [Datenschutz](PRIVACY.md)
+Die 30-Tage-Frist der Browser-App betrifft Messwerte. Freiwillig gespeicherte Vertragsangaben und Einstellungen bleiben dort bis zur Änderung oder Löschung erhalten. Die Android-Beispielansicht bleibt standardmäßig flüchtig. Erst eine bewusste Auswahl speichert ihre getrennte verschlüsselte Historie; das öffnet kein Haushaltsprofil. Für diese Historie gelten 30 Tage auch für Vergleichswerte. Heruntergeladene Sicherungsdateien löscht der Nutzer getrennt. [Datenschutz](PRIVACY.md)
 
 ## Anleitung und Entwicklung
 
 - [Einfacher Ablauf](docs/ANLEITUNG.md)
+- [Android gemeinsam einrichten und Gerät wechseln](docs/ANLEITUNG-HILFSPERSON.md)
+- [Geplante Module für Online-Konto und Energiegemeinschaft](docs/ONLINE-UND-ENERGIEGEMEINSCHAFT.md)
 - [Android-Testpaket selbst bauen und prüfen](docs/ANDROID.md)
 - [Isolierte Android-Simulation unter Windows 11](docs/ANDROID-SIMULATION.md)
 - [Plattformen, Offline-Nutzung und Installation](docs/PLATTFORMEN.md)
@@ -78,7 +95,7 @@ python -B scripts/check_release.py
 python -B scripts/build_release.py
 ```
 
-Automatisierte Prüfungen mit künstlichen Daten ersetzen keinen Test auf einem echten Android-Tablet, iPhone oder iPad. Der Android-Buildweg und sein lokaler Testschlüssel sind in [ANDROID.md](docs/ANDROID.md) beschrieben. Eine native iOS-App und zuverlässige Hintergrundarbeit sind nicht umgesetzt.
+Automatisierte Prüfungen mit künstlichen Daten ersetzen keinen Test auf einem echten Android-Tablet, iPhone oder iPad. Der Android-Buildweg und sein lokaler Testschlüssel sind in [ANDROID.md](docs/ANDROID.md) beschrieben. Eine native iOS-App ist nicht umgesetzt. Die tägliche Android-Beispielaufgabe ist begrenzt implementiert; echter Providerabruf und langfristige Hersteller-/Akkusparprüfungen bleiben offen.
 
 ## Freigegebenen API-Zugang erproben
 

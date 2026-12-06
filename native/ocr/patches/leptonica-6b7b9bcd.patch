@@ -1,0 +1,36 @@
+From 6b7b9bcd4a85d1947aa0ea441178a7d421d29336 Mon Sep 17 00:00:00 2001
+From: danblooomberg <dan.bloomberg@gmail.com>
+Date: Fri, 6 Nov 2026 13:42:27 -0800
+Subject: [PATCH] Fix heap out of bounds in ptaExtendArrays()
+
+* Found by Awais Masood at skylabs-ai.
+---
+ src/ptabasic.c | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/src/ptabasic.c b/src/ptabasic.c
+index 7e0b460d4..118ee48e5 100644
+--- a/src/ptabasic.c
++++ b/src/ptabasic.c
+@@ -99,9 +99,9 @@
+ #include "array_internal.h"
+ #include "pix_internal.h"
+ 
+-static const l_uint32  MaxArraySize = 100000000;  /* 100 million */
+-static const l_uint32  MaxPtrArraySize = 10000000;  /* 10 million */
+-static const l_int32 InitialArraySize = 50;      /*!< n'importe quoi */
++static const l_uint32 MaxArraySize = 100000000;    /* 100 million */
++static const l_uint32 MaxPtrArraySize = 10000000;  /* 10 million */
++static const l_int32 InitialArraySize = 50;        /*!< n'importe quoi */
+ 
+     /* Static functions */
+ static l_int32 ptaExtendArrays(PTA *pta);
+@@ -368,7 +368,7 @@ size_t  oldsize, newsize;
+ 
+     if (!pta)
+         return ERROR_INT("pta not defined", __func__, 1);
+-    if (pta->nalloc > (l_int32)MaxArraySize)  /* belt & suspenders */
++    if (pta->nalloc >= (l_int32)MaxArraySize)  /* belt & suspenders */
+         return ERROR_INT("pta at maximum size; can't extend", __func__, 1);
+     oldsize = 4 * pta->nalloc;
+     if (pta->nalloc > MaxArraySize / 2) {

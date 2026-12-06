@@ -5,10 +5,10 @@
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowBackground">#111019</item>
-        <item name="android:colorAccent">#C6B8EE</item>
-        <item name="android:statusBarColor">#111019</item>
-        <item name="android:navigationBarColor">#111019</item>
+        <item name="android:windowBackground">#100E1A</item>
+        <item name="android:colorAccent">#58EFB2</item>
+        <item name="android:statusBarColor">#1D102E</item>
+        <item name="android:navigationBarColor">#122921</item>
         <item name="android:windowIsTranslucent">false</item>
     </style>
 </resources>

@@ -11,11 +11,18 @@ public final class ContentPolicy {
     public static final String ORIGIN = "https://appassets.androidplatform.net";
     public static final String START_URL = ORIGIN + "/day.html";
     public static final String PORTAL_URL = "https://smartmeter-web.wienernetze.at/";
+    public static final String API_PORTAL_URL = "https://api-portal.wienerstadtwerke.at/portal/auth/login";
+    public static final String OPERATOR_DIRECTORY_URL = "https://www.e-control.at/de/konsumenten/strom-und-gasnetzbetreiber-finden";
+    public static final String SUPPLIER_DIRECTORY_URL = "https://www.e-control.at/de/konsumenten/anbieter-uebersicht";
     private static final Set<String> ASSETS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "day.html", "day.css", "local-home.svg", "icon.svg", "icons/icon-192.png",
-        "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js", "modules/operator-directory.js", "modules/meter-catalog.js",
-        "modules/local-store.js", "modules/local-service.js", "modules/local-view.js",
-        "android-platform.js", "android-boot.js"
+        "day.html", "day.css", "local-home.svg", "hausgarten.png", "icon.svg", "icons/icon-192.png",
+        "modules/day-analysis.js", "modules/flow-demo.js", "modules/agent-port.js", "modules/source-registry.js", "modules/daily-read.js", "modules/wienernetze-demo.js", "modules/operator-directory.js", "modules/meter-catalog.js",
+        "modules/comfort-analysis.js", "modules/net-tariff.js", "modules/connection-readiness.js", "modules/example-scenarios.js", "example-platform.js",
+        "modules/backup-crypto.js", "modules/backup-data.js", "modules/backup-port.js", "modules/backup-view.js", "backup-platform.js", "household-platform.js",
+    "vendor/invoice-ocr/THIRD-PARTY-NOTICES.txt",
+        "modules/local-store.js", "modules/local-service.js", "modules/consent-flow.js", "modules/local-view.js", "modules/meter-documents-view.js", "meter-documents-platform.js",
+        "modules/invoice-parser.js", "modules/invoice-ocr.js", "modules/invoice-view.js", "vendor/invoice-ocr/CORE-LICENSE.txt", "vendor/invoice-ocr/TESSERACT-LICENSE.txt", "vendor/invoice-ocr/deu.traineddata", "vendor/invoice-ocr/manifest.json", "vendor/invoice-ocr/eaa-ocr-core.js", "vendor/invoice-ocr/eaa-ocr-core.wasm", "modules/invoice-worker.js",
+        "invoice-platform.js", "wienernetze-platform.js", "history-backup-platform.js", "android-boot.js"
     )));
 
     private ContentPolicy() {}
@@ -34,6 +41,7 @@ public final class ContentPolicy {
     }
 
     public static boolean externalPortal(String url, boolean mainFrame, boolean gesture, String method) {
-        return mainFrame && gesture && "GET".equals(method) && PORTAL_URL.equals(url);
+        return mainFrame && gesture && "GET".equals(method) && (PORTAL_URL.equals(url) || API_PORTAL_URL.equals(url)
+            || OPERATOR_DIRECTORY_URL.equals(url) || SUPPLIER_DIRECTORY_URL.equals(url));
     }
 }

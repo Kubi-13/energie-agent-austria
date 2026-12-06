@@ -1,6 +1,6 @@
 # Privater Windows-Test mit eigener Portal-Anmeldung
 
-Dieser Bericht betrifft den gesonderten Portal-Prototyp und dessen frühere Testpakete. Der aktuelle [Windows-Demo-Installer](WINDOWS-INSTALLER.md) öffnet ausschließlich den erfundenen Beispieltag.
+Dieser Bericht betrifft den gesonderten Portal-Prototyp und dessen frühere Testpakete. **Ab 0.17.50 wurde sein Direktstarter entfernt. Dieser Bericht ist keine aktuelle Startanleitung.** Die lokale App startet über `Start.cmd`, die Android-Testapp über ihre Willkommensseite. Frühere Windows-Demo-Pakete öffnen ausschließlich den erfundenen Beispieltag; der öffentliche Installer ist zurückgezogen.
 
 Stand: 3. Dezember 2026. **Experiment für Windows 11; noch kein mit einem echten Konto bestätigter Portalabruf.** Dieser zusätzliche Startweg ist von der Android-App, ihrer Historie und dem genehmigungspflichtigen API-Zugang getrennt.
 
@@ -12,7 +12,7 @@ Die optionale, verschlüsselte Windows-Historie für einen bestätigten Zählpun
 
 Der folgende Anmeldeablauf beschreibt den vorbereiteten Weg **nach einer gesonderten Sicherheitsfreigabe**. Er ist derzeit keine Aufforderung zur Eingabe echter Zugangsdaten. Die [Simulation](#simulation-und-sicherheitsprüfung) benötigt keine Anmeldung.
 
-1. Bei einer passenden Windows-Installation im Startmenü **Energie Agent Austria** öffnen. Der Quellcode-Starter **Start-Privater-Test.cmd** benötigt vorhandenes Node.js 24 und Chrome oder Edge und installiert nichts; dort ist die dauerhafte Windows-Speicherwahl nicht verfügbar.
+1. Nur für die archivierten Portal-Testpakete nach gesonderter Sicherheitsfreigabe: den damaligen geprüften Starteinstieg verwenden. Der Quellcode-Direktstarter wurde zurückgezogen und wird nicht erneut als Kundenweg angeboten.
 2. **Wiener-Netze-Portal öffnen** wählen. Nur in diesem gesonderten Portalfenster selbst anmelden. Den eigenen Zählpunkt und dessen Verbrauchsansicht öffnen. Kein Passwort in das Programm, ein Terminal oder einen Chat eingeben.
 3. Zum Fenster **Deinen Vortag übernehmen** zurückkehren und **Meinen Zählpunkt prüfen** wählen. Das Programm lädt die Portalansicht neu und zeigt die vollständige erkannte Zählpunktnummer. Es übernimmt noch keine Werte in die Auswertung.
 4. Die angezeigte Nummer mit der Verbrauchsansicht im Portal vergleichen. Nur wenn sie stimmt, **Das ist mein Zähler – Vortag übernehmen** wählen. Keine Nummer abtippen. Bei einer Abweichung im Portal den richtigen Zählpunkt wählen und erneut prüfen.

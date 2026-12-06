@@ -34,9 +34,15 @@ PUBLIC_FILES = frozenset({
     "modules/contract.js", "modules/contract-cost.js", "modules/contract-view.js",
     "modules/contract-pdf.js",
     "bridge.html", "bridge.css", "modules/bridge-client.js", "modules/bridge-view.js", "modules/bridge-boot.js",
-    "day.html", "day.css", "modules/day-client.js", "modules/day-view.js", "modules/day-analysis.js", "modules/day-boot.js",
-    "local.webmanifest", "local-sw.js", "local-pwa.js", "local-home.svg", "modules/source-registry.js", "modules/operator-directory.js", "modules/meter-catalog.js", "modules/local-store.js",
-    "modules/local-service.js", "modules/local-view.js", "modules/browser-platform.js", "modules/agent-port.js", "modules/day-integration.js",
+    "day.html", "day.css", "modules/day-client.js", "modules/day-view.js", "modules/day-analysis.js", "modules/flow-demo.js", "modules/day-boot.js",
+    "modules/comfort-analysis.js", "modules/connection-readiness.js", "modules/example-scenarios.js",
+    "modules/backup-crypto.js", "modules/backup-data.js", "modules/backup-port.js", "modules/backup-view.js",
+    "vendor/invoice-ocr/THIRD-PARTY-NOTICES.txt",
+    "modules/invoice-parser.js", "modules/invoice-ocr.js", "modules/invoice-view.js", "vendor/invoice-ocr/CORE-LICENSE.txt", "vendor/invoice-ocr/TESSERACT-LICENSE.txt", "vendor/invoice-ocr/deu.traineddata", "vendor/invoice-ocr/manifest.json", "vendor/invoice-ocr/eaa-ocr-core.js", "vendor/invoice-ocr/eaa-ocr-core.wasm", "modules/invoice-worker.js",
+    "local.webmanifest", "local-sw.js", "local-pwa.js", "local-home.svg", "hausgarten.png", "modules/source-registry.js", "modules/operator-directory.js", "modules/meter-catalog.js", "modules/net-tariff.js", "modules/local-store.js",
+    "modules/local-service.js", "modules/local-view.js", "modules/meter-documents-view.js", "modules/browser-platform.js", "modules/agent-port.js", "modules/day-integration.js", "modules/daily-read.js",
+    "modules/passkey-gate.js", "modules/passkey-vault.js", "modules/consent-flow.js",
+    "modules/wienernetze-demo.js",
 })
 HOST = "127.0.0.1"
 PRIVATE_RANGES = tuple(IPv4Network(value) for value in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
@@ -848,6 +854,13 @@ class StaticApp(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
+            if name == "day.html":
+                self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+                self.send_header("Permissions-Policy", "publickey-credentials-get=(self), publickey-credentials-create=(self)")
+            if name == "modules/invoice-worker.js":
+                # Workers need their own response policy; document CSP alone
+                # does not restrict a worker's fetch/importScripts calls.
+                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'none'; object-src 'none'")
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
             if with_body:

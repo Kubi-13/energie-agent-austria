@@ -1,64 +1,64 @@
 # Plattformen, Installation und Offline-Nutzung
 
-Version 0.17.1 verwendet gemeinsame lokale Rechenmodule. Die Übersicht gibt es als Browser-/PWA-Version und als Android-Testhülle mit direkt im APK gebündelter Oberfläche. Der Windows-Demo-Installer öffnet den Beispieltag im Standardbrowser. Die Android-Testversion benötigt auf dem Gerät weder Python noch einen laufenden Rechner. Eine native iOS-App ist nicht vorhanden. Die vollständige Zielabdeckung steht im [Projektziel](PROJEKTZIEL.md).
+Stand: 6. Dezember 2026. **Vorbereitung 0.17.50**. Freigabe-Assistent und Qualitätsanzeige werden zuerst lokal mit Beispieldaten geprüft. Prüfergebnisse sind immer an das konkrete Paket und Testsystem gebunden. Der vorherige Android-Paketstand ist 0.17.49; dessen Nachweise werden nicht automatisch auf 0.17.50 übertragen. Frühere Windows-/Ubuntu-Belege gelten für die dort genannten Versionen.
 
-## Aktueller Umfang
+## Aktueller Plattformstand
 
-| Plattform | Vorgesehene Nutzung | Noch zu prüfen beziehungsweise umzusetzen |
+| Plattform | Vorhanden und belegt | Vor öffentlicher Freigabe offen |
 | --- | --- | --- |
-| Android-Handy und -Tablet: Test-APK | Eigenständige App-Hülle ab Android 8 / API 26 mit aktueller kompatibler System-WebView; gebündelte Offline-Oberfläche und optionale verschlüsselte Profildatei mit Android-Keystore-Schlüssel. Installation und ausgewählte Ansichten bei 200 % Schriftgröße sind in Android-16-Handy-/Tablet-Emulatoren bestätigt. | Physische Geräte, TalkBack, Speicher-/Löschverhalten auf echten Geräten, echter Messwertzugang und Hintergrundarbeit. Kein Play-Store-Produkt. |
-| Android-Handy und -Tablet: Browser/PWA | Browser und PWA nach Bereitstellung über vertrauenswürdiges HTTPS. | Tests auf realen Geräten; Browserspeicher bleibt getrennt vom APK und ist nicht zusätzlich durch dessen Keystore verschlüsselt. |
-| iPhone und iPad | Browser und gegebenenfalls zum Home-Bildschirm hinzugefügte Web-App. | Tests auf realen Geräten, native iOS-App und plattformspezifische Datenhaltung. |
-| Windows | Der [Demo-Installer für Windows 11 x64](WINDOWS-INSTALLER.md) zeigt erfundene Viertelstundenwerte und lokale Agentenhinweise im Standardbrowser. Für die vollständige Browser-/PWA-Oberfläche gibt es den separaten Quellcode-Start mit Python. | Der Alpha-Installer ist unsigniert. |
-| macOS | Lokaler Browserstart mit Python oder bereitgestellte HTTPS-App; Web-App je nach Browser und System. | Kein natives macOS-Paket. |
-| Linux | Lokaler Browserstart mit Python oder bereitgestellte HTTPS-App; PWA je nach Browser. | Keine distributionsspezifischen Pakete. |
+| Android: native App | Gebündelte lokale Oberfläche ab Android 8 / API 26; Keystore-Speicher, Rechnungserkennung und Beispielhistorie. Neue Prüfungen sind an Version und Paketprüfsumme gebunden. | Weitere Handys/Tablets, minimale Android-/WebView-Version, TalkBack, Speicherfehler, Altprofil-Update, dauerhafte Herausgebersignatur und Store-Freigabe. |
+| Android: Browser/PWA | Gemeinsame lokale Oberfläche; Browserprüfungen mit simulierten Geräte- und Dateischnittstellen. | Reale Installation, Offline-Neustart und Browser-/Passkey-Anbieter. Browser- und APK-Speicher bleiben getrennt. |
+| iPad und iPhone | Responsive Browseroberfläche und simulierte Tabletbreiten; keine native iOS-App. | Realer Nachweis für Installation, Offline-Start, Kamera, Dateiauswahl, Passkey und Wiederherstellung. Android-Fotoablage dort nicht verfügbar. |
+| Windows 11 | Lokale Browser-App aus Quellcode. Historischer MSI-Installations-/Updatenachweis 0.17.1 auf 0.17.2. | Kein aktueller freigegebener Installer. Der frühere öffentliche Download wurde zurückgezogen. |
+| Linux | Quellcode-Start mit Python und Browser vorgesehen; ältere Ubuntu-/PWA-Prüfungen sind versionsbezogene Vorbelege. | Aktuelles Quellarchiv auf Ubuntu samt Installation und Offline-Neustart erneut abnehmen. Kein distributionsspezifisches Paket. |
+| macOS | Quellcode-Start mit Python und Browser vorgesehen. | Aktueller realer Gerätenachweis und natives Paket fehlen. |
 
-Die Tabelle beschreibt die gemeinsame technische Basis, keine bereits erfolgte Abnahme aller Geräte. Ein responsiver Bildschirmtest ersetzt keinen Test auf der jeweiligen Plattform.
+APK- und Quellarchiv-Abgleich der eingebetteten App-Dateien beweist keine identische Java-/DEX-Übersetzung. [Gerätewechsel](GERAETEWECHSEL.md) · [Veröffentlichungsplan](VEROEFFENTLICHUNGSPLAN.md) · [API-Freigabe](API-NACH-FREIGABE.md)
 
-Die gemeinsame lokale Übersicht bleibt auf den vorgesehenen Plattformen gleich aufgebaut: **Übersicht**, **Vertrag**, **Agent** und **Daten & Verbindung**. Der Agentenschalter betrifft die lokalen Rechenhinweise. Der zusätzliche Windows-Portaltest hat derzeit eine gesonderte Oberfläche aus Anmeldung, Zählpunktbestätigung und Auswertung; er ersetzt diese gemeinsame Übersicht noch nicht. Ein externer KI-Dienst ist derzeit auf keiner Plattform verbunden. Die verfügbaren Datenzugänge und Speicherfunktionen unterscheiden sich; eine Oberfläche allein liefert noch keine echten Messwerte.
+## Android ohne Rechner starten
 
-## Android-Testpaket
+Das vorherige Testpaket heißt **`Energie-Agent-Austria-Android-0.17.49-test.apk`**, die App **Energie Agent Austria** und die Paketkennung `at.energieagent.austria.test`. Für 0.17.50 ist der entsprechend neue Paketstand samt eigener Prüfsumme und Ergebnis maßgeblich; die Nummer allein belegt keine Prüfung. Testpakete sind lokal testsigniert und keine Play-Store-Produkte. Ein Android-App-Bundle und dessen Play-Test liegen für diese Nachweise noch nicht vor. Der öffentliche Herausgeberfingerabdruck steht weiterhin auf `UNCONFIGURED`.
 
-Vorgesehener Dateiname: **`Energie-Agent-Austria-Android-0.17.1-test.apk`**. Das Paket heißt auf dem Gerät **Energie Agent Austria** und verwendet die Kennung `at.energieagent.austria.test`. Es wird lokal mit einem Testschlüssel signiert; WebView-Debugging ist ausgeschaltet. Es enthält keine `INTERNET`-Berechtigung, keinen Python-Laufzeitserver und keinen direkten Wiener-Netze-API-Zugang. Der Portal-Link wird nach ausdrücklichem Antippen im externen Browser geöffnet.
+Die App benötigt auf dem Gerät weder Python noch einen laufenden Rechner. Die Startseite bietet **Lokal auf diesem Gerät**, **Mit Beispieldaten ausprobieren** und **Gerät wechseln · Sicherung öffnen**. Online-Konto und P2P bleiben vorbereitete Erweiterungen. Beispiel und eigener Haushalt bleiben getrennt.
 
-Beispielansicht, Vertragsangaben und lokale Rechenhinweise stehen ohne Internet bereit. Das Paket verwendet keine automatische Browserdaten-Migration, keinen nativen JSON-Export, keine Gerätesynchronisierung und kein Cloud-Backup. Installation und Kaltstart wurden über ADB in isolierten Android-16-Handy- und -Tablet-Emulatoren bestätigt. Version 0.16 wurde dort auch mit 200 % Schriftgröße geprüft; der sichtbare Speicher-/Löschablauf wurde mit 0.15 bestätigt. Die elf nativen Instrumentierungsprüfungen bestanden am **3. Dezember 2026** erneut auf der unveränderten installierten **0.17-App** im Handy-Emulator, einschließlich bestätigter Testdatenbereinigung. Das war keine erneute UI- oder Rotationsprüfung. Physische Geräte und TalkBack bleiben ungeprüft. Den genauen Umfang, die Versionszuordnung und Buildvoraussetzungen beschreibt [ANDROID.md](ANDROID.md).
+Der neue Freigabe-Assistent übt nur die spätere Zustimmung mit erfundenen Daten. Er registriert keinen Marktpartner, sendet keine EDA-Nachricht und startet keine echte Portal-Anmeldung. Der lokale Agent berücksichtigt die Qualität vorhandener Werte; unbekannte Qualität wird nicht zu gemessenen Werten hochgestuft. [Funktionsgrenzen](FREIGABE-UND-QUALITAET.md)
 
-## Auf dem Rechner ausprobieren
+Der Android-Teststand fordert **CAMERA**, **ACCESS_NETWORK_STATE** und **RECEIVE_BOOT_COMPLETED** an, hat keine **INTERNET**-Berechtigung und deaktiviert WebView-Debugging, Klartextverkehr und Android-Cloudsicherung. Der Portal-Link kann nach Antippen einen externen Browser öffnen; dadurch gelangen keine Portalwerte in die App. Echte automatische Netzbetreiberabrufe sind nicht angeschlossen; tägliche Jobs verarbeiten ausschließlich die ausdrücklich aktivierte Beispielhistorie. Neue Pakete benötigen ihre eigene Manifestprüfung.
 
-Python 3.11 oder neuer installieren und das vollständige Projekt entpacken. Unter Windows **Start.cmd** öffnen; alternativ:
+Eigene Haushaltsangaben bleiben zunächst in der Sitzung. **Auf diesem Gerät merken** speichert sie im getrennten verschlüsselten App-Speicher mit Android-Keystore-Schlüssel. Bestätigte Zählerfotos besitzen eine eigene verschlüsselte Ablage und bleiben auch bei einer Haushaltssitzung ohne dauerhafte Speicherung erhalten. Wer das entsperrte Gerät nutzt, kann angezeigte Angaben lesen. [Sicherung](SICHERUNG.md) · [Fotos](ZAEHLERFOTOS.md)
+
+## Quellcode am Rechner ausprobieren
+
+Python 3.11 oder neuer installieren und das vollständige Quellarchiv entpacken. Unter Windows **Start.cmd** öffnen; alternativ:
 
 ```text
 python -B start.py --local --port 8846 --open
 ```
 
-Auf macOS/Linux gegebenenfalls `python3` verwenden. Der Rechner liefert dabei öffentliche App-Dateien an den Browser. Der lokale Standardmodus benötigt keinen Messdatenserver und keinen API-Zugang. `127.0.0.1` beziehungsweise `localhost` bezeichnet immer das gerade verwendete Gerät und ist keine Tablet-Adresse.
+Auf macOS/Linux gegebenenfalls `python3` verwenden. Der lokale Standardmodus benötigt keinen API-Zugang. `localhost` und `127.0.0.1` bezeichnen das gerade verwendete Gerät, nicht ein anderes Tablet.
 
-Für einen genehmigten API-Zugang gibt es **Start-API.cmd** beziehungsweise `python -B start.py --wienernetze --port 8846 --open`. Vor dem Wechsel das bisherige Startfenster mit **Strg+C** beenden. Beide Varianten verwenden denselben Port, damit dieselbe Browseradresse auf dieselbe freiwillige Historie zugreift. Zwei Server können diesen Port nicht gleichzeitig verwenden. Ein früherer Test auf Port 8845 besitzt einen anderen Browserspeicher; die App überträgt ihn nicht automatisch.
+Der gesonderte experimentelle API-Modus verwendet **Start-API.cmd**. Vor einem Moduswechsel das laufende Startfenster mit **Strg+C** beenden. Derselbe Browser und dieselbe App-Adresse sind für vorhandene lokale Daten nötig. Andere Ports oder der Wechsel zwischen `localhost` und `127.0.0.1` führen zu getrennten Speicherbereichen. Dieser API-Versuch ist kein bestätigter produktiver Zugang. [API-Einrichtung](WIENER-NETZE-API.md)
 
-## Browser-/PWA-Version am Handy oder Tablet öffnen
+## Browser/PWA und Offline-Start
 
-Für die erstmalige Bereitstellung der Browser-/PWA-Version auf einem anderen Gerät braucht es eine vertrauenswürdige HTTPS-Adresse der App. Sie kann statische App-Dateien bereitstellen; persönliche Messwerte müssen dafür nicht auf den Server hochgeladen werden. Dieses Repository veröffentlicht durch seinen Download noch keine solche Adresse und richtet kein Zertifikatsvertrauen auf dem Tablet ein. Das gebündelte Android-Testpaket benötigt diesen Bereitstellungsweg nicht.
+Auf einem anderen Handy oder Tablet braucht die Browser-App eine vertrauenswürdige HTTPS-Adresse. Der Quellcodedownload richtet weder diese Bereitstellung noch das Zertifikatsvertrauen ein. Die statischen Programmdateien benötigen keine persönlichen Messwerte auf dem Server. Ein eigener API-Dienst ist davon getrennt.
 
-Die öffentliche statische App allein stellt keinen Wiener-Netze-API-Zugang bereit. Für neue API-Werte ist zusätzlich der bewusst gestartete Python-API-Modus am selben Ursprung nötig; die Verbindung eines anderen Geräts zu ihm erfordert vertrauenswürdiges HTTPS. Ein direkter, eigenständiger API-Betrieb nur auf Android oder iOS ist noch nicht umgesetzt. [API-Einrichtung](WIENER-NETZE-API.md)
+Geeignete Browser bieten **App installieren** oder **Zum Home-Bildschirm hinzufügen**. Das ist eine vorgesehene Nutzung, kein Nachweis erfolgreicher Installation auf iPadOS. Die Offline-Vorbereitung speichert öffentliche App-Dateien; persönliche Daten benötigen eine eigene Speicherentscheidung. Browser oder Nutzer können beide Speicher wieder entfernen.
 
-Nach dem Öffnen bieten geeignete Browser eine Installation beziehungsweise **Zum Home-Bildschirm hinzufügen** an. Unter Android liegt dies häufig im Browsermenü; auf iPhone/iPad kann Safari die Web-App zum Home-Bildschirm hinzufügen. Desktop-Browser wie Chrome und Edge bieten bei geeigneten Apps eine Installationsoption in der Adressleiste. Die genauen Menünamen unterscheiden sich. [Browserdokumentation zur PWA-Installation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Installing)
+Dauerhafte eigene Browserprofile sind an den verschlüsselnden Passkey-Modus mit PRF-Unterstützung gebunden. Ohne geeigneten Passkey wird nur für die Sitzung gearbeitet. Weitere Fenster dürfen den dauerhaften Haushalt nicht gleichzeitig verwalten. Die Browserprüfung mit virtuellem Authenticator ersetzt keine Abnahme von Windows Hello, Safari oder mobilen Passkey-Anbietern. [Anmeldung](ANMELDUNG.md)
 
-## Browser: Offline und Datenspeicherung sind verschiedene Dinge
+Installation und erneutes Öffnen ohne Verbindung müssen am konkreten Zielgerät geprüft werden. Vorhandene lokale Daten können dann angezeigt werden; neue Portalwerte entstehen dadurch nicht. Weder Browser-App noch Android-Testpaket garantieren Timer oder Hintergrundabruf bei geschlossener App.
 
-Die Offline-Vorbereitung speichert die öffentlichen Programmdateien. Erst die gesonderte freiwillige Speicherwahl merkt eigene App-Daten. Beide Speicher können vom Browser oder durch das Löschen von Websitedaten entfernt werden.
+**Lokal** beschreibt Datenhaltung und Auswertung auf dem Gerät. Eine künftig freigegebene direkte Netzbetreiber-Verbindung kann Internet benötigen, ohne eine eigene Cloud einzuführen. Eine mögliche Cloud-Ausgabe bleibt ausdrücklich getrennt: eigene App-IDs, Ursprünge, Datenablagen und Schlüssel, kein automatisches Hochladen oder Teilen lokaler Datensätze. Die aktuelle Vorbereitung baut keinen Cloud-Dienst.
 
-Dauerhafter Zugriff auf persönliche App-Daten setzt zusätzlich die unterstützte Web-Locks-Sperre voraus. Die App hält diese Sperre für ein Fenster während seiner gesamten Sitzung. Weitere offene App-Fenster oder Browser ohne diese Funktion arbeiten ohne Zugriff auf den dauerhaften Speicher. Verwende für deine gespeicherten Daten das zuerst geöffnete App-Fenster. Diese Regel verhindert konkurrierende Schreib- und Löschvorgänge zwischen den App-Fenstern; sie ist keine zusätzliche Datenverschlüsselung.
+## Gerätewechsel und Löschgrenzen
 
-Für den Offline-Mechanismus wird ein sicherer Browserkontext benötigt: HTTPS oder eine lokale Rechneradresse wie localhost. Eine unverschlüsselte Adresse eines anderen Geräts im WLAN bietet diese Voraussetzung normalerweise nicht. [Service-Worker-Dokumentation](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)
+Die verschlüsselte **`.eaa-backup`-Datei** mit getrenntem Rettungscode dient der Wiederherstellung. Android unterstützt Haushalt und Zählerfotos; die native Fotoübernahme ist für den .40-Emulatorlauf belegt. Browser und iPad besitzen diese Android-Fotoablage nicht. Es gibt keine automatische Cloud- oder Gerätesynchronisation. [Einfacher Ablauf](GERAETEWECHSEL.md) · [Plattformumfang der Sicherung](SICHERUNG.md)
 
-Nach vollständiger Vorbereitung können vorhandene lokale Daten und Beispiele ohne laufenden Python-Server dargestellt werden. Das muss am konkreten Gerät durch erneutes Öffnen ohne Verbindung geprüft werden. Neue Daten aus dem offiziellen Portal kommen dadurch nicht hinzu. Der Portal-Link und freigegebene Netzbetreiberabrufe brauchen Internet. Die lokale Übersicht aktualisiert den Vortag nur auf Anforderung. Nach einem Neuladen prüft sie keine frühere API-Sitzung automatisch; gespeicherte Historie und aktiver Lesezugang bleiben getrennte Zustände.
+Eine bestätigte Löschung entfernt den jeweils angegebenen lokalen Bestand. Heruntergeladene Sicherungen, andere Geräte und Betreiberkonten müssen getrennt behandelt werden. Ein aktueller Test mit einem echten Altprofil auf einem zweiten physischen Gerät steht aus. [Datenorte und Löschung](../PRIVACY.md)
 
-## Gerätewechsel und Grenzen
+## Historische Nachweise
 
-Handy, Tablet, verschiedene Browser und das Android-Testpaket verwenden getrennte Speicher. Auch eine andere Browseradresse oder ein anderer Port kann einen anderen Speicherbereich bedeuten. Der JSON-Export der Browser-Version erlaubt das Aufbewahren vorhandener eigener Daten; ein Wiedereinlesen über die Oberfläche ist noch nicht umgesetzt. Im Android-Testpaket ist kein Dateiexport verfügbar. Die Alpha synchronisiert Geräte nicht automatisch. [Bedienung und Export](ANLEITUNG.md)
-
-In der Browser-/API-Version entfernt eine bestätigte Löschung den lokalen persönlichen Datenbestand und beendet eine im aktuellen App-Lauf bekannte API-Sitzung am erreichbaren Server. Teilfehler müssen vor einer vollständigen Bestätigung behoben werden. Nach einem Neuladen ungeprüfte frühere Sitzungen sind nicht pauschal eingeschlossen. Die Aktion überträgt keinen Löschbefehl an andere Geräte oder eine offline laufende Instanz. Eine technische Markierung ohne persönliche Angaben bleibt gegen veraltete Schreibzustände erhalten. Vertragsangaben und Einstellungen werden gezielt mitgelöscht; sie unterliegen zuvor nicht der 30-Tage-Messwertfrist.
-
-Die Android-Testversion entfernt bei bestätigter Löschung ihren eigenen lokalen Bestand einschließlich der von ihr gespeicherten verschlüsselten Profildatei. Sie verändert damit weder das Anbieterportal noch Browserprofile. Ihr Android-Keystore-Adapter ist vom unverschlüsselten Browserprofil getrennt und noch auf echten Geräten zu prüfen. Ein iOS-Keychain-Adapter fehlt weiterhin.
-
-Weder PWA noch Android-Testpaket versprechen einen dauerhaften Timer oder Messdatenabruf bei geschlossener App. Eine erfolgreiche Paketkompilierung oder ein Startbildschirm-Symbol ist dafür kein Nachweis. [Android-Umfang und Grenzen](ANDROID.md)
+- **Android .38, Galaxy S22:** Fotosicherung, falscher Code, Wiederherstellung und erneutes Öffnen nach Prozessneustart mit erfundenem Foto. Quelle: Dokument 08 der Auditmappe. Kein .40-Update-/Altprofilnachweis auf diesem Handy.
+- **Windows 0.17.1 → 0.17.2:** Installation und Update im isolierten Windows-11-Gast. Dieser Nachweis gehört ausschließlich zu den damaligen MSI-Dateien. [Historischer Updatebericht](UPDATE-PRUEFUNG.md)
+- Frühere Browser-, Ubuntu- und Androidläufe gelten für die in ihren Berichten bezeichneten Pakete. Alte Versionsangaben sind keine aktuellen Plattformfreigaben.

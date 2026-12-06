@@ -1,0 +1,109 @@
+From 28fb0b72fea83545e7d0f58a3f9e94ae010b2811 Mon Sep 17 00:00:00 2001
+From: mzfr <github@mzfr.in>
+Date: Wed, 18 Nov 2026 17:25:06 +0800
+Subject: [PATCH] Clamp horizontal shifts to image storage
+
+---
+ src/rop.c    | 18 ++++++++----------
+ src/roplow.c | 21 ++++++++++++++++++++-
+ 2 files changed, 28 insertions(+), 11 deletions(-)
+
+diff --git a/src/rop.c b/src/rop.c
+index 27a6606e4..9ab2cba00 100644
+--- a/src/rop.c
++++ b/src/rop.c
+@@ -360,7 +360,8 @@ pixRasteropHip(PIX     *pixd,
+                l_int32  hshift,
+                l_int32  incolor)
+ {
+-l_int32   w, h, d, index, op;
++l_int32   w, h, d, index, op, fillwidth, x;
++l_int64   absshift;
+ PIX      *pixt;
+ PIXCMAP  *cmap;
+ 
+@@ -376,6 +377,9 @@ PIXCMAP  *cmap;
+ 
+     pixGetDimensions(pixd, &w, &h, &d);
+     rasteropHipLow(pixGetData(pixd), h, d, pixGetWpl(pixd), by, bh, hshift);
++    absshift = (hshift < 0) ? -(l_int64)hshift : hshift;
++    fillwidth = (l_int32)L_MIN(absshift, w);
++    x = (hshift > 0) ? 0 : w - fillwidth;
+ 
+     cmap = pixGetColormap(pixd);
+     if (!cmap) {
+@@ -386,10 +390,7 @@ PIXCMAP  *cmap;
+             op = PIX_CLR;
+ 
+             /* Set the pixels brought in at left or right */
+-        if (hshift > 0)
+-            pixRasterop(pixd, 0, by, hshift, bh, op, NULL, 0, 0);
+-        else  /* hshift < 0 */
+-            pixRasterop(pixd, w + hshift, by, -hshift, bh, op, NULL, 0, 0);
++        pixRasterop(pixd, x, by, fillwidth, bh, op, NULL, 0, 0);
+         return 0;
+     }
+ 
+@@ -398,12 +399,9 @@ PIXCMAP  *cmap;
+         pixcmapGetRankIntensity(cmap, 0.0, &index);
+     else  /* white */
+         pixcmapGetRankIntensity(cmap, 1.0, &index);
+-    pixt = pixCreate(L_ABS(hshift), bh, d);
++    pixt = pixCreate(fillwidth, bh, d);
+     pixSetAllArbitrary(pixt, index);
+-    if (hshift > 0)
+-        pixRasterop(pixd, 0, by, hshift, bh, PIX_SRC, pixt, 0, 0);
+-    else  /* hshift < 0 */
+-        pixRasterop(pixd, w + hshift, by, -hshift, bh, PIX_SRC, pixt, 0, 0);
++    pixRasterop(pixd, x, by, fillwidth, bh, PIX_SRC, pixt, 0, 0);
+     pixDestroy(&pixt);
+     return 0;
+ }
+diff --git a/src/roplow.c b/src/roplow.c
+index 768724410..0546561d2 100644
+--- a/src/roplow.c
++++ b/src/roplow.c
+@@ -2392,6 +2392,7 @@ rasteropHipLow(l_uint32  *data,
+                l_int32    shift)
+ {
+ l_int32    i;
++l_int64    bitshift;
+ l_uint32  *line;
+ 
+         /* clip band if necessary */
+@@ -2405,9 +2406,18 @@ l_uint32  *line;
+     if (y + h > pixh)
+         h = pixh - y;   /* clip to y + h = pixh */
+ 
++    bitshift = (l_int64)shift * depth;
++    if (bitshift >= 32LL * wpl || -bitshift >= 32LL * wpl) {
++        for (i = y; i < y + h; i++) {
++            line = data + i * wpl;
++            memset(line, 0, sizeof(l_uint32) * (size_t)wpl);
++        }
++        return;
++    }
++
+     for (i = y; i < y + h; i++) {
+         line = data + i * wpl;
+-        shiftDataHorizontalLow(line, wpl, line, wpl, shift * depth);
++        shiftDataHorizontalLow(line, wpl, line, wpl, (l_int32)bitshift);
+     }
+ }
+ 
+@@ -2444,6 +2454,15 @@ l_uint32  *lined, *lines;
+     lined = datad;
+     lines = datas;
+ 
++        /* If the shift moves all source pixels outside the destination,
++         * clear the destination without forming pointers outside either
++         * line. */
++    if ((l_int64)shift >= 32LL * wpld ||
++        -(l_int64)shift >= 32LL * wpls) {
++        memset(datad, 0, sizeof(l_uint32) * (size_t)wpld);
++        return;
++    }
++
+     if (shift >= 0) {   /* src shift to right; data flows to
+                          * right, starting at right edge and
+                          * progressing leftward. */

@@ -1,5 +1,297 @@
 # Änderungsprotokoll
 
+## 0.17.64 Alpha
+
+- Nativen Wiener-Netze-Transport als gesperrte Vorbereitung ergänzt: feste GET-Ziele, begrenzte Header/UTF-8/JSON-Antworten, Abbruch und getrennte, verschlüsselte Zugangsablage. Kein produktiver Socket-/Anmeldepfad und weiterhin keine Android-INTERNET-Berechtigung; die sichtbare App verwendet Beispiele.
+- Verspätete Wiener Abrufantworten können nach Sitzungsschluss nicht mehr in die Beispielhistorie schreiben. Speicher ohne einen passenden Abbruchvertrag verweigern diesen Schreibweg.
+- Synthetische Prüfungen durchlaufen den Transportcode, strenge JSON-Auswertung, verschlüsselten Zugang und vorhandene Tages-/Historienvalidierung. Last, Fehlerantworten, fremde Kontexte, manipulierte Daten, Fristen und simulierte unerlaubte Ziele sind Bestandteil der Prüfung.
+- Digitale Originalrechnungen vor einem späteren OCR-Training als Projektziel dokumentiert. [Prüfumfang und offene Grenzen](docs/PRUEFUNG-ANDROID-ANSCHLUSS-0.17.64.md).
+
+## 0.17.58 Alpha
+
+- Ungültige interne Abbruchsignale können den Import nicht mehr dauerhaft belegen. Auch fehlerhafte Listenermethoden verhindern die Bereinigung nicht; ein neuer Import bleibt möglich.
+- Keine Zwei-Minuten-Frist während der menschlichen Bildauswahl. Der native und Frontend-Watchdog starten erst bei aktiver Bildübernahme; alte oder wiederholte Verarbeitungssignale verlängern sie nicht.
+- Blockierende Provider-/MIME-Prüfungen laufen im begrenzten Hintergrundworker. Lokale Provider-, URI-, Berechtigungs-, Byte- und Pixelgrenzen sowie Abbruch und der getrennte OCR-Watchdog bleiben erhalten.
+- „Vorhandenes Bild auswählen“ steht direkt in der Android-Ersteinrichtung und öffnet die Dateiauswahl ohne Kameraumweg. Bestätigung bleibt vor dem Speichern erforderlich.
+- Der native OCR-Kern und vorhandene Speicherformate bleiben unverändert. [Prüfumfang und Nachweise](docs/PRUEFUNG-BILDIMPORT-0.17.58.md).
+- Der bereits gebundene interne Kandidat 0.17.57 wurde vor dem Handytest durch diese neue Version ersetzt und nicht öffentlich weitergegeben.
+
+## 0.17.56 Alpha
+
+- Alten nativen OCR-Kern ersetzt: selbst gebauter Tesseract 5.5.5 und Leptonica 1.87.0 mit sieben offiziellen Sicherheits-Backports. Tatsächliche Laufzeitversionen und reproduzierte JS-/WASM-Bytes werden geprüft.
+- Kleine eigene C-Schnittstelle für festes Rohmodell und begrenzte RGBA-Pixel. Keine nativen Bildcodecs, kein allgemeines Dateisystem, keine freien Konfigurations- oder Sprachmodellfunktionen; WASM-Linearspeicher maximal 256 MiB.
+- Quell-/Patch-/Werkzeugpins, Offline-Buildwerkzeug, vollständige Lizenzen und Runtime-Lock aufgenommen. Vendor-Veröffentlichung prüft die komplette neue Dateimenge vor dem Wechsel.
+- Vorhandene Haushalte, Sicherungsformate und Zugangsspeicher bleiben unverändert. Prüfung nur mit erfundenen Daten, keine echte API- oder öffentliche Sicherheitsfreigabe. [Nachweise](docs/PRUEFUNG-NATIVER-OCR-0.17.56.md).
+
+## 0.17.55 Alpha
+
+- Eigener enger OCR-Worker statt allgemeinem Tesseract.js-Worker. Nur festes deutsches RAW-Sprachmodell und frisch erzeugte, begrenzte RGBA-Pixel gelangen in den unveränderten Core; keine Modell-, Datei- oder URLfunktion für Benutzer.
+- Modell und WebAssembly werden vor Nutzung nach Länge und SHA256 geprüft. Komprimierte Bilder und gzip-Sprachdaten entfallen im nativen Erkennungspfad. Unbenutzter Worker und seine zusätzlichen npm-Laufzeitbestandteile werden nicht mehr mitgeliefert.
+- Ungültige Abbruchsignale können den OCR-Lock nicht mehr dauerhaft belegen. Worker-Antworten sind streng an Auftrag und Aktion gebunden, Deserialisierungsfehler werden behandelt und Diagnosen auf feste Fehlercodes begrenzt.
+- Keine Änderung bestehender Haushalte, Sicherungsformate oder Zugangsspeicher. Diese Eingangsbegrenzung behauptet keinen nativen Sicherheits-Patch des älteren Core-WASM.
+
+## 0.17.54 Alpha
+
+- Kurzer Fehlerhinweis direkt am Rettungscodefeld, damit er auch bei geöffneter Tastatur über der unteren Navigation lesbar bleibt. Die ausführliche Erklärung bleibt zusätzlich im Statusbereich erhalten.
+- Keine Änderung des Sicherungsformats oder der nativen Speicherung. Die vollständige Haushaltssicherung und die getrennte NÖ-Historie werden weiterhin ausdrücklich bestätigt.
+
+## 0.17.53 Alpha
+
+- Ein Fehler beim Entschlüsseln erscheint auch unmittelbar am Rettungscodefeld und bleibt bis zur Korrektur oder einem neuen Versuch erhalten. Die Fehlermeldung ist mit dem Eingabefeld verknüpft; ein Foto-Kompatibilitätsproblem erklärt keinen gültigen Code für ungültig.
+- Kleine Handyansichten und geöffnete Bildschirmtastaturen verdrängen die Erklärung dadurch nicht mehr allein in einen oberen Statusbereich. Speicherung und Wiederherstellung behalten ihre ausdrücklichen Bestätigungen.
+- Keine Änderung des Sicherungsformats, der nativen Zugangsspeicher oder der bestehenden Profile. Frühere Pakete bleiben unverändert; echte Betreiberzugänge bleiben gesondert freizugeben.
+
+## 0.17.52 Alpha
+
+- Zweites ausdrücklich synthetisches Beispielprofil für Netz Niederösterreich im bestehenden Android-Demoguide. Eigene feste Kennung, kanonische Beispieltage ohne Wiener API-Parser, verschlüsselte Ablage, Schlüsselalias und Job-ID.
+- Profilgebundene Sicherung und Wiederherstellung ohne freie Betreiber-/Pfadangaben. Alte Wiener v3-Sicherungen und ihr kanonischer Klartext bleiben unverändert lesbar; eigene Haushalte, Rechnungen und Fotos bleiben getrennt.
+- Die Willkommensseite liest und repariert keine Beispielhistorien. Ein bewusst geöffnetes Beispielprofil gleicht nur seine eigene zuvor freigegebene Automatik ab.
+- Beschleunigte Beispielprüfungen ersetzen keinen echten Betreiberzugang, keine real verstrichenen 14 Tage und keine vollständige Abnahme des Echtpiloten. Cloud bleibt getrennt.
+
+## 0.17.51 Alpha
+
+- Anschlusscheck im bestehenden Verbindungsassistenten: freiwillige Hinweise zu Konfiguration, angebotenen Werten und Übermittlung getrennt von tatsächlicher Freigabe und Verbindung. Keine neuen Haushaltsspeicherfelder oder unverschlüsselten Entwürfe.
+- Tageswerte werden nicht zu Viertelstunden, monatliche Bereitstellung nicht zum täglichen Vortagsabruf und eine Modellangabe nicht zum Echtzeitnachweis. Unbekannte und widersprüchliche Angaben bleiben verständlich offen.
+- Das vollständige aktive Android-Pilotziel bleibt in sechs Abnahmen dokumentiert. Die Application ist nach Nutzerrückmeldung weiterhin INACTIVE beziehungsweise ohne neue Antwort. Echte Anmeldung, Transport, eigene reale Abrufkette und Livepilot bleiben eigene offene Schritte; die Cloud bleibt getrennt. [Pilotplan](docs/ANDROID-PILOT.md).
+
+## 0.17.50 Alpha
+
+- Einfache, klar getrennte Offline-Freigabeübung mit Beispiel-Zählpunkt, bewusstem Bestätigen, wartender Antwort, Ablehnung, Abbruch, Ablauf und Widerruf. Keine echte Portal- oder EDA-Freigabe und kein neuer Netzwerkzugang.
+- Messwertqualität L1/gemessen, L2/Ersatzwert, L3/vorläufig und unbekannt bleibt von Vollständigkeit getrennt sichtbar und in Historie, CSV und verschlüsselter Sicherung erhalten. Qualitätskorrekturen mit unveränderter kWh werden übernommen.
+- Keine scheinbar sicheren Spitzen-, Nacht- oder Sparhinweise bei Lücken und nicht gemessenen Werten. Kein Kostenbetrag aus L3 oder unbekannter Qualität; der optionale Zusatzagent erhält solche Tage nicht.
+- Alte Direktstarter `Start-Handy.cmd` und `Start-Privater-Test.cmd` entfernt; `Start.cmd` öffnet die aktuelle lokale App. Historische Prototypen und ihre Prüfnachweise bleiben ausdrücklich abgegrenzt.
+- Österreichweite, lokale Entwicklung und eine mögliche Cloud-Ausgabe bleiben getrennte Ziele mit eigenen Daten-, Schlüssel- und Freigabegrenzen. Rechtliche und echte Betreiberabnahmen bleiben vor dem Echtbetrieb offen. [Umfang und Grenzen](docs/FREIGABE-UND-QUALITAET.md).
+
+## 0.17.47 Alpha
+
+- Drei Einrichtungs-Schritte und ein freiwilliger Vertrag; die OCR-Prüfung zählt als Bestätigung ohne erneuten gleichen Klick. Erweiterte Online-/P2P-Informationen bleiben erreichbar.
+- Einfacher Agent mit zunächst einem Hinweis, direkter Historienexport und aufgeräumter Sicherungseinstieg mit verständlichen Fehlern. Keine neuen Speicherformate oder Berechtigungen.
+- Speicherwahl nach Fehler wieder abwählbar, unklarer Schreibabschluss ehrlich benannt. Unverändertes kanonisches Laden vermeidet neue Schreibvorgänge; Fristenbereinigung bleibt wirksam.
+- Unterbrechungen und Fehlversuche in Browser und installierter Android-App mit ausschließlich erfundenen Daten geprüft. [Nachweise](docs/PRUEFUNG-ABLAUF-0.17.47.md).
+
+## 0.17.46 Alpha
+
+- Die getrennte gespeicherte Android-Beispielhistorie erhält einen eigenen verschlüsselten Sicherungstyp mit Vorschau, Rettungscode und bestätigter Übernahme. Verbrauchstage, Vergleichswerte, Qualität und Lücken bleiben erhalten; Zugangsdaten, Geräteschlüssel und tägliche Freigaben werden nicht übertragen.
+- Der Willkommens-Gerätewechsel erkennt den Sicherungstyp vor jedem Haushaltszugriff. Neue Ziele bleiben pausiert; abweichende vorhandene Verläufe werden nicht überschrieben und identische Wiederholungen schreiben nicht erneut.
+- Native Importprüfung bindet die Bestätigung an Nutzlast, Zielrevision, Besitzer, Vorschaufrist und Wiener Kalendertag. Die 30-Tage-Frist gilt auch für Vergleichswerte.
+- Zwei getrennte Wegwerf-Androidgeräte prüfen tatsächliche WebCrypto-/Keystore-Sicherung, Fehlversuche, Profiltrennung, Wiederholung und Prozessneustart mit Beispieldaten. Echte API-Zugänge und INTERNET bleiben gesperrt. [Prüfumfang und Grenzen](docs/PRUEFUNG-HISTORIENSICHERUNG-0.17.46.md).
+
+## 0.17.43 Alpha
+
+- Android erhält einen getrennten nativen Wiener-Netze-Beispielanschluss mit begrenzter Datenprüfung und ausdrücklicher Zählpunktauswahl. Ein dreistufiger Assistent übergibt die künstlichen Ergebnisse an die bestehende Übersicht und den lokalen Agenten.
+- Native und JavaScript-Sitzungen widerrufen alte Besitzer und verspätete Ergebnisse. Ein erteilter nativer Begin-Token wird auch bei sofortigem oder reentrantem Schließen gezielt beendet. Ein fehlgeschlagener Demo-Aufbau kehrt zur Willkommensseite zurück.
+- Die Android-Demo liest frühere Anschlussangaben erst nach bewusstem Klick unter Daten, zeigt dort nur die gekürzte Zählpunktkennung und übernimmt sie nicht in die Beispielübersicht.
+- Neue JVM-, JavaScript-, Browser- und optionale MainActivity-Instrumentierungsfälle prüfen diese Grenzen. Das Manifest enthält weiterhin kein INTERNET; echte Schlüsselablage, Anmeldung und Hintergrundabrufe sind weitere Etappen.
+
+## 0.17.42 Alpha
+
+- Der Wiener-Netze-Anschluss verarbeitet `zaehlpunktnummer` und den bisherigen Alias `zaehlpunkt`. Bei doppelten, ungültigen oder widersprüchlichen Kennungen wird keine Auswahl übernommen. Ein streng begrenzter `$rootArray`-Wrapper wird neben Listen und Einzelobjekten unterstützt; seine tatsächliche Verwendung beim Anbieter bleibt unbestätigt.
+- Synthetische Vertragstests prüfen Zählpunktformen, Metadatensparsamkeit und Fehlergrenzen. Ein plattformübergreifender Python-/JavaScript-Test führt den künstlichen Abruf bis zur lokalen Agentenauswertung, einschließlich Zeitumstellung, Lücken und unbestätigter Qualität.
+- Die inzwischen vorliegenden API-Unterlagen sind eingeordnet. Der persönliche Support-Verknüpfungsweg und die offenen Bedingungen für öffentliche native Apps werden getrennt geführt. Ein verbindliches Ziel mit Abnahmekriterien beschreibt die weiteren Schritte bis zum API-Betrieb für viele Haushalte.
+- Echte Zugänge, Tokenverfahren, Android-Netzberechtigungen und historische Pakete bleiben durch diesen lokalen Schritt unverändert.
+
+## 0.17.41 Alpha
+
+- Die sechs zusätzlichen Ziele für einen verlässlichen öffentlichen Alltagseinsatz erhalten einen verbindlichen Etappen- und Abnahmeplan. Plattform- und Freigabeunterlagen trennen den aktuellen Quellstand von historischen Paketnachweisen.
+- Ein begrenzter lokaler Beispielkoordinator bereitet tägliche Abrufe und das Nachholen fehlender Tage vor, mit Offline-Status, Wartezeiten, Zeitumstellung und Widerruf verspäteter Antworten. Echte Betreiberzugänge und Android-Hintergrundarbeit bleiben separate Aufgaben.
+- Für den Wiener-Netze-Anschluss sind die noch fehlenden technischen Unterlagen und ein nicht versandter Anfragetext festgehalten. Die vorhandene Freigabemitteilung ersetzt keine API-Spezifikation.
+
+## 0.17.40 Alpha
+
+- Ein späterer Abbruch einer Sicherung nach dem Gerätewechsel bewahrt die eigene Haushaltssitzung. Der direkte Rückweg zur Startseite gilt für die noch unbestätigte erste Wiederherstellung.
+- Zwei zusätzliche Ablaufprüfungen decken erneutes Öffnen, Abbrechen und Android-Zurück mit wiederhergestellten Sitzungsdaten ab.
+
+## 0.17.39 Alpha
+
+- Der Android-Gerätewechsel startet direkt mit drei ruhigen Schritten: Datei, Rettungscode und geprüfte Übernahme. Zusatzinformationen sind einklappbar; die Speicherwahl bleibt ausdrücklich.
+- Der Abbruch führt sicher zur Startseite, ein abgeschlossener Import zur eigenen Übersicht. Bestätigungs- und Teilfehlerhinweise bleiben sichtbar.
+- Unbestätigte Wiederherstellung normalisiert vorhandene Haushaltsdaten nur im Arbeitsspeicher; ein verspäteter Fehler einer alten Sitzung beeinflusst keine neuere Sitzung.
+
+## 0.17.38 Alpha
+
+- Die native Sicherungsdateiprüfung scannt große Fotodateien begrenzt und linear. Verschlüsselungs- und Dateifehler erhalten getrennte verständliche Meldungen.
+
+## 0.17.37 Alpha
+
+- Android-Fotoimporte koordinieren den Speicher auch über Activity-Wechsel hinweg; große Sicherungsantworten erhalten eine begrenzte Fehlerbehandlung bei Speichermangel.
+
+## 0.17.36 Alpha
+
+- Android-Haushaltssicherungen enthalten jetzt auch die verschlüsselt abgelegten Zählerfotos und ihre Metadaten. Alte Sicherungen bleiben lesbar.
+- Die Wiederherstellung zeigt den Fotoumfang vor der Bestätigung, prüft Kapazität und Bestand, ergänzt neue Fotos und überspringt vorhandene Kopien. Ein unbestätigter Fototeil wird ausdrücklich angezeigt.
+
+## 0.17.35 Alpha
+
+- Android-Ersteinrichtung blendet den neuen Zählerscan auch im zweiten Einrichtungsschritt sichtbar ein. 0.17.34 bleibt ein separat gekennzeichnetes lokales Prüfpaket.
+
+## 0.17.34 Alpha
+
+- Android erhält im Stromanschluss-Assistenten eine lokale Erkennung von QR- und Strichcodes mit Bestätigung erkannter Anschlussangaben.
+- Zählerfotos können nach Bestätigung verschlüsselt auf dem Gerät aufbewahrt und als ausgewählter PDF-Beleg exportiert werden.
+
+## 0.17.33 Alpha
+
+- Die Übersicht zeigt Tagesverbrauch, Messintervalle, Datenstand und Energiegemeinschaft in dieser Reihenfolge.
+- Der Vertrag beginnt mit dem lokalen Rechnungsscan. Die manuelle Eingabe ist in der erweiterten Ansicht verfügbar.
+- Die Anschluss- und Vertragsauswahl enthält getrennte österreichische Verzeichnisse für Netz und Lieferung.
+
+## 0.17.32 Alpha
+
+- Beim Wechsel von der einfachen zur erweiterten Ansicht erscheinen die ergänzenden Hinweise wieder.
+
+## 0.17.31 Alpha
+
+- Die erweiterte Datenansicht exportiert eigene Viertelstundenwerte aus einem gewählten Zeitraum als lokale CSV.
+- Ein einzelner Einstieg führt in der einfachen Ansicht vom Beispiel oder der leeren Übersicht zu den eigenen Daten oder zur Einrichtung.
+
+## 0.17.30 Alpha
+
+- Die Android-Übersicht verwendet auch im Liniendiagramm dieselben Datumsfarben wie die übrigen Verbrauchsdiagramme.
+
+## 0.17.29 Alpha
+
+- Diagramme kennzeichnen den Vortag grün und den heutigen Verlauf hortensienblau. Momentanleistung und Verbrauchsanzeige stehen in Weiß.
+
+## 0.17.28 Alpha
+
+- Die Tabletansicht einer Lesestation lässt zwischen Live-Netzbezug in Watt und abgeschlossenen Viertelstunden in kWh wechseln. Die Tagesansicht erklärt unter **Daten**, welche Messwerte dort zur Verfügung stehen.
+
+## 0.17.27 Alpha
+
+- Die Daueransicht zeigt die simulierten Stromflüsse von PV-Anlage, Haushalt, Batteriespeicher und Netz. Die vier Kacheln erklären den jeweiligen Stromfluss. Uhrzeit und Speicher lassen sich für den Vergleich umstellen.
+
+## 0.17.26 Alpha
+
+- Die Android-Oberfläche verwendet ein dunkles Violett-Grün-Farbschema mit weißer Schrift. Violette und grüne Diagrammlinien bleiben durch ihre Linienform unterscheidbar.
+
+## 0.17.25 Alpha
+
+- Neue Android-Profile und die Demo öffnen in der einfachen Ansicht. Am unteren Ende jedes Bereichs lassen sich Simulation, API, Netztarife, P2P und zusätzliche Vertragsfelder über **Erweiterte Ansicht** einblenden.
+
+## 0.17.24 Alpha
+
+- Die Android-Ersteinrichtung zeigt drei Schritte: Vertrag, Stromanschluss und Speicherwahl. Vertrag und Anschluss lassen sich später ergänzen. Nach dem Speichern führt der lokale Einstieg direkt zur eigenen Übersicht.
+
+## 0.17.23 Alpha
+
+- Die lokale Android-Ersteinrichtung beginnt beim Vertragsscan und führt danach zur Anschlussvorbereitung. Der Datenstand steht in der Verbrauchsübersicht.
+- Der Agent bietet eine interaktive PV-Simulation und getrennte Hinweise für einen Netzbetreiber-Zugang und einen Zusatzagenten.
+- Unter **Daten** erklärt die App P2P und Energiegemeinschaften mit den geprüften Fristen und Hinweisen zu Netzentgelten.
+
+## 0.17.22 Alpha
+
+- Android bietet im Reiter **Vertrag** eine lokale Texterkennung für Fotos. Erkannte Vertragsfelder lassen sich auswählen, im Formular prüfen und anschließend bewusst speichern.
+
+## 0.17.21 Alpha
+
+- Die Android-Übersicht zeigt das Haus mit Garten, Photovoltaik und Batteriespeicher direkt beim Verbrauch. Die Daueransicht zeigt weiterhin die simulierten Stromflüsse.
+- Der Reiter **Vertrag** ist auch in der Android-Demo sichtbar. Er zeigt erfundene Angaben und führt bei Bedarf zur getrennten lokalen Vertragsansicht.
+
+## 0.17.20 Alpha
+
+- Die Android-Startseite bietet den lokalen Einstieg, die Demo und den direkten Weg zur verschlüsselten Sicherung. Online-Konto, Passwort-Hilfe und Energiegemeinschaft sind als geplante Möglichkeiten sichtbar.
+
+## 0.17.19 Alpha
+
+- Android öffnet beim Start eine Willkommensseite. Von dort geht es zur Einrichtung oder bewusst in die Verbrauchsübersicht mit Beispieldaten.
+
+## 0.17.18 Alpha
+
+- Die Android-Einrichtung zeigt bestätigte Anschlussangaben beim Neustart und führt zu Rechnung oder manueller Auswahl.
+- Die Suchhilfe enthält 20 Netzbetreiber. Der optionale Tarifnachschlag zeigt belegte Werte für 14 Netzgebiete vom 1. April bis 31. Dezember 2026.
+- Browser und PWA speichern neue Haushaltsprofile dauerhaft nur mit App-Verschlüsselung. Die Browser-Sitzung ohne Passkey arbeitet im RAM.
+- Die eigene Android-Kamera übergibt das Bild zur lokalen Texterkennung im Arbeitsspeicher.
+- Der Pilotplan beschreibt Verantwortlichkeit, sichere Datenfreigabe und die Prüfung der CRA-Ausnahme im vorgesehenen Betriebsmodell.
+
+## 0.17.16 Alpha
+
+- Beispielsicherungen enthalten sieben aufeinanderfolgende Wiener Kalendertage, auch bei der Zeitumstellung.
+- Android erklärt den richtigen Einstieg für eine Haushaltssicherung und schützt offene Entwürfe beim Verlassen der eigenen Übersicht.
+- Der Nachtversuch wertet den Starttag nicht als Nacht nach der Änderung.
+- Windows zeigt den Tagesverbrauch weiter oben und hält das Diagramm bei großer Schrift lesbar.
+
+## 0.17.15 Alpha
+
+- Ein dauerhaft sichtbarer Datenstand nennt Beispielbetrieb oder eigenen Messtag, Alter und Vollständigkeit; eine vorhandene Historie wird nicht mit einer aktiven Verbindung verwechselt. Die Auswahl älterer Tage bleibt korrekt erhalten.
+- Die neu ausgewählte verschlüsselte Sicherungsdatei lässt sich mit dem Rettungscode getrennt prüfen: Entschlüsselung und Modellprüfung ohne Profilzugriff, Vorschautoken oder Übernahme. Beim direkten Prüfen nach dem Speichern wird die Datei mit dem Fingerabdruck der erstellten Sicherung verglichen.
+- Der Gerätewechsel führt durch Datei, Code, Inhaltsbestätigung und ausdrückliche Speicherwahl. Unbestätigte, verspätete oder nach zwischenzeitlichen Änderungen eingehende Speicherentscheidungen werden verworfen. Ein Prüfergebnis erteilt keine Zustimmung zur Wiederherstellung.
+- Vertragsfelder und Modellgrenze sind auf 200 Zeichen abgestimmt; die Grenze und Fehler werden verständlich erklärt. Windows zeigt den Beispiel-Datenstand samt Datum ausdrücklich an.
+- Native Instrumentierung für Household-v2, Keystore, AtomicFile, CAS und echte JS-Bridge ergänzt. Leerer Wegwerf-Emulator wird vor jeder Mutation geprüft; Altprofil-Canaries sind ausschließlich neu erzeugte Testdaten. Kein automatischer Zugriff auf Nutzergeräte. [Lokaler Test](docs/LOKALER-TEST-0.17.15.md)
+
+## 0.17.14 Alpha
+
+- Android erhält eine bewusst geöffnete eigene Haushaltsübersicht mit separater verschlüsselter Ablage und eigenem Keystore-Schlüssel. Der Start und die Beispielansicht lesen weiterhin keine eigenen oder älteren Haushaltsprofile; es gibt keine automatische Migration.
+- Die verschlüsselte Android-Haushaltssicherung enthält nun Verbrauchstage, Vertragsdaten, Einstellungen und bestätigte Anschlussangaben. Vollständige Sicherungen sind zwischen Browser und neuer Android-Übersicht austauschbar; die 30-Tage-Speicherfrist wird bei der Wiederherstellung erneut angewandt.
+- Native Schreib- und Löschvorgänge prüfen die Speicherrevision; veraltete Besitzer, zwischenzeitliche Änderungen und Fehler entwerten frühere Bestätigungen. Das Abschalten dauerhafter Speicherung und das Verlassen einer ungespeicherten eigenen Sitzung verlangen eine Rückfrage.
+- Gerätewechsel zuerst mit erfundenen Haushalten und echter Dateiverschlüsselung geprüft, einschließlich Vertrags-/Preisänderung über die Oberfläche und erneuter lokaler Agent-Auswertung. Keine Cloud-Verbindung oder automatische neue Messwertquelle ergänzt. Physische Android-Keystore-, Datei- und Updatetests bleiben offen. [Anleitung](docs/SICHERUNG.md)
+
+## 0.17.13 Alpha
+
+- Geführte verschlüsselte Sicherung mit zufälligem Rettungscode, eigener Dateiauswahl, Vorschau und Bestätigung vor der Wiederherstellung. Unverschlüsselter JSON-Download der Tagesansicht durch das neue Format ersetzt.
+- Browser-Tagesprofil und separate Android-Anschlussvorbereitung haben ausdrücklich verschiedene Sicherungsumfänge. Demo-Wiederherstellung verändert keinen persönlichen Haushalt und berechnet ihren Verbrauch aus den entschlüsselten Beispieldaten. Windows-Beispielseite bietet dieselbe Übung.
+- Bei verlorenem Browser-Passkey lässt sich eine vollständige Haushaltssicherung mit einem neuen Passkey schützen. Ein zweiter gleichzeitig gültiger Passkey ist weiterhin offen. Teilweise Anschlussdateien dürfen am gesperrten Einstieg keine vorhandene Historie ersetzen.
+- Bestätigungen sind befristet und an den Zustand des Zielprofils gebunden. Auch Änderungen mit anschließendem Zurückändern, Abbruch beim Verschlüsseln und verspätete Datenantworten werden berücksichtigt.
+- Offline-Gerätewechsel mit erfundenen Daten, echten Kryptofunktionen und getrennten Browserprofilen geprüft. Native Android-Dateidialoge, physische Geräte, reale Passkey-Anbieter und iPadOS bleiben gesonderte Nachtests. [Anleitung](docs/SICHERUNG.md) · [Kryptografie und Grenzen](docs/BACKUP-KRYPTO.md)
+
+## 0.17.12 Alpha
+
+- Lastprüfung der Rechnungserkennung: wiederholte Normalisierung derselben langen OCR-Zeile beseitigt; begrenzte Kandidatenauswahl und Bestätigungspflicht bleiben erhalten.
+- Reproduzierbare lokale Angriffs-/Lastsimulationen und Tablet-Browsertests ergänzt. Keine Freigabe für native iPadOS-Nutzung oder echte Kamera abgeleitet.
+- Umsetzungsstand der acht Komfortziele und Android-Anschlussvorbereitung in der Dokumentation berichtigt.
+
+## 0.17.11 Alpha
+
+- Stromrechnung lokal fotografieren oder als JPG/PNG/WebP auswählen; gebündelte Offline-OCR mit Prüfung und ausdrücklicher Bestätigung vor der Übernahme von Zählpunkt und Netzbetreiber.
+- Separate Anschlussvorbereitung statt automatischer Profil-/Zählerbindung. Android erhält eine eigene Kamera und einen getrennten verschlüsselten Speicher ohne Zugriff auf Altprofile.
+- Bildgrenzen, Abbruch, Worker-Zeitlimit und Löschung der temporären Aufnahme; keine Cloud-OCR. Gerätetests bleiben offen. [Ablauf, Speicher und Grenzen](docs/RECHNUNGSFOTO.md).
+
+## 0.17.10 · Einfache Übersicht und begleiteter Nachtverbrauchsversuch
+
+- Drei Aussagen zeigen den gewählten Verbrauchstag, einen echten Vergleich zweier Siebentageszeiträume und einen lokalen Hinweis. Fehlende Messwerte, unbestätigte Qualität und unterschiedlich lange Zeiträume durch die Zeitumstellung verhindern irreführende Vergleiche.
+- **Einfach anzeigen** bietet größere Schrift und einen bei Bedarf erreichbaren Verlauf. Die Browser-Haushaltsansicht speichert die Wahl nur im bereits gewählten Profilspeicher; eigenständige Demos behalten sie ausschließlich für die Sitzung.
+- Der freiwillige Nachtverbrauchsversuch vergleicht 00–05 Uhr an sieben vollständigen Tagen davor und sieben Tagen danach. Persönlicher Start erst mit vollständiger Vorherwoche. Im Beispiel wird ein eigener erfundener Zeitraum durchgespielt. Ein Mitternachtswechsel zwischen Prüfung und Startdatum ist durch eine Regression abgesichert.
+- Start und Beenden eines geschützten persönlichen Versuchs verwenden dieselbe verschlüsselte Commit-Grenze wie andere Profiländerungen. Es werden nur Art und Startdatum gespeichert; keine zusätzliche Messwerthistorie, keine neue Übertragung an den Zusatzagenten. [Bedienung und Grenzen](docs/KOMFORT.md)
+
+## 0.17.9 · Verbindungsassistent für österreichische Netzbetreiber
+
+- Ein geführter Ablauf verbindet Betreiberwahl, bewusste Prüfung der in dieser App verfügbaren Datenwege und einen verständlichen nächsten Schritt. Die Prüfung arbeitet mit dem gebündelten Funktionsstand und baut selbst keine Verbindung zum Netzbetreiber auf.
+- Die Auswahl berücksichtigt Betreiber aus allen neun Bundesländern sowie unbekannte und weitere lokale Betreiber. Quellen und Prüfdatum stehen im Betreiberverzeichnis. Eine Listung bedeutet noch keine fertige Datenanbindung.
+- Windows-Beispielseite und gemeinsame Android-/Browser-Oberfläche verwenden dieselbe Prüfung. Die nativen Demos bleiben bei Beispieldaten. Die Auswahl im Assistenten verändert kein Haushaltsprofil.
+- Weitere vereinfachende Funktionen sind als Projektziele mit Abnahmekriterien festgehalten. [Ziele](docs/PROJEKTZIEL.md#bequeme-einrichtung-und-nutzung-in-ganz-österreich)
+
+## 0.17.8 · Freiwilliger Passkey für das lokale Browserprofil
+
+- Die Browser-Tagesansicht kann ein lokales Haushaltsprofil nach Bestätigung mit einem PRF-fähigen Passkey verschlüsselt speichern und entsperren. [Anmeldung und Gerätegrenzen](docs/ANMELDUNG.md)
+- ID Austria und die EUDI-Wallet sind mögliche spätere Dienste für ein separates Online-Konto. Die Beispieldemos benötigen weiterhin kein Konto.
+
+## 0.17.7 · Daueransicht für Verbrauch und Erzeugung
+
+- Die Stromübersicht öffnet auf Wunsch eine Daueransicht mit dem Hausmotiv. Im Dach spiegelt sich die Sonne auf den Photovoltaikmodulen.
+- Die lokale Simulation zeigt Verbrauch in Weiß und Erzeugung in Grün. Lila kennzeichnet den Verbrauch in der entsprechenden Viertelstunde des Vortags. Die Animation lässt sich pausieren.
+
+## 0.17.6 · Photovoltaik und Batteriespeicher in der Hausansicht
+
+- Die Illustration zeigt Photovoltaikmodule auf dem Dach und einen Batteriespeicher mit sichtbarem Anschlusskabel im Garten. Zahlen und Kurven zeigen weiterhin den Stromverbrauch.
+
+## 0.17.5 · Haus und Garten in der Stromübersicht
+
+- Auf Windows und Android stehen die Verbrauchswerte auf einer eigens für die App gestalteten Hausansicht. Die Illustration wird vom Gerät geladen. Violett bezeichnet den gewählten Beispieltag, Grün den Vergleich mit der Vorwoche.
+
+## 0.17.4 · Verbrauchsübersicht für Windows und Android
+
+- Die Offline-Demo zeigt den Tagesverbrauch und die violette Viertelstundenkurve des Beispielhaushalts zusammen. Die Hinweise des Energie-Agenten sind von dort erreichbar.
+
+## 0.17.3 · Vorbereitung der signierten Demo
+
+- Eigene Freigabesignierung und gemeinsames Versionsregister für Windows und Android vorbereitet. Für Android ist 17003 der nächste Versionscode.
+- Der frühere Windows-Download 0.17.1 wurde zurückgezogen. Die Geräteanleitung verwendet die archivierten Originalpakete für den Nachtest von 0.17.2. [Gerätetests](docs/UPDATE-PRUEFUNG.md)
+
+## 0.17.2 · Lokaler Korrekturstand der Offline-Demos
+
+- Die Android-Demo arbeitet unabhängig vom gespeicherten Haushaltsprofil. Vertragsbearbeitung und Profillöschung sind im Demo-Einstieg entfernt.
+- Der freiwillige Zusatzagent verwendet nur Tagesverbrauch und zwei Intervallanzahlen. Die Oberfläche nennt die drei Angaben vor dem Aufruf.
+- Der neue Windows-ProductCode und der Android-Versionscode 17002 unterscheiden die Korrektur von 0.17.1. [Befunde, Prüfungen und offene Punkte](docs/SECURITY-REVIEW.md)
+
 ## v0.17.1-alpha.3 · Windows-Demo
 
 Der Installer für Windows 11 x64 öffnet einen fest erzeugten Beispieltag mit 96 Viertelstundenwerten im Standardbrowser. Auch die Agentenhinweise bezeichnen die 7,56 kWh als Verbrauch des Beispielhaushalts. Das unsignierte Paket installiert acht Dateien, funktioniert offline und enthält keinen Portalzugang. [Release-Notizen](docs/ALPHA-0.17.1-alpha.3.md)

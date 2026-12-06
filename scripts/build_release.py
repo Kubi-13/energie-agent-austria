@@ -21,9 +21,10 @@ def archive_bytes(root: Path, files: list[Path], version: str) -> bytes:
             info.external_attr = 0o100644 << 16
             info.compress_type = zipfile.ZIP_DEFLATED
             data = file.read_bytes()
-            # Match .gitattributes; ZIP bytes do not depend on Windows checkout
-            # line endings. PNGs are the only binary files in this source release.
-            if file.suffix.lower() != ".png":
+            # Match .gitattributes. Vendored OCR bytes, including compressed
+            # language data and original licenses, must keep their pinned hashes.
+            preserve = file.relative_to(root).as_posix().startswith(("dist/vendor/invoice-ocr/", "android/vendor/zxing-core/", "native/ocr/"))
+            if not preserve and file.suffix.lower() not in {".png", ".gz", ".wasm"}:
                 data = data.replace(b"\r\n", b"\n")
                 if file.suffix.lower() == ".cmd":
                     data = data.replace(b"\n", b"\r\n")

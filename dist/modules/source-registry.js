@@ -22,7 +22,7 @@
       url: "https://smartmeter-web.wienernetze.at/"})
   ]);
   const byId = new Map(definitions.map(value => [value.id, value]));
-  const runtimes = Object.freeze(["browser", "android", "windows-private"]);
+  const runtimes = Object.freeze(["browser", "android", "windows-demo", "windows-private"]);
   const adapterKeys = ["getDay", "listDates", "isAuthorized"];
   const dayKeys = ["date", "timeZone", "start", "end", "expectedIntervals", "intervals", "receivedIntervals", "missingIntervals", "complete", "demo"];
   const rowKeys = ["start", "end", "kwh", "quality"];
@@ -85,8 +85,7 @@
       expectedIntervals: value.expectedIntervals, intervals, receivedIntervals: value.receivedIntervals,
       missingIntervals: value.missingIntervals, complete: value.complete};
     try {
-      if (!root.EnergyDayAnalysis || typeof root.EnergyDayAnalysis.summarize !== "function") throw new Error();
-      root.EnergyDayAnalysis.summarize(day);
+      root.EnergyDayAnalysis.validateDay(day);
     } catch (_) { throw failure("invalid-day"); }
     // Strip every metadata field. Provenance lives only in the outer envelope,
     // created by this registry from the chosen source, never copied from a row.

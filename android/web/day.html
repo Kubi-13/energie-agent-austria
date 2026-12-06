@@ -5,23 +5,82 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark">
-  <meta name="Content-Security-Policy" http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="Content-Security-Policy" http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Energie Agent Austria · Android-Test</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="day.css">
   <script defer src="modules/day-analysis.js"></script>
+  <script defer src="modules/comfort-analysis.js"></script>
   <script defer src="modules/agent-port.js"></script>
   <script defer src="modules/source-registry.js"></script>
+  <script defer src="modules/example-scenarios.js"></script>
+  <script defer src="modules/daily-read.js"></script>
+  <script defer src="modules/wienernetze-demo.js"></script>
   <script defer src="modules/operator-directory.js"></script>
   <script defer src="modules/meter-catalog.js"></script>
+  <script defer src="modules/connection-readiness.js"></script>
+  <script defer src="modules/net-tariff.js"></script>
   <script defer src="modules/local-store.js"></script>
   <script defer src="modules/local-service.js"></script>
+  <script defer src="modules/flow-demo.js"></script>
+  <script defer src="modules/invoice-parser.js"></script>
+  <script defer src="modules/invoice-ocr.js"></script>
+  <script defer src="modules/invoice-view.js"></script>
+  <script defer src="modules/backup-crypto.js"></script>
+  <script defer src="modules/backup-data.js"></script>
+  <script defer src="modules/backup-port.js"></script>
+  <script defer src="modules/backup-view.js"></script>
+  <script defer src="modules/consent-flow.js"></script>
   <script defer src="modules/local-view.js"></script>
-  <script defer src="android-platform.js"></script>
+  <script defer src="modules/meter-documents-view.js"></script>
+  <script defer src="invoice-platform.js"></script>
+  <script defer src="backup-platform.js"></script>
+  <script defer src="household-platform.js"></script>
+  <script defer src="meter-documents-platform.js"></script>
+  <script defer src="wienernetze-platform.js"></script>
+  <script defer src="example-platform.js"></script>
+  <script defer src="history-backup-platform.js"></script>
   <script defer src="android-boot.js"></script>
 </head>
-<body>
-  <main id="day-root" tabindex="-1"><h1>Energie Agent Austria</h1><p>Die Android-Ansicht wird geöffnet …</p></main>
+<body class="android-demo">
+  <main id="day-root" tabindex="-1">
+    <section id="android-welcome" aria-labelledby="android-welcome-title">
+      <img src="icon.svg" width="56" height="56" alt="">
+      <h1 id="android-welcome-title" tabindex="-1">Willkommen bei Energie Agent Austria</h1>
+      <p>Wie möchtest du starten?</p>
+      <div class="android-welcome-actions">
+        <button id="android-welcome-setup" class="ed-button ed-primary" type="button">Lokal auf diesem Gerät</button>
+        <button id="android-welcome-example" class="ed-button" type="button">Mit Beispieldaten ausprobieren</button>
+        <button id="android-welcome-backup" class="ed-button" type="button">Gerät wechseln · Sicherung öffnen</button>
+      </div>
+      <p class="ed-note">Ohne Konto. Deine Angaben bleiben auf diesem Gerät.</p>
+      <p class="ed-status" id="android-welcome-status" role="status" hidden></p>
+      <label class="el-check el-simple-control" for="android-welcome-advanced">
+        <input id="android-welcome-advanced" type="checkbox" autocomplete="off" aria-controls="android-welcome-planned" aria-expanded="false">
+        <span>Erweiterte Ansicht</span>
+      </label>
+      <div class="android-welcome-planned" id="android-welcome-planned" hidden>
+        <details id="android-local-help">
+          <summary>Was bleibt nach dem Schließen erhalten?</summary>
+          <p>Am Ende der Einrichtung entscheidest du, ob deine bestätigten Angaben verschlüsselt gespeichert werden. Nach einem Neustart öffnest du sie mit „Lokal auf diesem Gerät“. Nicht gespeicherte Eingaben musst du nach einem vollständigen Schließen erneut eingeben.</p>
+          <p>Die Beispielansicht bleibt von deinen eigenen Angaben getrennt.</p>
+        </details>
+        <details id="android-online-entry">
+          <summary>Online-Konto (Cloud) · geplant</summary>
+          <p>Die Online-Anmeldung ist in dieser Version noch nicht verfügbar.</p>
+          <details id="android-online-recovery">
+            <summary>Passwort vergessen?</summary>
+            <p>Sobald Online-Konten verfügbar sind, kannst du den Link zum Zurücksetzen an deine Konto-E-Mail anfordern. Für eine lokale Sicherung brauchst du stattdessen ihren Rettungscode.</p>
+          </details>
+        </details>
+        <details id="android-community-entry">
+          <summary>Energiegemeinschaft (P2P) · geplant</summary>
+          <p>Hier kannst du später eine Gemeinschaft verbinden. Vor der Freigabe siehst du, wer welche Daten erhält. Du entscheidest, ob du zustimmst.</p>
+        </details>
+      </div>
+    </section>
+    <div id="android-workspace" hidden></div>
+  </main>
   <footer class="ed-footer">v@@VERSION@@ · Android-Test · lokal und quelloffen</footer>
   <noscript>Die Verbrauchsansicht benötigt JavaScript.</noscript>
 </body>

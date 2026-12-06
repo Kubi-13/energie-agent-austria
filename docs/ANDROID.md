@@ -1,30 +1,36 @@
-# Android-Testversion 0.17.1
+# Android-App und archivierte Testnachweise
 
-Der Android-Quellstand ergänzt die gemeinsame Oberfläche um eine eigenständige App-Hülle. Das Paket heißt **`Energie-Agent-Austria-Android-0.17.1-test.apk`** und erscheint auf dem Gerät als **Energie Agent Austria**. Es ist kein Play-Store-Produkt und noch keine für den Alltag freigegebene Version.
+## Aktueller belegter Stand · 5. Dezember 2026
 
-Die Oberfläche und ihre Rechenmodule werden in das APK eingebunden. Für den Start auf dem Handy oder Tablet sind weder Python noch ein laufender Rechner oder ein Webserver nötig. Die App verwendet die System-WebView des Geräts; die Programmdateien kommen aus dem Paket.
+Letztes im isolierten Android-Emulator geprüftes Paket: **0.17.47-test / 17047**. 35 native Basisfälle und fünf zusätzliche Unterbrechungsfälle bestanden; [zugeordneter Nachweis und Grenzen](PRUEFUNG-ABLAUF-0.17.47.md). Die Startseite bietet drei Wege, weitere geplante Möglichkeiten erst erweitert. Die Einrichtung führt über Anschluss, Bestätigung und Übersicht; der Vertrag bleibt freiwillig mit Rechnungsscan zuerst. [Aktuelle Anleitung](ANLEITUNG.md). Echte Betreiberzugänge bleiben gesperrt, das Manifest enthält kein INTERNET. CAMERA wird bei Bedarf angefragt; ACCESS_NETWORK_STATE und RECEIVE_BOOT_COMPLETED unterstützen ausschließlich den beschriebenen Beispielbetrieb. Die getrennte Historiensicherung und täglichen Aufgaben bleiben auf ihren Beispielumfang begrenzt.
 
-## Was dieser Teststand kann
+0.17.38 wurde mit erfundenem Zählerfoto auf dem Galaxy S22 geprüft. 0.17.40 stellte die dabei erstellte verschlüsselte Fotosicherung auf einem getrennten Android-16-Emulator wieder her: falscher Code abgewiesen, Bestätigung erforderlich, Foto nach Prozessneustart lesbar, erneuter Import ohne Duplikat. Ein Rückexport enthielt identische JPEG-Bildbytes und Metadaten mit einer neuen internen Foto-ID. Die konkreten Ergebnisse liegen in der Desktop-Projektmappe unter **Gerätewechsel im Emulator 0.17.40**. Ein zweites physisches Handy und TalkBack-Abnahme bleiben offen.
 
-- Vier Bereiche: **Übersicht**, **Vertrag**, **Agent** und **Daten**.
-- **Verbindungsmöglichkeiten prüfen:** Netzbetreiber und optionales Zählermodell auswählen, auch mit „Modell weiß ich nicht“. Unter **Netzbetreiber finden** stehen eine lokale Namenssuche und alle neun Bundesländer als freiwillige Sortierhilfe bereit. Die Hilfe beschreibt verfügbare Wege und deren Grenzen; sie verbindet noch keinen Zähler. [Kompatibilitätsübersicht](KOMPATIBILITAET.md)
-- Optionale Vertragsangaben sowie ein- und ausschaltbare lokale Rechenhinweise.
-- Lokaler Vergleich mit demselben Wochentag genau sieben Kalendertage zuvor, wenn beide Tage vollständig, von bestätigter Messqualität und gleich lang sind. Ohne echte Datenquelle ist dies in der Android-Testversion nur im getrennten Beispiel nutzbar.
-- Eine ausdrücklich gekennzeichnete Beispielansicht ohne echte Haushaltswerte.
-- Navigation mit gemessenem Platzbedarf für große Schrift; ein Reiterwechsel führt zur Überschrift der gewählten Ansicht.
-- Freiwilliges Speichern im privaten App-Speicher: verschlüsselte Profildatei, Schlüssel im Android Keystore.
-- Lokale Daten entfernen; Messwerte unterliegen der gemeinsamen 30-Tage-Regel bei der nächsten Nutzung. Die Bindung an den bestätigten eigenen Zählpunkt, Vertragsangaben, Preis und Agent-Einstellung bleiben bis zur Löschung bestehen.
-- Das offizielle Wiener-Netze-Webportal nach ausdrücklichem Antippen im externen Browser öffnen.
+Der nachfolgende Abschnitt hält ältere Paketstände fest. Seine früheren Einstiege und Paketversionen sind keine aktuelle Bedienanleitung. [Aktueller Gerätewechsel](GERAETEWECHSEL.md) · [Plattformstand](PLATTFORMEN.md) · [Weitere Projektziele](VEROEFFENTLICHUNGSPLAN.md).
 
-**Der automatische Wiener-Netze-Abruf ist in dieser Android-Testversion noch nicht verbunden.** Das Paket besitzt keine `INTERNET`-Berechtigung und enthält keinen direkten API-Zugang oder Python-API-Server. Eine Portal-Anmeldung übergibt keine Werte oder Zugangsdaten an die App. Eigene Messwerte werden nicht erfunden; ohne angebundene Quelle bleibt die eigene Verbrauchsübersicht leer.
+## Historische Nachweise
 
-Es gibt keinen nativen JSON-Dateiexport, keine automatische Übernahme vorhandener Browserdaten, keine Geräte-Synchronisierung und kein Cloud-Backup. Ein externer KI-Anbieter ist nicht angeschlossen. Die APK-Version und die Browser-/PWA-Version verwenden getrennte Speicher, auch auf demselben Gerät.
+## Eigene Übersicht und Sicherung ab 0.17.14
 
-## Speicherung und Grenzen
+Die App startet weiterhin im getrennten Beispiel. Unter **Daten → Eigene Übersicht öffnen** ist nun eine neue eigene Haushaltsablage erreichbar. Sie unterstützt Verbrauchstage aus einer kompatiblen Sicherung, Vertrag, Einstellungen und Anschlussangaben. Dauerhafte Speicherung erfolgt nur nach **Auf diesem Gerät merken**; eine Sicherung lässt sich anschließend mit Datei und getrenntem Rettungscode auf ein anderes Gerät übertragen. Ein automatischer neuer Messwertzugang wird dadurch nicht eingerichtet.
 
-**Auf diesem Gerät merken** bleibt zunächst ausgeschaltet. Ohne diese Wahl liegen eigene Angaben nur im Arbeitsspeicher der laufenden Ansicht. Bei gewählter Speicherung wird eine AES/GCM-verschlüsselte Datei im privaten `noBackup`-App-Verzeichnis verwendet; der Schlüssel liegt im Android Keystore. Eine zusätzliche Biometrie-Abfrage ist nicht vorgesehen. Wer ein entsperrtes Gerät benutzt, kann angezeigte Angaben weiterhin sehen.
+Der neue Speicher ist von früheren Android-Haushaltsprofilen und der getrennten Anschlussvorbereitung isoliert. Es gibt keine automatische Migration. [Anleitung](SICHERUNG.md) · [Prüfung 0.17.14](PRUEFUNG-ANDROID-HAUSHALT-0.17.14.md)
 
-Die Android-Konfiguration schließt Cloud-Backup und Geräteübertragung für diese App aus. Das Verhalten von Keystore, WebView und Gerätesicherung muss noch auf realen Geräten geprüft werden. Daraus folgt kein allgemeines Sicherheits- oder DSGVO-Zertifikat. [Datenschutz](../PRIVACY.md) · [Sicherheit](../SECURITY.md)
+Version 0.17.7 startet in der **Stromübersicht**. Dort lassen sich die Viertelstunden des Vortags ablesen. Über **Daueransicht öffnen** erscheint das Haus mit Photovoltaik und Batteriespeicher. Die Animation zeigt simulierten Verbrauch in Weiß und simulierte Erzeugung in Grün, jeweils in Watt. Der Wert in Lila ist der Verbrauch der entsprechenden Viertelstunde des Vortags in kWh. Die Animation lässt sich pausieren.
+
+## Archivierter Stand 0.17.2
+
+**Energie Agent Austria** zeigt den erfundenen Verbrauch des Wiener Vortags und wertet ihn auf dem Gerät aus. Das lokale Testpaket heißt `Energie-Agent-Austria-Android-0.17.2-test.apk` und hat den Versionscode 17002.
+
+## Was du ausprobieren kannst
+
+1. Wähle **Beispiel für gestern abrufen**. Unter **Übersicht** siehst du die Viertelstundenwerte.
+2. Unter **Agent** findest du lokale Hinweise und den Vergleich zur Vorwoche. Über **Zusatzagent mit Testschlüssel ausprobieren** kannst du ausdrücklich eine zweite, auf diesem Gerät simulierte Auswertung anfordern. Sie erhält den Tagesverbrauch in kWh sowie die Anzahl der vorhandenen und erwarteten Viertelstunden.
+3. Unter **Daten** findest du die Verbindungshilfe. Ein bewusster Klick auf das offizielle Portal öffnet den externen Browser. Die Demo selbst arbeitet offline.
+
+## Was mit einem älteren Profil geschieht
+
+Die Beispielsitzung bleibt im Arbeitsspeicher. Die frühere native Haushaltsablage ist weiterhin nicht an die WebView gebunden: Frühere Verträge und Messwerte werden weder angezeigt, verändert noch automatisch bereinigt. Der ab 0.17.14 bewusst geöffnete neue Haushalt hat einen anderen Speicher und Schlüssel; nur dort gilt seine laufende 30-Tage-Bereinigung. Ein Löschen des gesamten App-Speichers in den Android-Systemeinstellungen würde dagegen sämtliche Bereiche dieser App entfernen. [Datenschutz](../PRIVACY.md)
 
 ## Voraussetzungen
 
@@ -34,7 +40,19 @@ Die Android-Konfiguration schließt Cloud-Backup und Geräteübertragung für di
 
 Die Mindestversion ist eine technische Zielvorgabe, keine bestätigte Gerätefreigabe. Eine Installation auf einem physischen Handy oder Tablet wurde für diesen Stand noch nicht nachgewiesen.
 
-## Aktueller Arbeitsstand: gemeinsame Quellenbeschreibung mit privatem Windows-Pfad
+## Nachtest des Updates auf 0.17.2
+
+Auf einem isolierten Android-16-Emulator war zuerst die ältere Test-App mit Versionscode 17001 installiert. Im vorbereiteten künstlichen Altprofil waren Vertragsnummer und Lieferant in der alten Activity sichtbar. Danach wurde die neue Test-App mit Versionscode 17002 und SHA-256 `343a8cd885d5b50e292d01094121d51f0e887ab8e1c8ad071bc2da5b408f8c6d` als Update installiert.
+
+Im Flugmodus lief die Demo vom Abruf von 96 Viertelstunden und 7,56 kWh über beide Agenten bis zur Rückkehr und zum Kaltstart. In den geprüften Ansichten fehlten die Altprofil-Merkmale und die Speichersteuerung. Die Prüfsummen der verschlüsselten Datei und ihres entschlüsselten Inhalts waren vor dem Update, direkt danach und nach dem gesamten Bedienlauf identisch. Den Vergleich nahm das getrennte Testwerkzeug vor.
+
+## Frühere Prüfung des Wiener-Netze-Beispielanschlusses mit 0.17.1
+
+Das Test-APK mit SHA-256 `9228853fe46d5432033323ea5c2e96cdb06cd368b962f59ab8b3d1b4e4694e47` wurde auf einem isolierten Android-16-Handy-Emulator im Flugmodus installiert. Über **Beispiel für gestern abrufen** zeigte die App 96 von 96 Viertelstunden und 7,56 kWh. Unter **Agent** erschienen die lokalen Hinweise. Nach Antippen von **Zusatzagent mit Testschlüssel ausprobieren** erschien die simulierte Antwort. Das installierte Paket besitzt keine Internetberechtigung. Alle 14 nativen Instrumentierungsprüfungen liefen durch. Der lokale Bericht `artifacts/android-native-smoke-b2ashid3/result.txt` bestätigt auch die Bereinigung der Testdaten.
+
+Ein zusätzlicher Oberflächentest am Rechner begann mit einer künstlich angelegten älteren Haushaltshistorie. Die Android-Konfiguration blendete die gespeicherten Werte und den Zählpunkt vor und nach dem Beispiel aus. Der Zugang zur Historie und zum Export war gesperrt. Die Beispielauswertung schrieb nichts in den Haushaltsbestand. Eine Änderung am Vertrag erhielt die alten Einträge, die ausdrückliche Löschung entfernte sie.
+
+## Vorheriger Arbeitsstand mit privatem Windows-Pfad
 
 Am 3. Dezember 2026 wurde das APK nach Ergänzung der festen Quelle `wienernetze.privateportal` erneut gebaut und im eigenen Android-16-/API-36-Handy-Emulator installiert. Diese Quelle ist ausschließlich für `windows-private` freigegeben; Android erhält dadurch weder einen Portaladapter noch Internetrechte.
 
@@ -133,18 +151,18 @@ Im Projektordner:
 python -B scripts/build_android.py --sdk <SDK> --jdk <JDK> --output-dir <Ausgabeordner>
 ```
 
-Die Platzhalter durch die eigenen Verzeichnisse ersetzen. Der Ausgabeordner muss außerhalb des Projektordners oder unter dessen `artifacts`-Verzeichnis liegen. Ein bereits vorhandenes gleichnamiges APK wird nicht überschrieben; dafür einen neuen Ausgabeordner wählen.
+Die Platzhalter durch die eigenen Verzeichnisse ersetzen. Der Ausgabeordner muss außerhalb des Projektordners oder unter dessen `artifacts`-Verzeichnis liegen. Der Build bindet die gewählte Version an die Paketprüfsumme. Für einen erneuten Test derselben Version das archivierte APK verwenden. [Versionsregister](VEROEFFENTLICHUNG.md)
 
-Der Buildweg erstellt das APK und eine zugehörige Datei **`Energie-Agent-Austria-Android-0.17.1-test.apk.sha256`**. Er prüft Ausrichtung, Testsignatur und die vorgesehenen Paketdateien. Ein erfolgreicher Werkzeuglauf ist dennoch kein Installationstest. Das Skript installiert nichts auf einem Gerät und veröffentlicht nichts.
+Der Buildweg erstellt das APK und eine gleichnamige Prüfsummendatei mit der Endung `.apk.sha256`. Er prüft Ausrichtung, Testsignatur und die vorgesehenen Paketdateien.
 
 Das Paket verwendet die Kennung **`at.energieagent.austria.test`**. WebView-Debugging ist ausgeschaltet. Signiert wird mit einem lokal erzeugten **Testschlüssel**, nicht mit einem Veröffentlichungsschlüssel. Die Schlüsseldatei unter `private/android-test-signing.p12` gehört weder in Git noch in das öffentliche Quellpaket. Unterschiedliche lokale Testschlüssel können nicht als identische Update-Signatur behandelt werden.
 
 ## Manuell auf einem Testgerät prüfen
 
-1. Das selbst gebaute beziehungsweise aus der bekannten Projektquelle erhaltene APK und die zugehörige Prüfsumme verwenden. Die erwartete Datei heißt `Energie-Agent-Austria-Android-0.17.1-test.apk`.
+1. Das verifizierte Test-APK der zu prüfenden Version und seine Prüfsumme bereitlegen. Für den historischen Updateversuch 17001 → 17002 die [Anleitung für die beiden archivierten APKs](UPDATE-PRUEFUNG.md) verwenden.
 2. Die Datei auf das eigene Testgerät übertragen und dort öffnen. Nur den nachvollziehbaren Android-Installationsablauf für diese konkrete Datei verwenden. Das Projekt installiert nichts automatisch und schaltet keine Geräteschutzfunktion ab.
-3. **Energie Agent Austria** öffnen und zunächst **Mit Beispiel ausprobieren** wählen. Das Beispiel muss auch ohne Verbindung sichtbar bleiben und deutlich als Beispiel bezeichnet sein.
-4. Anschließend auf dem Testgerät Start nach App-Neustart, freiwilliges Merken, Löschung, große Schrift, Bildschirmleser und den externen Portal-Link prüfen. Eine blockierte Installation oder andere Fehlermeldungen vor der weiteren Nutzung klären; Schutzfunktionen nicht pauschal deaktivieren.
+3. **Energie Agent Austria** im Flugmodus öffnen. Ab 0.17.4 erscheint die Kurve beim Start. Eine Viertelstunde antippen und prüfen, ob sich Uhrzeit und Wert ändern. Unter **Agent** die lokalen Hinweise öffnen.
+4. Nach einem Update mit einem vorbereiteten künstlichen Altprofil alle angebotenen Bereiche, einen Neustart und einen zweiten Abruf prüfen. Vertragsfelder sowie Funktionen zum dauerhaften Speichern und Löschen des Haushaltsprofils dürfen in der Demo nicht vorkommen. Für die Bedienprüfung auch große Schrift und den Bildschirmleser ausprobieren.
 
 Diese Schritte sind eine noch auszuführende Geräteliste, kein Prüfprotokoll. Für reale Haushaltsdaten fehlen weiterhin ein erlaubter Android-Datenzugang und dessen durchgängige Prüfung.
 

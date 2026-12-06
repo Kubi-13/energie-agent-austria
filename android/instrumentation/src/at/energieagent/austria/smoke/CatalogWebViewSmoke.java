@@ -43,7 +43,7 @@ final class CatalogWebViewSmoke implements AutoCloseable {
     private static final String DIRECTORY = "modules/operator-directory.js";
     private static final String CATALOG = "modules/meter-catalog.js";
     private static final Set<String> CORE_ASSETS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "modules/day-analysis.js", "modules/source-registry.js", "modules/local-store.js", "modules/local-service.js")));
+        "modules/day-analysis.js", "modules/comfort-analysis.js", "modules/source-registry.js", "modules/local-store.js", "modules/local-service.js")));
     private static final String DENIED = "modules/day-client.js";
     private static final String QUERY = DIRECTORY + "?x=1";
     private static final long TIMEOUT_MS = 8000;
@@ -52,6 +52,7 @@ final class CatalogWebViewSmoke implements AutoCloseable {
         + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
     private static final String DOCUMENT = "<!doctype html><html><head><meta charset=\"utf-8\">"
         + "<script defer src=\"modules/day-analysis.js\"></script>"
+        + "<script defer src=\"modules/comfort-analysis.js\"></script>"
         + "<script defer src=\"modules/source-registry.js\"></script>"
         + "<script defer src=\"modules/local-store.js\"></script>"
         + "<script defer src=\"modules/local-service.js\"></script>"
@@ -67,6 +68,7 @@ final class CatalogWebViewSmoke implements AutoCloseable {
     private final Set<String> coreLoaded = Collections.synchronizedSet(new HashSet<>());
     private final AtomicBoolean missingBlocked = new AtomicBoolean();
     private final AtomicBoolean queryBlocked = new AtomicBoolean();
+    private final AtomicInteger unexpectedRequests = new AtomicInteger();
     private final CountDownLatch pageReady = new CountDownLatch(1);
     private WebView web; // Accessed only on the main thread.
     private String runtime;
@@ -134,18 +136,25 @@ final class CatalogWebViewSmoke implements AutoCloseable {
         // Only a boolean leaves the engine. All inputs are fixed public catalog examples.
         expectTrue("(() => { try {"
             + "const d=globalThis.EnergyOperatorDirectory,c=globalThis.EnergyMeterCatalog;"
-            + "if(typeof globalThis.EnergyAndroidHost!=='undefined'||!d||!c||d.entries.length!==3||d.complete!==false)return false;"
+            + "if(typeof globalThis.EnergyAndroidHost!=='undefined'||!d||!c||d.entries.length!==117||d.complete!==false||d.checkedAt!=='2026-12-04'||typeof c.checkAvailability!=='function')return false;"
             + "const base=c.searchOperators(),ids=r=>r.choices.map(x=>x.id).sort().join('|');"
-            + "if(base.matchedCount!==3||base.choices.length!==5||base.choices[0].id!=='unknown'||base.choices.at(-1).id!=='other'||c.regions().length!==10)return false;"
-            + "if(!c.regions().every(r=>{const s=c.searchOperators({regionId:r.id});return ids(s)===ids(base)&&s.complete===false&&(['all','kaernten','salzburg'].includes(r.id)?s.prioritizedCount===0:s.prioritizedCount>0);}))return false;"
+            + "if(base.matchedCount!==117||base.choices.length!==119||base.choices[0].id!=='unknown'||base.choices.at(-1).id!=='other'||c.regions().length!==10)return false;"
+            + "if(c.searchOperators({query:'IKB',regionId:'tirol'}).choices.map(x=>x.id).join('|')!=='unknown|ikb|other')return false;"
+            + "if(!c.regions().every(r=>{const s=c.searchOperators({regionId:r.id});return ids(s)===ids(base)&&s.complete===false&&(r.id==='all'?s.prioritizedCount===0:s.prioritizedCount>0);}))return false;"
             + "if(c.searchOperators({query:' EVN ',regionId:'wien'}).choices.map(x=>x.id).join('|')!=='unknown|netz-noe|other')return false;"
             + "if(ids(c.searchOperators({query:'Netz NÖ'}))!==ids(c.searchOperators({query:'netz noe'})))return false;"
             + "if(c.searchOperators({query:'garantiertnichtvorhanden'}).matchedCount!==0)return false;"
-            + "if(!base.choices.every(x=>{const a=c.assess({operatorId:x.id,platform:'android'});return a.connectionConfirmed===false&&!a.routes.some(r=>r.action==='api')&&(x.id==='wienernetze'||!a.routes.some(r=>r.action));}))return false;"
+            + "if(!base.choices.every(x=>{const a=c.assess({operatorId:x.id,platform:'android',apiAvailable:true}),v=c.checkAvailability({operatorId:x.id,platform:'android',apiAvailable:true});"
+            + "return a.connectionConfirmed===false&&!a.routes.some(r=>r.action==='api')&&(x.id==='wienernetze'||!a.routes.some(r=>r.action))"
+            + "&&v.canImport===false&&v.connectionConfirmed===false&&v.portalUrl===null&&v.checkKind==='bundled-app-capabilities'&&Object.isFrozen(v)&&v.nextAction===(x.id==='unknown'?'choose':'demo');}))return false;"
+            + "if(c.checkAvailability({operatorId:'wienernetze',platform:'android'}).status!=='demo-only'||c.checkAvailability({operatorId:'unknown',platform:'android'}).status!=='unknown')return false;"
+            + "let touched=0,rejected=0;for(const value of [{operatorId:'missing',platform:'android'},{operatorId:'wienernetze',platform:'android',apiAvailable:'true'},Object.defineProperty({},'apiAvailable',{get(){touched++;return true;}})]){"
+            + "try{c.checkAvailability(value);}catch(error){if(error.code==='invalid-meter-selection')rejected++;}}if(touched!==0||rejected!==3)return false;"
             + "const wn=c.assess({operatorId:'wienernetze',modelId:'iskraemeco-am550',platform:'android'});"
             + "let invalid=false;try{c.assess({operatorId:'netz-noe',modelId:'iskraemeco-am550',platform:'android'});}catch(_){invalid=true;}"
             + "return invalid&&wn.routes.some(r=>r.action==='portal')&&Object.isFrozen(base.choices)&&Object.isFrozen(d.entries);"
             + "}catch(_){return false;}})()", false);
+        require(unexpectedRequests.get() == 0 && catalogLoads.get() == 1, "webview-catalog-unexpected-io");
     }
 
     void verifyBlockedAssets() throws Exception {
@@ -216,7 +225,8 @@ final class CatalogWebViewSmoke implements AutoCloseable {
             String path = (String) asset.invoke(null, url, request.getMethod());
             if (path == null) {
                 if ((ORIGIN + DENIED).equals(url)) missingBlocked.set(true);
-                if ((ORIGIN + QUERY).equals(url)) queryBlocked.set(true);
+                else if ((ORIGIN + QUERY).equals(url)) queryBlocked.set(true);
+                else unexpectedRequests.incrementAndGet();
                 return reply(403, "Forbidden", "text/plain", new byte[0]);
             }
             if (request.isForMainFrame() && "day.html".equals(path))
@@ -229,6 +239,7 @@ final class CatalogWebViewSmoke implements AutoCloseable {
                 return new WebResourceResponse("application/javascript", "UTF-8", 200, "OK", headers(), input);
             }
             // A narrower fixture policy never exposes extra production assets or a network fallback.
+            unexpectedRequests.incrementAndGet();
             return reply(403, "Forbidden", "text/plain", new byte[0]);
         } catch (Exception failure) {
             broken.set(true);
@@ -291,7 +302,7 @@ final class CatalogWebViewSmoke implements AutoCloseable {
     }
 
     private static boolean publicVersion(String value) { return value != null && value.matches("[A-Za-z0-9._-]{1,120}"); }
-    private static void require(boolean value, String code) { if (!value) throw new AssertionError(code); }
+    private static void require(boolean value, String code) { if (!value) throw new HouseholdV2Smoke.FixedFailure(code); }
     private static Map<String, String> headers() {
         Map<String, String> headers = new HashMap<>();
         headers.put("Content-Security-Policy", CSP);

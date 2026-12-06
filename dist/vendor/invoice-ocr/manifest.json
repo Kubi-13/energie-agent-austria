@@ -1,0 +1,92 @@
+{
+  "format": 3,
+  "files": {
+    "CORE-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "TESSERACT-LICENSE.txt": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+    "THIRD-PARTY-NOTICES.txt": "c3434a0710f83e9893badbb030526f7b2a83ba386a1e4d9baf6e96cc1f0250ab",
+    "deu.traineddata": "a1b72cc25753eac167edfef5af4448a8dc34973503a2265c34c84520f896eb03",
+    "eaa-ocr-core.js": "21b5566e589aacd9187b4faade902f8c222c85815a78927aabf91f54d726447e",
+    "eaa-ocr-core.wasm": "02ff1c53edd2946628eac7bb47b7752fd1b3e6ecf889d74611e21ee97383dfe4"
+  },
+  "archives": [
+    {
+      "name": "deu-1.0.0",
+      "url": "https://registry.npmjs.org/@tesseract.js-data/deu/-/deu-1.0.0.tgz",
+      "integrity": "sha512-3ter1p2gFAiCd5CMC+PodZ9YY2UDomkKj+ytlKeeZqOUmhLx1SDnYPf5zog0g5MBbxYveW+8omI3PUflqHfZ4Q=="
+    }
+  ],
+  "origins": {
+    "eaa-ocr-core.js": {
+      "source": "reviewed-local-native-build",
+      "runtimeLockSha256": "8e3b540d4294fbd9995416b32b632569ce1aba119d35fcbe0427df3f202263ec",
+      "unchangedFromVerifiedInput": true
+    },
+    "eaa-ocr-core.wasm": {
+      "source": "reviewed-local-native-build",
+      "runtimeLockSha256": "8e3b540d4294fbd9995416b32b632569ce1aba119d35fcbe0427df3f202263ec",
+      "unchangedFromVerifiedInput": true
+    },
+    "CORE-LICENSE.txt": {
+      "source": "native/ocr/licenses/TESSERACT-LICENSE.txt",
+      "runtimeLockSha256": "8e3b540d4294fbd9995416b32b632569ce1aba119d35fcbe0427df3f202263ec",
+      "unchangedFromVerifiedInput": true
+    },
+    "deu.traineddata": {
+      "archive": "deu-1.0.0",
+      "member": "package/4.0.0_best_int/deu.traineddata.gz",
+      "unchanged": false
+    }
+  },
+  "transforms": [
+    {
+      "archive": "deu-1.0.0",
+      "member": "package/4.0.0_best_int/deu.traineddata.gz",
+      "operation": "bounded-gzip-decompress",
+      "inputSha256": "306c4280d0cbed46fbff727486bd43b92730181bae80f56941a091f363bdf28b",
+      "output": "deu.traineddata",
+      "outputBytes": 2070514,
+      "maxOutputBytes": 2070514,
+      "outputSha256": "a1b72cc25753eac167edfef5af4448a8dc34973503a2265c34c84520f896eb03"
+    }
+  ],
+  "nativeBuild": {
+    "runtimeLock": "native/ocr/runtime-lock.json",
+    "runtimeLockSha256": "8e3b540d4294fbd9995416b32b632569ce1aba119d35fcbe0427df3f202263ec",
+    "sourceLockSha256": "03a2f085bb1d8d67b9dcd20575a61bbb916401396a74c4b62641bd93bdcc539c",
+    "bridgeSha256": "bb5adf51d722466745809dcca3008fa0295006951429b885f965160dbe2fb14e",
+    "core": {
+      "tesseract": "5.5.5",
+      "leptonica": "1.87.0",
+      "leptonicaPatches": [
+        "c493a776e6bc6cfb1d8d15152a0b74f3d15b33fd",
+        "4060f4609c46dbb696b0637d2dec99a806aa2e96",
+        "28fb0b72fea83545e7d0f58a3f9e94ae010b2811",
+        "69c035d8fc29806b68bb709423c96374de178128",
+        "6b7b9bcd4a85d1947aa0ea441178a7d421d29336",
+        "c8976c2108a0a68331bbd868201c10ecbf8ecb7b",
+        "8ad618f103972eed12f195499b92cff1ab37067b"
+      ]
+    },
+    "build": {
+      "emscripten": "4.0.15",
+      "sourceDateEpoch": 1795651200,
+      "memoryMaxBytes": 268435456,
+      "codecsDisabled": true,
+      "filesystemApi": false
+    },
+    "artifacts": {
+      "eaa-ocr-core.js": {
+        "bytes": 36335,
+        "sha256": "21b5566e589aacd9187b4faade902f8c222c85815a78927aabf91f54d726447e"
+      },
+      "eaa-ocr-core.wasm": {
+        "bytes": 1905620,
+        "sha256": "02ff1c53edd2946628eac7bb47b7752fd1b3e6ecf889d74611e21ee97383dfe4"
+      }
+    },
+    "license": {
+      "path": "native/ocr/licenses/TESSERACT-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  }
+}

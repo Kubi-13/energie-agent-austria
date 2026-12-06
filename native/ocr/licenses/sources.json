@@ -1,0 +1,55 @@
+{
+  "scope": "License texts for pinned native sources and candidate compiler-runtime components; actual linked code is documented by final build provenance, not inferred solely from this list. Node/CMake/Ninja/patch are build tools, not app runtime code.",
+  "files": [
+    {
+      "file": "licenses/compiler-rt-LICENSE.txt",
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d",
+      "bytes": 16708
+    },
+    {
+      "file": "licenses/emscripten-LICENSE.txt",
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+      "bytes": 5093
+    },
+    {
+      "file": "licenses/emsdk-LICENSE.txt",
+      "sha256": "99d9a9616fbde3f5ee22a71d8645799a8522d48526130c5ba6dc27ad15ce01f1",
+      "bytes": 1326
+    },
+    {
+      "file": "licenses/LEPTONICA-LICENSE.txt",
+      "sha256": "87829abb5bbb00b55a107365da89e9a33f86c4250169e5a1e5588505be7d5806",
+      "bytes": 1521
+    },
+    {
+      "file": "licenses/libcxx-LICENSE.txt",
+      "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
+      "bytes": 16703
+    },
+    {
+      "file": "licenses/libcxxabi-LICENSE.txt",
+      "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c",
+      "bytes": 16706
+    },
+    {
+      "file": "licenses/libunwind-LICENSE.txt",
+      "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d",
+      "bytes": 16706
+    },
+    {
+      "file": "licenses/musl-COPYRIGHT.txt",
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
+      "bytes": 6204
+    },
+    {
+      "file": "licenses/TESSERACT-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    }
+  ],
+  "sourceCommits": {
+    "tesseract": "4292f6890aa86ef64eba32090358f40f69dd6d28",
+    "leptonica": "13275a278eb55b5746e33f95fbf5a2c8f604b3ab"
+  },
+  "toolchain": "Emscripten 4.0.15 / b412b6307e541b93dd93f01b61181e15c17302ec"
+}

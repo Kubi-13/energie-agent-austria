@@ -206,14 +206,32 @@ class WienerNetzeClient:
 
     def meters(self):
         payload = self._get("zaehlpunkte?resultType=ALL")
-        points = payload if isinstance(payload, list) else [payload]
+        if isinstance(payload, list):
+            points = payload
+        elif isinstance(payload, dict):
+            if "$rootArray" in payload:
+                # The Swagger export represents lists with this one wrapper.
+                # Never guess among competing wrappers or ignore extra fields.
+                if set(payload) != {"$rootArray"} or not isinstance(payload["$rootArray"], list):
+                    raise _bad_schema()
+                points = payload["$rootArray"]
+            else:
+                points = [payload]
+        else:
+            raise _bad_schema()
         if len(points) > MAX_METERS:
             raise _bad_schema()
         identifiers = []
         for point in points:
-            identifier = point.get("zaehlpunkt") if isinstance(point, dict) else None
-            if not isinstance(identifier, str) or not METER_ID.fullmatch(identifier) or identifier in identifiers:
+            if not isinstance(point, dict) or "$rootArray" in point:
                 raise _bad_schema()
+            values = [point[name] for name in ("zaehlpunktnummer", "zaehlpunkt") if name in point]
+            # Validate both names before selecting an ID; conflicting or invalid
+            # aliases must not conceal a different household's identifier.
+            if (not values or any(not isinstance(value, str) or not METER_ID.fullmatch(value) for value in values)
+                    or any(value != values[0] for value in values[1:]) or values[0] in identifiers):
+                raise _bad_schema()
+            identifier = values[0]
             identifiers.append(identifier)
         return [{"id": identifier, "label": f"Zählpunkt …{identifier[-6:]}"} for identifier in identifiers]
 

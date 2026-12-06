@@ -1,0 +1,10 @@
+{
+  "0.17.1": {
+    "windows-demo-msi": "1357da2d6998e91d3380f4844a1e406dc9f77e1b83fdd67da262d2a92e492692",
+    "android-test-apk": "9228853fe46d5432033323ea5c2e96cdb06cd368b962f59ab8b3d1b4e4694e47"
+  },
+  "0.17.2": {
+    "windows-demo-msi": "cf8491d2448dd73d9d211bc20b77332a501b7f25adc070a24388ead8e538ecef",
+    "android-test-apk": "343a8cd885d5b50e292d01094121d51f0e887ab8e1c8ad071bc2da5b408f8c6d"
+  }
+}

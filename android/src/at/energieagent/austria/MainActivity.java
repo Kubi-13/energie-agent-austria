@@ -23,6 +23,7 @@ import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
+import android.webkit.WebBackForwardList;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -40,14 +41,22 @@ import java.util.Map;
 
 /** Offline-only app shell. The browser portal is a separate app, never a bridge document. */
 public final class MainActivity extends Activity {
-    private static final String BRIDGE_NAME = "EnergyAndroidHost";
-    private static final String CSP = "default-src 'none'; script-src 'self'; style-src 'self'; "
-        + "img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; "
-        + "child-src 'none'; worker-src 'none'; media-src 'none'; manifest-src 'none'; "
+    private static final String CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; "
+        + "img-src 'self' blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; "
+        + "child-src 'none'; worker-src 'self'; media-src 'none'; manifest-src 'none'; "
         + "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
     private FrameLayout root;
     private WebView web;
-    private NativeBridge bridge;
+    private InvoiceImagesBridge invoiceImages;
+    private InvoiceSetupBridge invoiceSetup;
+    private BackupFilesBridge backupFiles;
+    private HouseholdBridge household;
+    private MeterDocumentsBridge meterDocuments;
+    private WienerNetzeBridge wienerNetze;
+    private NetzNoeExampleBridge noeExample;
+    private HistoryBackupBridge historyBackup;
+    private HistoryBackupBridge noeHistoryBackup;
+    private boolean checkingBack;
 
     @Override public void onCreate(Bundle ignoredState) {
         super.onCreate(null);
@@ -70,8 +79,10 @@ public final class MainActivity extends Activity {
         root.requestApplyInsets();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::finish);
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::backFromDemo);
         }
+        // Opening the welcome page does not read or reconcile any example profile.
+        // The selected profile reconciles its own prior opt-in when explicitly opened.
         try { openLocalApp(); }
         catch (RuntimeException error) { showUnavailable(); }
     }
@@ -127,6 +138,26 @@ public final class MainActivity extends Activity {
             }
         });
         web.setDownloadListener((url, agent, disposition, type, length) -> { /* No download capability. */ });
+        // Distinct new capabilities; the legacy household bridge remains unbound.
+        invoiceImages = new InvoiceImagesBridge(this, web);
+        invoiceSetup = new InvoiceSetupBridge(InvoiceStorage.open(this));
+        web.addJavascriptInterface(invoiceImages, "InvoiceHost");
+        web.addJavascriptInterface(invoiceSetup, "InvoiceSetupHost");
+        backupFiles = new BackupFilesBridge(this, web);
+        web.addJavascriptInterface(backupFiles, "BackupHost");
+        household = new HouseholdBridge(HouseholdStorage.open(this));
+        web.addJavascriptInterface(household, "HouseholdHost");
+        meterDocuments = new MeterDocumentsBridge(this, web);
+        web.addJavascriptInterface(meterDocuments, "MeterDocumentsHost");
+        // Only a volatile example connector is bound. No token, key, URL or live transport input.
+        wienerNetze = new WienerNetzeBridge(new WienerNetzeSession(WienerNetzeAccessStorage.open(this), ExampleHistoryController.open(this)));
+        web.addJavascriptInterface(wienerNetze, "WienerNetzeHost");
+        noeExample = new NetzNoeExampleBridge(new NetzNoeExampleSession(ExampleHistoryController.open(this, ExampleScenario.NETZ_NOE)));
+        web.addJavascriptInterface(noeExample, "NoeExampleHost");
+        historyBackup = new HistoryBackupBridge(ExampleHistoryController.open(this));
+        web.addJavascriptInterface(historyBackup, "HistoryBackupHost");
+        noeHistoryBackup = new HistoryBackupBridge(ExampleHistoryController.open(this, ExampleScenario.NETZ_NOE));
+        web.addJavascriptInterface(noeHistoryBackup, "NetzNoeHistoryBackupHost");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
@@ -138,10 +169,10 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
                 if (ContentPolicy.externalPortal(url, request.isForMainFrame(), request.hasGesture(), request.getMethod())) {
-                    openPortal();
+                    openPortal(url);
                     return true;
                 }
-                // Only the fixed app document may ever navigate this bridge-enabled view.
+                // Only the fixed app document may navigate this offline WebView.
                 return !request.isForMainFrame() || !"GET".equals(request.getMethod()) || !ContentPolicy.START_URL.equals(url);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return true; }
@@ -153,8 +184,6 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
-        bridge = new NativeBridge(AndroidStorage.open(getApplicationContext()));
-        web.addJavascriptInterface(bridge, BRIDGE_NAME);
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         web.loadUrl(ContentPolicy.START_URL);
     }
@@ -179,9 +208,9 @@ public final class MainActivity extends Activity {
         // Launcher intents cannot navigate, supply source URLs, or alter the selected household.
     }
 
-    private void openPortal() {
+    private void openPortal(String url) {
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(ContentPolicy.PORTAL_URL));
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             intent.addCategory(Intent.CATEGORY_BROWSABLE);
             startActivity(intent);
         } catch (ActivityNotFoundException | SecurityException ignored) {
@@ -191,9 +220,16 @@ public final class MainActivity extends Activity {
 
     private WebResourceResponse bundled(String path) throws IOException {
         String mime = path.endsWith(".html") ? "text/html" : path.endsWith(".css") ? "text/css"
-            : path.endsWith(".js") ? "application/javascript" : path.endsWith(".svg") ? "image/svg+xml" : "image/png";
+            : path.endsWith(".wasm") ? "application/wasm" : path.endsWith(".traineddata") ? "application/octet-stream"
+            : path.endsWith(".gz") ? "application/octet-stream" : path.endsWith(".json") ? "application/json"
+            : path.endsWith(".txt") ? "text/plain" : path.endsWith(".js") ? "application/javascript" : path.endsWith(".svg") ? "image/svg+xml" : "image/png";
         InputStream input = getAssets().open("www/" + path);
-        return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers(), input);
+        Map<String, String> responseHeaders = headers();
+        if ("modules/invoice-worker.js".equals(path)) {
+            responseHeaders.put("Content-Security-Policy", "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
+                + "connect-src 'self'; worker-src 'none'; object-src 'none'");
+        }
+        return new WebResourceResponse(mime, (mime.equals("image/png") || mime.equals("application/octet-stream") || mime.equals("application/wasm")) ? null : "UTF-8", 200, "OK", responseHeaders, input);
     }
 
     private static Map<String, String> headers() {
@@ -210,13 +246,29 @@ public final class MainActivity extends Activity {
     }
 
     private void releaseWebView() {
-        // Revocation is synchronous with every native write, before destroying the renderer.
-        if (bridge != null) { bridge.close(); bridge = null; }
+        checkingBack = false;
+        if (noeHistoryBackup != null) { noeHistoryBackup.close(); noeHistoryBackup = null; }
+        if (noeExample != null) { noeExample.close(); noeExample = null; }
+        if (historyBackup != null) { historyBackup.close(); historyBackup = null; }
+        if (wienerNetze != null) { wienerNetze.close(); wienerNetze = null; }
+        if (household != null) { household.close(); household = null; }
+        if (meterDocuments != null) { meterDocuments.close(); meterDocuments = null; }
+        if (backupFiles != null) { backupFiles.close(); backupFiles = null; }
+        if (invoiceImages != null) { invoiceImages.close(); invoiceImages = null; }
+        if (invoiceSetup != null) { invoiceSetup.close(); invoiceSetup = null; }
         if (web != null) {
             WebView old = web;
             web = null;
-            old.removeJavascriptInterface(BRIDGE_NAME);
             old.stopLoading();
+            old.removeJavascriptInterface("InvoiceHost");
+            old.removeJavascriptInterface("InvoiceSetupHost");
+            old.removeJavascriptInterface("BackupHost");
+            old.removeJavascriptInterface("HouseholdHost");
+            old.removeJavascriptInterface("MeterDocumentsHost");
+            old.removeJavascriptInterface("WienerNetzeHost");
+            old.removeJavascriptInterface("HistoryBackupHost");
+            old.removeJavascriptInterface("NoeExampleHost");
+            old.removeJavascriptInterface("NetzNoeHistoryBackupHost");
             old.setWebChromeClient(null);
             old.setWebViewClient(new WebViewClient());
             if (root != null) root.removeView(old);
@@ -238,7 +290,52 @@ public final class MainActivity extends Activity {
         root.addView(message);
     }
 
-    @Override public void onBackPressed() { finish(); }
+    private void backFromDemo() {
+        if (checkingBack) return;
+        WebView currentWeb = web;
+        if (currentWeb == null || !ContentPolicy.START_URL.equals(currentWeb.getUrl())) {
+            finish();
+            return;
+        }
+        if (currentWeb.canGoBack()) {
+            WebBackForwardList history = currentWeb.copyBackForwardList();
+            int current = history.getCurrentIndex();
+            if (current > 0 && ContentPolicy.START_URL.equals(history.getItemAtIndex(current).getUrl())
+                    && ContentPolicy.START_URL.equals(history.getItemAtIndex(current - 1).getUrl())) {
+                currentWeb.goBack();
+                return;
+            }
+        }
+        checkingBack = true;
+        // The local view can cancel Back while editing, restoring or confirming a change.
+        try {
+            currentWeb.evaluateJavascript("!window.dispatchEvent(new Event('eaa-android-back', {cancelable: true}))", handled -> {
+                if (web != currentWeb) return;
+                checkingBack = false;
+                if ("false".equals(handled)) finish();
+            });
+        } catch (RuntimeException unavailable) {
+            // A failed check is not permission to discard the screen and its inputs.
+            checkingBack = false;
+        }
+    }
+
+    @Override public void onBackPressed() { backFromDemo(); }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (backupFiles != null && backupFiles.activityResult(requestCode, resultCode, data)) return;
+        if (meterDocuments != null && meterDocuments.activityResult(requestCode, resultCode, data)) return;
+        if (invoiceImages != null) invoiceImages.activityResult(requestCode, resultCode, data);
+    }
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (invoiceImages != null) invoiceImages.permissionResult(requestCode, results);
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("if(document.visibilityState==='visible')document.dispatchEvent(new Event('visibilitychange'));", null);
+    }
+    @Override protected void onPause() { if (meterDocuments != null) meterDocuments.pause(); if (backupFiles != null) backupFiles.pause(); if (invoiceImages != null) invoiceImages.pause(); super.onPause(); }
     @Override public void finish() { releaseWebView(); super.finish(); }
     @Override public void onDestroy() { releaseWebView(); super.onDestroy(); }
 }

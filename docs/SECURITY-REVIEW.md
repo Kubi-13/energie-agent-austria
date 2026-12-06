@@ -1,5 +1,22 @@
 # Sicherheitsprüfung für die erste Veröffentlichung
 
+## Nachprüfung der Offline-Demos 0.17.2
+
+Der vorgelegte Gegenbericht vom 3. Dezember 2026 untersuchte unter anderem die lokale Android-Demo 0.17.1 mit einem künstlichen Altprofil. Außerhalb des Beispieltags gelangten Lieferant, Vertragsnummer und Preis in die Oberfläche. Änderungen wurden in den Altbestand geschrieben. Das Abwählen der Speicheroption konnte das gesamte Profil samt Messwerten entfernen.
+
+| Befund | Änderung und Nachweis |
+| --- | --- |
+| F-01 und F-02 · Android-Altprofil sichtbar und veränderbar | Die Demo startet mit einem eigenen Dienst im Arbeitsspeicher. Die Activity bindet die Speicherbrücke nicht ein. Vertragsbearbeitung, dauerhafte Speicherwahl und Profillöschung entfallen im Demo-Einstieg. Regressionstests verwenden einen erkennbaren künstlichen Altbestand und überwachen Lese-, Schreib- und Löschaufrufe vor und nach dem Beispiel. |
+| F-03 · Verwechselbare Pakete | Der lokale Korrekturstand heißt 0.17.2. Android erhält den Versionscode 17002. Beim Windows-MSI ändert sich der ProductCode und der UpgradeCode bleibt stabil. Im isolierten Windows-11-Gast ersetzte 0.17.2 die veröffentlichte Alpha 0.17.1 erfolgreich. Nach dem Update war ausschließlich 0.17.2 für diese Produktfamilie registriert. [Gastprüfung und Paketprüfsummen](WINDOWS-INSTALLER.md) |
+| F-04 · Herkunft der Installationspakete | Das Windows-Testpaket ist unsigniert. Das APK ist mit dem lokalen Testzertifikat signiert. Für die öffentliche Auslieferung steht die Herausgebersignierung aus. |
+| F-05 · Umfang der Agentenzusammenfassung | Die Demo zeigt vor jedem freiwilligen Aufruf, dass der Zusatzagent auf dem Gerät simuliert wird. Die gemeinsame Übergabe enthält ausschließlich die Verbrauchssumme in kWh und die Anzahlen der vorhandenen und erwarteten Viertelstunden. Der Test prüft die exakte Feldliste auch bei gesetztem Preis und vorhandenem Vergleichstag. |
+
+Auf Windows stimmten die zehn Paketdateien mit dem MSI-Inventar überein. Chrome zeigte daraus offline 96 Viertelstunden, 7,56 kWh und vier lokale Hinweise. Die Zusatzantwort erschien erst nach Antippen und verschwand beim erneuten Abruf. Die aufgezeichneten Seitenanfragen nutzten ausschließlich lokale Dateien. Diese Beobachtung betrifft den Browserinhalt und ersetzt keinen Mitschnitt des Betriebssystemverkehrs.
+
+Beim tatsächlichen Android-Update im Emulator blieb das künstliche Altprofil über beide Agenten, die Rückkehr zur Startseite und den Kaltstart hinweg bytegleich. Geprüft wurden sowohl die verschlüsselte Datei als auch ihr entschlüsselter Inhalt. Der Nachtest auf einem physischen Gerät steht aus. [Android-Paket und Prüfumfang](ANDROID.md)
+
+Der Prüfbereich umfasst die Offline-Demos. Vor einer Freigabe mit Haushaltsdaten sind der getrennte Schutz von Betreiber- und Agentenzugang, ein konkreter externer Empfänger mit Freigabe je Übertragung sowie berechtigte Gerätetests und ein Netzwerkmitschnitt zu prüfen. Server und Portal waren außerhalb des Gegenaudits. Die Einschränkungen für die früheren Profile stehen in den [Datenschutzhinweisen](../PRIVACY.md).
+
 ## Anmeldeweg eingegrenzt und Beispielablauf geprüft, 3. Dezember 2026
 
 Der bisherige kurze allgemeine Netzwerkmonitor wird durch eine auf den festen Messwert-Endpunkt begrenzte Fetch-Beobachtung ersetzt. Der Portal-Tab bleibt während der manuellen Anmeldung ohne Debugging-Anbindung. Erst beim ausdrücklich gestarteten Prüfen oder Übernehmen wird der Tab angebunden; seine Adresse wird vor und nach dem Anbinden geprüft. Zwei XHR-/Fetch-Patterns enthalten den festen HTTPS-Host und Pfad sowie ein maskiertes wörtliches Fragezeichen. `Network.enable` wird nicht mehr verwendet. Gewöhnliche Login-Anfragen anderer Endpunkte und allgemeine Network-`ExtraInfo`-Ereignisse werden damit nicht abonniert.

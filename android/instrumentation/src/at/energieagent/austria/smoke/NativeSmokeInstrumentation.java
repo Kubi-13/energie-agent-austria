@@ -27,16 +27,20 @@ import org.json.JSONObject;
 
 /**
  * Runs installed production classes on an explicitly disposable, initially empty emulator.
- * No UI automation, Activity launching, WebView debugging, screenshots or remote requests.
+ * No UI clicks, WebView debugging, screenshots or remote requests. A separate opt-in starts MainActivity.
  * All reflection is against this project's installed classes, never hidden Android APIs.
  */
 public final class NativeSmokeInstrumentation extends Instrumentation {
     private static final String TARGET = "at.energieagent.austria.test";
     private static final String KEY = "last-manager-private-v1";
     private static final String TEXT = "{\"disposableSmokeTest\":\"Grüße aus Wien ⚡\",\"value\":42}";
-    private static final String[] ASSETS = {"day.html", "day.css", "local-home.svg", "icon.svg", "icons/icon-192.png",
-        "modules/day-analysis.js", "modules/agent-port.js", "modules/source-registry.js", "modules/operator-directory.js", "modules/meter-catalog.js", "modules/local-store.js",
-        "modules/local-service.js", "modules/local-view.js", "android-platform.js", "android-boot.js"};
+    private static final String[] ASSETS = {"day.html", "day.css", "local-home.svg", "hausgarten.png", "icon.svg", "icons/icon-192.png",
+        "modules/day-analysis.js", "modules/flow-demo.js", "modules/agent-port.js", "modules/source-registry.js", "modules/daily-read.js", "modules/wienernetze-demo.js", "modules/operator-directory.js", "modules/meter-catalog.js", "modules/local-store.js",
+        "modules/comfort-analysis.js", "modules/net-tariff.js", "modules/connection-readiness.js", "modules/example-scenarios.js", "example-platform.js",
+        "modules/backup-crypto.js", "modules/backup-data.js", "modules/backup-port.js", "modules/backup-view.js", "backup-platform.js", "household-platform.js",
+    "vendor/invoice-ocr/THIRD-PARTY-NOTICES.txt",
+            "modules/invoice-parser.js","modules/invoice-ocr.js","modules/invoice-view.js","invoice-platform.js","vendor/invoice-ocr/CORE-LICENSE.txt","vendor/invoice-ocr/TESSERACT-LICENSE.txt","vendor/invoice-ocr/deu.traineddata","vendor/invoice-ocr/manifest.json","vendor/invoice-ocr/eaa-ocr-core.js", "vendor/invoice-ocr/eaa-ocr-core.wasm","modules/invoice-worker.js",
+        "modules/local-service.js", "modules/consent-flow.js", "modules/local-view.js", "modules/meter-documents-view.js", "meter-documents-platform.js", "wienernetze-platform.js", "history-backup-platform.js", "android-boot.js"};
     private Bundle arguments;
     private Context target;
     private Class<?> storeType;
@@ -68,6 +72,16 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
                 test("isolated WebView verifies provider policy, offline RAM history and revoked or regranted replies", web::verifyProviderBoundary);
             }
             assertEmpty();
+            try (HouseholdV2Smoke household = new HouseholdV2Smoke(target)) {
+                household.verify((name, action) -> test(name, action::run));
+            }
+            HouseholdV2Smoke.assertAllStoresAbsent(target);
+            report.append("V2 CLEANUP verified\n");
+            try (WienerNetzeAccessSmoke access = new WienerNetzeAccessSmoke(target)) {
+                access.verify((name, action) -> test(name, action::run));
+            }
+            HouseholdV2Smoke.assertAllStoresAbsent(target);
+            report.append("EXAMPLE ACCESS CLEANUP verified\n");
             test("actual Keystore AES-GCM roundtrip and AtomicFile reopen", this::roundTrip);
             test("fresh native GCM nonce on each write", () -> {
                 byte[] first = readFile(file); write(TEXT); byte[] second = readFile(file);
@@ -114,20 +128,35 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
             test("final deletion removes file generations and Keystore alias", () -> {
                 write(TEXT); remove(); assertEmpty();
             });
+            if ("yes".equals(arguments.getString("includeMainActivity"))) {
+                HouseholdV2Smoke.assertAllStoresAbsent(target);
+                try (HouseholdV2Smoke household = new HouseholdV2Smoke(target);
+                     MainActivitySmoke main = new MainActivitySmoke(this, target, household)) {
+                    main.verify((name, action) -> test(name, action::run));
+                }
+                HouseholdV2Smoke.assertAllStoresAbsent(target);
+                report.append("MAIN ACTIVITY CLEANUP verified\n");
+            }
             success = true;
         } catch (Throwable failure) {
             // Test messages are fixed assertions. Never include a path, data or raw exception message.
             report.append("FAIL after ").append(passed).append(" tests: ").append(failure.getClass().getSimpleName()).append('\n');
+            if (failure instanceof HouseholdV2Smoke.FixedFailure) {
+                report.append("FIXTURE CODE ").append(((HouseholdV2Smoke.FixedFailure) failure).code).append('\n');
+            }
         } finally {
             if (ownsTestData) {
-                try { remove(); assertEmpty(); report.append("CLEANUP verified\n"); }
+                try { remove(); assertEmpty(); HouseholdV2Smoke.assertAllStoresAbsent(target); report.append("CLEANUP verified\n"); }
                 catch (Throwable failure) { success = false; report.append("CLEANUP FAILED\n"); }
             }
             Bundle result = new Bundle();
             result.putString("stream", report.toString());
             result.putString("nativeSmokeResult", success ? "PASS" : "FAIL");
             result.putInt("passed", passed);
-            result.putString("coverage", "AndroidStorage/Keystore/AtomicFile/NativeBridge/assets; isolated WebView executes installed catalog/ContentPolicy/registry/core/store with synthetic RAM-only providers; no MainActivity/UI/JS-to-native lifecycle test");
+            result.putString("coverage", "HouseholdStorage-v2/HouseholdBridge CAS/Keystore/AtomicFile/failure injection/synthetic legacy canary/real isolated WebView JS-to-v2 bridge; retained legacy AndroidStorage/NativeBridge/catalog coverage; "
+                + ("yes".equals(arguments.getString("includeMainActivity"))
+                    ? "opt-in real MainActivity/document/installed JS adapter/finish+Activity reopen and explicit page events; no UI clicks/SAF/OS background/process-restart test"
+                    : "no MainActivity/UI/SAF/process-restart test"));
             finish(success ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
         }
     }
@@ -137,6 +166,13 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
         check(Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"), "emulator-required");
         target = getTargetContext();
         check(TARGET.equals(target.getPackageName()), "wrong-target");
+        String expectedVersion = arguments.getString("expectedVersion");
+        check(expectedVersion != null && expectedVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+-test"), "expected-version-required");
+        PackageInfo installed = target.getPackageManager().getPackageInfo(TARGET, 0);
+        check(expectedVersion.equals(installed.versionName), "wrong-installed-version");
+        long versionCode = Build.VERSION.SDK_INT >= 28 ? installed.getLongVersionCode() : installed.versionCode;
+        report.append("TARGET ").append(installed.versionName).append(" code ").append(versionCode).append('\n');
+        HouseholdV2Smoke.assertAllStoresAbsent(target);
         File directory = target.getNoBackupFilesDir().getCanonicalFile();
         File data = new File(target.getApplicationInfo().dataDir).getCanonicalFile();
         check(directory.getPath().startsWith(data.getPath() + File.separator) && directory.isDirectory(), "wrong-private-directory");
@@ -144,6 +180,8 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
         // Never erase pre-existing app data or its key, even in an emulator.
         for (String suffix : new String[]{"", ".bak", ".new"}) check(!sibling(suffix).exists(), "pre-existing-data");
         check(!keyStore().containsAlias(KEY), "pre-existing-key");
+        for (String suffix : new String[]{"", ".bak", ".new"}) check(!new File(directory, "invoice-setup-v1.enc" + suffix).exists(), "pre-existing-invoice-setup");
+        check(!keyStore().containsAlias("energie-invoice-setup-v1"), "pre-existing-invoice-key");
         ClassLoader loader = target.getClassLoader();
         Class<?> adapter = loader.loadClass("at.energieagent.austria.AndroidStorage");
         storeType = loader.loadClass("at.energieagent.austria.EncryptedStore");
@@ -155,7 +193,9 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
 
     private void assetsAndPermissions() throws Exception {
         PackageInfo info = target.getPackageManager().getPackageInfo(TARGET, PackageManager.GET_PERMISSIONS);
-        check(info.requestedPermissions == null || info.requestedPermissions.length == 0, "unexpected-permissions");
+        check(info.requestedPermissions != null && new HashSet<>(Arrays.asList(info.requestedPermissions)).equals(new HashSet<>(Arrays.asList("android.permission.CAMERA", "android.permission.ACCESS_NETWORK_STATE", "android.permission.RECEIVE_BOOT_COMPLETED"))), "unexpected-permissions");
+        android.content.pm.ServiceInfo service = target.getPackageManager().getServiceInfo(new android.content.ComponentName(target.getPackageName(), "at.energieagent.austria.ExampleHistoryJobService"), 0);
+        check(service.exported && "android.permission.BIND_JOB_SERVICE".equals(service.permission), "history-service-not-system-protected");
         check((info.applicationInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0, "debuggable-target");
         check((info.applicationInfo.flags & ApplicationInfo.FLAG_ALLOW_BACKUP) == 0, "backup-enabled");
         Set<String> actual = new HashSet<>(); collectAssets("www", "", actual);
@@ -171,7 +211,7 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
         check(invoke(asset, null, "https://appassets.androidplatform.net/day.html", "POST") == null, "post-allowed");
         String html;
         try (InputStream input = target.getAssets().open("www/day.html")) { html = new String(bytes(input), StandardCharsets.UTF_8); }
-        check(html.contains("connect-src 'none'") && html.contains("frame-src 'none'") && !html.contains("day-client.js"), "wrong-native-document");
+        check(html.contains("connect-src 'self'") && html.contains("worker-src 'self'") && html.contains("wasm-unsafe-eval") && html.contains("frame-src 'none'") && !html.contains("day-client.js"), "wrong-native-document");
     }
 
     private void collectAssets(String folder, String relative, Set<String> result) throws Exception {
@@ -242,7 +282,7 @@ public final class NativeSmokeInstrumentation extends Instrumentation {
         action.run(); passed++; report.append("PASS ").append(name).append('\n');
         Bundle status = new Bundle(); status.putString("stream", "PASS " + name + "\n"); sendStatus(0, status);
     }
-    private static void check(boolean condition, String code) { if (!condition) throw new AssertionError(code); }
+    private static void check(boolean condition, String code) { if (!condition) throw new HouseholdV2Smoke.FixedFailure(code); }
     private static void fails(Action action) throws Exception {
         try { action.run(); } catch (Exception expected) { return; }
         throw new AssertionError("expected-rejection");

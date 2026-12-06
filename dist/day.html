@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#111019">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Energie Agent Austria</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="day.css">
@@ -14,22 +14,38 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <script defer src="modules/day-client.js"></script>
   <script defer src="modules/day-analysis.js"></script>
+  <script defer src="modules/comfort-analysis.js"></script>
   <script defer src="modules/agent-port.js"></script>
   <script defer src="modules/day-view.js"></script>
   <script defer src="modules/source-registry.js"></script>
+  <script defer src="modules/example-scenarios.js"></script>
+  <script defer src="modules/daily-read.js"></script>
   <script defer src="modules/operator-directory.js"></script>
   <script defer src="modules/meter-catalog.js"></script>
+  <script defer src="modules/connection-readiness.js"></script>
+  <script defer src="modules/net-tariff.js"></script>
   <script defer src="modules/local-store.js"></script>
   <script defer src="modules/browser-platform.js"></script>
   <script defer src="modules/local-service.js"></script>
   <script defer src="modules/day-integration.js"></script>
+  <script defer src="modules/flow-demo.js"></script>
+  <script defer src="modules/invoice-parser.js"></script>
+  <script defer src="modules/invoice-ocr.js"></script>
+  <script defer src="modules/invoice-view.js"></script>
+  <script defer src="modules/backup-crypto.js"></script>
+  <script defer src="modules/backup-data.js"></script>
+  <script defer src="modules/backup-port.js"></script>
+  <script defer src="modules/backup-view.js"></script>
+  <script defer src="modules/consent-flow.js"></script>
   <script defer src="modules/local-view.js"></script>
+  <script defer src="modules/passkey-vault.js"></script>
+  <script defer src="modules/passkey-gate.js"></script>
   <script defer src="modules/day-boot.js"></script>
   <script defer src="local-pwa.js"></script>
 </head>
 <body>
   <main id="day-root" tabindex="-1"><h1>Mein Stromverbrauch</h1><p>Die Ansicht wird geöffnet …</p></main>
-  <footer class="ed-footer">v0.17.1 Alpha · lokal und quelloffen</footer>
+  <footer class="ed-footer">v0.17.64 Alpha · lokal und quelloffen</footer>
   <noscript>Bitte erlaube JavaScript in deinem Browser, damit die Verbrauchsansicht funktioniert.</noscript>
 </body>
 </html>

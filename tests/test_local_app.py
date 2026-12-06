@@ -1,5 +1,6 @@
 """Local app shell isolation: no household station path or provider connection."""
 import http.client
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -95,7 +96,41 @@ class LocalAppGatewayTest(unittest.TestCase):
             with patch("start.SITE", site):
                 self.assertEqual(self.request("GET", "/")[:2], (200, b"public local shell"))
                 self.assertEqual(self.request("GET", "/day.html")[:2], (200, b"public local shell"))
+                for path in ("/", "/day.html?view=api"):
+                    status, _, headers = self.request("GET", path)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(headers["Content-Security-Policy"], "frame-ancestors 'none'")
+                    self.assertEqual(headers["Permissions-Policy"],
+                                     "publickey-credentials-get=(self), publickey-credentials-create=(self)")
                 self.assertEqual(self.request("GET", "/profile.json")[0], 404)
+
+    def test_browser_serves_bundled_passkey_modules_for_offline_use(self):
+        status, shell, _ = self.request("GET", "/day.html")
+        self.assertEqual(status, 200)
+        for module in ("passkey-gate", "passkey-vault"):
+            path = "modules/" + module + ".js"
+            self.assertIn(('src="' + path + '"').encode(), shell)
+            status, body, headers = self.request("GET", "/" + path)
+            self.assertEqual(status, 200)
+            self.assertTrue(body)
+            self.assertEqual(headers["Content-Type"], "text/javascript")
+
+    def test_ocr_worker_has_own_network_restriction_and_model_is_bundled(self):
+        status, worker, headers = self.request("GET", "/modules/invoice-worker.js")
+        self.assertEqual(status, 200)
+        self.assertTrue(worker)
+        policy = headers["Content-Security-Policy"]
+        self.assertIn("connect-src 'self'", policy)
+        self.assertIn("script-src 'self' 'wasm-unsafe-eval'", policy)
+        self.assertNotIn("unsafe-eval'", policy.replace("wasm-unsafe-eval'", ""))
+        status, model, _ = self.request("GET", "/vendor/invoice-ocr/deu.traineddata")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(model), 2070514)
+        self.assertEqual(hashlib.sha256(model).hexdigest(),
+                         "a1b72cc25753eac167edfef5af4448a8dc34973503a2265c34c84520f896eb03")
+        for retired in ("worker.min.js", "deu.traineddata.gz", "tesseract-core-lstm.wasm.js"):
+            self.assertEqual(self.request("GET", "/vendor/invoice-ocr/" + retired)[0], 404)
+        self.assertEqual(self.request("GET", "/vendor/invoice-ocr/unapproved.js")[0], 404)
 
 
 if __name__ == "__main__":

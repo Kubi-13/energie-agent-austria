@@ -3,10 +3,14 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 import ast
+import hashlib
+import json
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+
+from release_identity import version_parts
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "release-files.txt"
@@ -20,6 +24,10 @@ SECRET_PATTERNS = (
     re.compile(rb"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(rb"#koppeln=[0-9a-f]{32}\b"),
 )
+
+PUBLIC_VENDOR_JARS = {
+    "android/vendor/zxing-core/core-3.5.4.jar": "71de5d89341b5fcf5dd89da7f44e84d825d0e084cdf3ec77c9abe26b0f0ceb13",
+}
 
 
 def manifest_files(root: Path) -> list[Path]:
@@ -35,7 +43,7 @@ def manifest_files(root: Path) -> list[Path]:
                 or ".." in name.parts or name.as_posix() != raw or raw in seen):
             raise ValueError("Unzulässiger oder doppelter Pfad in " + MANIFEST)
         if ({part.lower() for part in name.parts} & PRIVATE_PARTS or name.name.lower() in PRIVATE_NAMES
-                or name.name.lower().startswith(".env.") or name.suffix.lower() in PRIVATE_SUFFIXES
+                or name.name.lower().startswith(".env.") or (name.suffix.lower() in PRIVATE_SUFFIXES and raw not in PUBLIC_VENDOR_JARS)
                 or (name.name.lower().startswith("kopplung") and name.suffix.lower() == ".html")
                 or ".sqlite" in name.name.lower()):
             raise ValueError("Private oder erzeugte Datei in der Freigabeliste: " + raw)
@@ -50,6 +58,8 @@ def manifest_files(root: Path) -> list[Path]:
             cursor = cursor.parent
         if not file.is_file() or file.stat().st_size > 8 * 1024 * 1024:
             raise ValueError("Freigegebene Datei fehlt oder ist größer als 8 MiB: " + raw)
+        if raw in PUBLIC_VENDOR_JARS and hashlib.sha256(file.read_bytes()).hexdigest() != PUBLIC_VENDOR_JARS[raw]:
+            raise ValueError("Gebündelter öffentlicher Code weicht von der freigegebenen Prüfsumme ab: " + raw)
         files.append(file)
     if not files:
         raise ValueError("Leere Freigabeliste")
@@ -78,16 +88,35 @@ def verify(root: Path = ROOT) -> list[Path]:
     root = root.resolve()
     files = manifest_files(root)
     public = {file.relative_to(root).as_posix() for file in files}
+    # Vendored OCR is executable third-party code and a model. Check the exact
+    # pinned distribution bytes before any release, not just their presence.
+    vendor = root / "dist/vendor/invoice-ocr"
+    ocr_manifest = json.loads((vendor / "manifest.json").read_text(encoding="utf-8"))
+    for name, digest in ocr_manifest["files"].items():
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", name) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise ValueError("Unzulässiges OCR-Prüfsummenmanifest")
+        if hashlib.sha256((vendor / name).read_bytes()).hexdigest() != digest:
+            raise ValueError("Gebündelte OCR-Datei weicht von der geprüften Version ab: " + name)
+    barcode = root / "android/vendor/zxing-core"
+    barcode_manifest = json.loads((barcode / "manifest.json").read_text(encoding="utf-8"))
+    if set(barcode_manifest["files"]) != {"core-3.5.4.jar", "core-3.5.4.pom", "LICENSE.txt", "NOTICE.txt"}:
+        raise ValueError("Unzulässiges Barcode-Abhängigkeitsmanifest")
+    for name, digest in barcode_manifest["files"].items():
+        if not re.fullmatch(r"[a-f0-9]{64}", digest) or hashlib.sha256((barcode / name).read_bytes()).hexdigest() != digest:
+            raise ValueError("Gebündelte Barcode-Datei weicht von der geprüften Version ab: " + name)
     required = {"README.md", "LICENSE", "VERSION", MANIFEST, "SECURITY.md", "PRIVACY.md",
                 "CONTRIBUTING.md", "CHANGELOG.md", ".gitignore", ".gitattributes",
-                "dist/index.html", "dist/sw.js", "scripts/check_release.py", "scripts/build_release.py"}
+                "dist/index.html", "dist/sw.js", "scripts/check_release.py", "scripts/build_release.py",
+                "scripts/release_identity.py", "releases/identities/audited.json",
+                "releases/identities/android-publisher.sha256"}
+    required.update(path.relative_to(root).as_posix() for path in (root / "releases" / "identities").glob("*.sha256"))
     if not required <= public:
         raise ValueError("Pflichtdateien fehlen in der Freigabeliste: " + ", ".join(sorted(required - public)))
     version = (root / "VERSION").read_text(encoding="utf-8").strip()
-    if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[a-z0-9.]+)?", version):
-        raise ValueError("VERSION ist keine gültige Versionsnummer")
+    version_parts(version)
     html = (root / "dist/index.html").read_text(encoding="utf-8")
-    if "v" + version not in html:
+    day_html = (root / "dist/day.html").read_text(encoding="utf-8")
+    if any("v" + version + " " not in page for page in (html, day_html)):
         raise ValueError("VERSION und sichtbare App-Version stimmen nicht überein")
     parser = AppAssets()
     for page in files:

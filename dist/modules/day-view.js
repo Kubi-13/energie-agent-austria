@@ -9,6 +9,13 @@
   const euros = new Intl.NumberFormat("de-AT", {style: "currency", currency: "EUR"});
   const hour = 60 * 60 * 1000;
   const retention = 30 * 24 * hour;
+  const qualityNames = Object.freeze({measured: "Gemessen", substitute: "Ersatzwerte", provisional: "Vorläufig", unknown: "Unbestätigt", mixed: "Gemischte Qualität", empty: "Noch keine Werte"});
+  function qualityText(summary) {
+    const quality=summary?.qualitySummary;
+    if(!quality)return "Messwertqualität: noch nicht bestätigt.";
+    const counts=[["measuredCount","gemessen"],["substituteCount","Ersatzwerte"],["provisionalCount","vorläufig"],["unknownCount","unbestätigt"]].filter(([key])=>Number.isInteger(quality[key])&&quality[key]>0).map(([key,label])=>quality[key]+" "+label);
+    return "Messwertqualität: "+(qualityNames[quality.status]||"Unbestätigt")+(counts.length?" · "+counts.join(" · "):"")+".";
+  }
   const emptyState = () => ({connected: false, meters: [], selectedMeterId: null, day: null, lastSyncAt: null, nextSyncAt: null, sessionExpiresAt: null});
   function node(tag, text, className) {
     const element = document.createElement(tag);
@@ -234,6 +241,8 @@
     const total = node("strong", undefined, "ed-total");
     total.id = "day-total";
     const coverage = node("span", undefined, "ed-coverage");
+    const qualityLabel=node("p",undefined,"el-quality-label");qualityLabel.id="day-quality";
+    const qualityNote=node("p",undefined,"ed-note");qualityNote.id="day-quality-note";
     coverage.id = "day-coverage";
     const dataNote = node("p", undefined, "ed-data-note");
     const graph = node("figure", undefined, "ed-graph");
@@ -258,7 +267,7 @@
     const tableCaption = node("caption", "Zeiten in Wien. Fehlende Werte werden nicht als 0 gezählt.");
     const tableHead = node("thead");
     const headRow = node("tr");
-    for (const text of ["Beginn", "Verbrauch"]) {
+    for (const text of ["Beginn", "Verbrauch", "Qualität"]) {
       const cell = node("th", text);
       cell.scope = "col";
       headRow.append(cell);
@@ -299,12 +308,13 @@
       priceInput.setAttribute("aria-invalid", String(priceInvalid));
       paint();
     });
-    consumption.append(consumptionTitle, measurementDate, meterNote, totalLabel, total, coverage, dataNote, empty, graph, retrieved, schedule, refreshActions, priceDetails, tableDetails);
+    consumption.append(consumptionTitle, measurementDate, meterNote, totalLabel, total, coverage, qualityLabel, qualityNote, dataNote, empty, graph, retrieved, schedule, refreshActions, priceDetails, tableDetails);
     const agent = node("section", undefined, "ed-card ed-agent");
     agent.append(node("span", "Auswertung auf diesem Gerät", "ed-agent-label"), node("h2", "Dein Energie-Agent"), node("p", "Er schaut sich die verfügbaren Werte an und erklärt Auffälligkeiten. Deine Verbrauchsdaten werden dafür an keinen KI-Dienst gesendet.", "ed-note"));
     const hints = node("ul", undefined, "ed-hints");
     hints.id = "day-insights";
-    agent.append(hints);
+    const agentQuality=node("p",undefined,"ed-note");agentQuality.id="day-agent-quality";
+    agent.append(agentQuality,hints);
     dashboard.append(consumption, agent);
 
     const toolsCard = node("section", undefined, "ed-card ed-tools");
@@ -431,6 +441,9 @@
       total.textContent = hasData ? numbers.format(summary.totalKwh) + " kWh" : "Noch keine Werte";
       total.classList.toggle("ed-no-total", !hasData);
       coverage.textContent = summary ? summary.receivedIntervals + " von " + summary.expectedIntervals + " Viertelstunden vorhanden" : "Es wurden noch keine Viertelstunden abgerufen.";
+      qualityLabel.textContent=qualityText(summary);qualityLabel.setAttribute("data-quality",summary?.qualitySummary?.status||"empty");
+      qualityNote.textContent=!hasData?"Noch ohne Messwerte.":!summary?.qualitySummary?.allMeasured?"Ersatzwerte können geschätzt oder verteilt sein. Vorläufige und unbestätigte Werte bleiben unsicher. Daraus werden keine sicheren Spitzen oder Nachtmuster abgeleitet.":summary.complete?"Auch gemessene Werte können vom Netzbetreiber berichtigt werden.":"Die vorhandenen Werte sind gemessen. Für Tagesmuster fehlen noch Viertelstunden.";
+      agentQuality.textContent=qualityText(summary)+" "+qualityNote.textContent;
       dataNote.classList.toggle("ed-incomplete", Boolean(summary && !summary.complete));
       if (!summary) dataNote.textContent = "Der Zugang ist verbunden. Erst nach der Abfrage können hier echte Verbrauchswerte erscheinen.";
       else if (!summary.complete) dataNote.textContent = "Dieser Tag ist noch unvollständig. Fehlende Werte zählen nicht als 0. Die Summe kann sich noch ändern.";
@@ -453,7 +466,7 @@
       refreshActions.hidden = demo;
       if (priceInvalid) priceCost.textContent = "Bitte gib einen Preis zwischen 0 und 1.000 Cent/kWh mit höchstens zwei Nachkommastellen ein.";
       else if (priceText === "") priceCost.textContent = "Ohne Preisangabe wird keine Kostenschätzung angezeigt.";
-      else if (!hasData || summary.estimatedCostEur === null) priceCost.textContent = "Für eine Kostenschätzung fehlen noch Verbrauchswerte.";
+      else if (!hasData || summary.estimatedCostEur === null) priceCost.textContent = hasData?"Für diese Messwertqualität wird keine Kostenschätzung angezeigt.":"Für eine Kostenschätzung fehlen noch Verbrauchswerte.";
       else priceCost.textContent = "Geschätzter Energieanteil: " + euros.format(summary.estimatedCostEur) + (summary.complete ? " für diesen Tag." : " für die bisher vorhandenen Werte. Der Tag ist noch unvollständig.");
       const items = !hintsEnabled ? [] : hasData ? summary.insights : [{title: "Für Hinweise fehlen noch Messwerte", text: "Sobald Werte vorliegen, kann dein Energie-Agent den Verbrauch zusammenfassen. Fehlende Daten werden nicht geschätzt."}];
       hints.replaceChildren(...(Array.isArray(items) ? items : []).map(item => {
@@ -465,6 +478,9 @@
 
     function drawGraph(summary) {
       const slots = summary.slots || [];
+      const age = analysis.daysAgo(summary.date);
+      const periodLabel = age === 0 ? "Heute" : age === 1 ? "Vortag" : "Messtag";
+      graph.setAttribute("data-measurement-period", age === 0 ? "today" : age === 1 ? "yesterday" : "other");
       const width = 640, height = 254, left = 50, top = 23, bottom = 216, right = 625;
       const scale = Math.max(.01, ...slots.filter(slot => Number.isFinite(slot.kwh)).map(slot => slot.kwh)) * 1.15;
       const barWidth = (right - left) / Math.max(1, slots.length);
@@ -480,7 +496,7 @@
         return result;
       }
       part("title", {id: "day-graph-title"}, "Stromverbrauch je Viertelstunde am " + dateLabel(summary.date));
-      part("desc", {id: "day-graph-description"}, "Grüne Balken zeigen Kilowattstunden. Braune Markierungen sind fehlende Werte. Die Zeitabstände bleiben erhalten. Alle Zahlen findest du in der Tabelle darunter.");
+      part("desc", {id: "day-graph-description"}, "Balken zeigen Kilowattstunden. Markierungen unter der Grundlinie sind fehlende Werte. Die Zeitabstände bleiben erhalten. Alle Zahlen findest du in der Tabelle darunter.");
       for (let index = 0; index <= 2; index++) {
         const value = scale * index / 2;
         const y = bottom - (bottom - top) * index / 2;
@@ -509,7 +525,7 @@
         part("text", {x: left + (right - left) * index / 4, y: 246, "text-anchor": index === 0 ? "start" : index === 4 ? "end" : "middle", class: "ed-chart-label"}, text);
       }
       const legend = node("div", undefined, "ed-graph-legend");
-      for (const [text, missing] of [["Verbrauch", false], ["Wert fehlt", true]]) {
+      for (const [text, missing] of [[periodLabel, false], ["Wert fehlt", true]]) {
         const label = node("span");
         const swatch = node("i", undefined, "ed-swatch" + (missing ? " ed-missing" : ""));
         swatch.setAttribute("aria-hidden", "true");
@@ -522,7 +538,7 @@
     function drawTable(summary) {
       tableBody.replaceChildren(...summary.slots.map(slot => {
         const row = node("tr", undefined, Number.isFinite(slot.kwh) ? "" : "ed-missing-row");
-        row.append(node("td", preciseTimes.format(new Date(slot.start))), node("td", Number.isFinite(slot.kwh) ? numbers.format(slot.kwh) + " kWh" : "Wert fehlt"));
+        row.append(node("td", preciseTimes.format(new Date(slot.start))), node("td", Number.isFinite(slot.kwh) ? numbers.format(slot.kwh) + " kWh" : "Wert fehlt"),node("td",Number.isFinite(slot.kwh)?qualityNames[slot.quality]||"Unbestätigt":"Fehlt"));
         return row;
       }));
     }

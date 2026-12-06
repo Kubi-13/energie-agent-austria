@@ -73,6 +73,32 @@ class ReleaseTest(unittest.TestCase):
                 self.assertTrue(all(info.date_time == (2026, 1, 1, 0, 0, 0) for info in archive.infolist()))
                 self.assertIsNone(archive.testzip())
 
+    def test_vendored_barcode_code_and_licenses_are_preserved_byte_for_byte(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            vendor = root / "android/vendor/zxing-core"
+            vendor.mkdir(parents=True)
+            jar = vendor / "core-3.5.4.jar"
+            license_file = vendor / "LICENSE.txt"
+            jar.write_bytes(b"PK\x03\x04\r\n\x00\xff\r\n")
+            license_file.write_bytes(b"Upstream license\r\n")
+            with zipfile.ZipFile(BytesIO(archive_bytes(root, [jar, license_file], "0.17.34"))) as archive:
+                for file in (jar, license_file):
+                    self.assertEqual(archive.read("energie-agent-austria-0.17.34/" + file.relative_to(root).as_posix()), file.read_bytes())
+
+    def test_native_build_locks_original_patches_and_licenses_keep_their_hashes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            files = []
+            for name in ("sources.lock.json", "runtime-lock.json", "patches/upstream.patch", "licenses/sources.json", "licenses/LICENSE.txt"):
+                file = root / "native/ocr" / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(b"Pinned original bytes\r\nNext line\r\n")
+                files.append(file)
+            with zipfile.ZipFile(BytesIO(archive_bytes(root, files, "0.17.56"))) as archive:
+                for file in files:
+                    self.assertEqual(archive.read("energie-agent-austria-0.17.56/" + file.relative_to(root).as_posix()), file.read_bytes())
+
     def test_changed_release_is_not_silently_overwritten(self):
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp).resolve() / "release.zip"

@@ -2,7 +2,7 @@
 
 ## Beispieldaten unter Windows 11 x64 ansehen
 
-1. Lade den [Windows-Installer](https://github.com/Kubi-13/energie-agent-austria/releases/download/v0.17.1-alpha.3/Energie-Agent-Austria-0.17.1-Windows-Demo-x64.msi) herunter, öffne die MSI-Datei und wähle **Installieren**. Die Alpha ist unsigniert.
+1. Für den lokalen Audit verwende die anhand ihrer Prüfsumme identifizierte MSI-Datei aus der Auditmappe. Wenn die Demo in der Test-VM bereits auf 0.17.2 aktualisiert wurde, fahre mit dem Startmenütest fort. Der öffentliche Installer 0.17.1 wurde zurückgezogen. [Schritt-für-Schritt-Anleitung](UPDATE-PRUEFUNG.md)
 2. Öffne im Startmenü **Energie Agent Austria Demo**. Der für HTML-Dateien eingestellte Browser zeigt sofort einen erfundenen Tag mit 96 Viertelstundenwerten. Falls Windows nach einer App zum Öffnen fragt, wähle deinen Browser.
 3. Lies die lokale Auswertung unter dem Diagramm. Zum Beenden schließt du den Tab. Unter **Einstellungen → Apps → Installierte Apps → Energie Agent Austria Demo** kannst du die Demo wieder entfernen.
 
@@ -10,21 +10,29 @@ Die Demo benötigt einen Browser mit JavaScript und funktioniert offline. Alle f
 
 ### Paket lokal bauen
 
+Öffne die [lokale Stromübersicht](../windows/demo/index.html) im Browser. Wähle auf der violetten Tageskurve einen Zeitpunkt, um den Verbrauch dieser Viertelstunde zu sehen. **Neu laden** lädt den Beispieltag erneut. Unter dem Diagramm stehen die lokalen Hinweise. In **Zusätzlichen KI-Agenten ausprobieren** kannst du auf deinem Rechner eine zweite simulierte Auswertung anfordern.
+
+Im Offline-Test des gepackten Entwicklungsstands zeigte Chrome am 3. Dezember 2026 für den Wiener Vortag 96 Viertelstunden, 7,56 kWh und vier lokale Hinweise. Ein Klick auf den Zusatzagenten ergab eine simulierte Antwort. Nach erneutem Laden standen wieder genau 96 Werte im Diagramm. Die Browserprüfung erfasste null externe Seitenanfragen.
+
 Der Build-Rechner braucht Python ab 3.11, Windows PowerShell, Windows Installer, `makecab` und das Microsoft-Orca-Schemapaket aus dem Windows SDK. Führe im Projektordner folgenden Befehl aus.
 
 ```powershell
 py -3 -B scripts/build_windows.py
 ```
 
-Das MSI liegt anschließend unter `output/windows-demo/`. Python wird auf dem Rechner zum Bauen des Pakets gebraucht. Die lokal getestete Ausgabe ist unsigniert. Die [MIT-Lizenz](../LICENSE) liegt bei.
+Das lokale MSI liegt anschließend unter `output/windows-demo/<VERSION>/`. Dieser Build belegt die Windows-Versionsnummer im Register dieses Checkouts. Für einen freizugebenden Stand direkt den signierten Build im Freigabe-Checkout erstellen. [Signierung und Versionierung](VEROEFFENTLICHUNG.md)
 
 ### Lokaler Test am 3. Dezember 2026
+
+Am 3. Dezember 2026 bestand das direkte Update in einer vom Netzwerk getrennten Windows-11-x64-VM (Build 26200). Windows Installer installierte zuerst die veröffentlichte Alpha 0.17.1 (SHA-256 `1357da2d6998e91d3380f4844a1e406dc9f77e1b83fdd67da262d2a92e492692`) und anschließend das unsignierte MSI 0.17.2 (SHA-256 `cf8491d2448dd73d9d211bc20b77332a501b7f25adc070a24388ead8e538ecef`). Beide Aufrufe lieferten Exitcode 0.
+
+Nach jedem Schritt war genau eine Version der Produktfamilie installiert. Alle acht Dateien von 0.17.1 und alle zehn Dateien von 0.17.2 stimmten mit dem jeweiligen Paketinventar überein. Die Startmenü-Verknüpfung verwies jeweils auf `windows/demo/index.html`. Der aus dem Datenbild dekodierte Gastbericht `Windows11-Ergebnis.json` hat SHA-256 `cc31a7fdc6be5f58a6f9d5af57449a250491d573897c9d734fbc6d25d9a8b823`.
 
 Der Installationstest verwendete das MSI mit SHA-256 `a8ac8e3d10b013dd4410b9c98ef50cea348241fe0e11dd2c4872fbc3c53867fb`. Auf Windows 11 ließ es sich für einen Benutzer installieren, über die angelegte Verknüpfung öffnen und wieder deinstallieren. Python und Node.js standen beim Start über den Suchpfad nicht zur Verfügung.
 
 Im Offline-Test mit Chrome zeigte die installierte Seite 96 Viertelstundenwerte, insgesamt 7,56 kWh und vier Agentenhinweise. Ein zusätzlich übergebener Portalparameter zeigte denselben Beispieltag. In beiden Durchläufen wurden keine Anmeldefelder, externen Anfragen oder WebSockets beobachtet.
 
-Der Installer für `v0.17.1-alpha.3` wurde auf Windows 11 ebenfalls installiert und deinstalliert. Die Startmenü-Verknüpfung verwies auf die installierte lokale Seite. Im isolierten Offline-Chrome zeigte diese Seite 96 Viertelstundenwerte, vier Agentenhinweise und ausdrücklich „Der Verbrauch im Beispielhaushalt beträgt 7,56 kWh.“ Auch mit einem Portalparameter erschienen dieselben Werte. Die Seite öffnete keine Eingabefelder und stellte keine Netzwerkanfragen. Die SHA-256-Prüfsumme des getesteten MSI ist `1357da2d6998e91d3380f4844a1e406dc9f77e1b83fdd67da262d2a92e492692`. [Prüfsummendatei herunterladen](https://github.com/Kubi-13/energie-agent-austria/releases/download/v0.17.1-alpha.3/Energie-Agent-Austria-0.17.1-Windows-Demo-x64.msi.sha256)
+Der Installer für `v0.17.1-alpha.3` wurde auf Windows 11 ebenfalls installiert und deinstalliert. Die Startmenü-Verknüpfung verwies auf die installierte lokale Seite. Im isolierten Offline-Chrome zeigte diese Seite 96 Viertelstundenwerte und vier Agentenhinweise. Die Seite öffnete keine Eingabefelder und stellte keine Netzwerkanfragen. Die SHA-256-Prüfsumme des damals getesteten MSI ist `1357da2d6998e91d3380f4844a1e406dc9f77e1b83fdd67da262d2a92e492692`.
 
 <details>
 <summary>Archiv der früheren privaten Portaltest-Pakete</summary>

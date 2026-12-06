@@ -2,6 +2,31 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const now=Date.parse('2026-12-02T12:00:00Z');
 function setup(){const context={Intl,Date};vm.createContext(context);for(const file of ['day-analysis','agent-port','source-registry','local-store','local-service'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/modules/'+file+'.js'),'utf8'),context);return context;}
 function data(context){const day=context.EnergyDayAnalysis.example(now);delete day.demo;return {version:1,meterId:'AT'+'0'.repeat(31),settings:{retentionDays:30,priceCt:30},entries:[{sourceId:'wienernetze.experimentalapi',receivedAt:now,day}]};}
+test('canonical L2 and L3 round-trip offline through household history without rewriting an existing profile on read',()=>{
+  const c=setup();
+  for(const quality of ['measured','substitute','provisional','unknown']){
+    const saved=data(c);saved.entries[0].day.intervals[0].quality=quality;
+    let raw=JSON.stringify(c.EnergyLocalStore.normalize(saved,now)),writes=0,removes=0;const original=raw;
+    const adapter={read:()=>raw,write(value){writes++;raw=value;},remove(){removes++;raw=null;}};
+    const s=c.EnergyLocalStore.create({adapter,clock:()=>now});
+    const opened=s.load();assert.equal(opened.data.entries[0].day.intervals[0].quality,quality);
+    const report=c.EnergyDayAnalysis.summarize(opened.data.entries[0].day,30);
+    assert.equal(report.qualitySummary[quality+'Count'],quality==='measured'?96:1);
+    assert.equal(writes,0);assert.equal(removes,0);assert.equal(raw,original,'Reading must leave the canonical old profile byte-identical');
+    assert.equal(c.EnergyLocalStore.create({adapter,clock:()=>now}).load().data.entries[0].day.intervals[0].quality,quality);
+  }
+  for(const quality of ['L1','L2','L3','EST','invented']){const saved=data(c);saved.entries[0].day.intervals[0].quality=quality;assert.throws(()=>c.EnergyLocalStore.normalize(saved,now));}
+});
+test('CSV export preserves measured, replacement, provisional and unknown labels and keeps gaps distinct from zero',()=>{
+  const c=setup(),model=data(c),d=model.entries[0].day;
+  ['measured','substitute','provisional','unknown'].forEach((quality,index)=>{d.intervals[index].quality=quality;d.intervals[index].kwh=0;});
+  d.intervals.pop();d.receivedIntervals--;d.missingIntervals++;d.complete=false;
+  const store=c.EnergyLocalStore.create({adapter:c.EnergyLocalStore.memoryAdapter(),clock:()=>now});store.load();store.save(model);
+  const service=c.EnergyLocalService.create({store,clock:()=>now,registry:{listSources:()=>[]}}),before=service.backupSnapshot();
+  const exported=service.exportMeasurements(d.date,d.date),lines=exported.csv.trim().split('\n');
+  assert.deepEqual(lines.slice(1,5).map(line=>line.split(';').slice(-2)),[['0','gemessen'],['0','Ersatzwert'],['0','vorläufig'],['0','unbekannt']]);
+  assert.match(lines.at(-1),/;;fehlt$/);assert.equal(exported.count,95);assert.equal(service.backupSnapshot().text,before.text);
+});
 
 test('New and legacy unspecified contracts do not guess a grid operator; explicit saved fields survive',()=>{
   const c=setup();
@@ -17,6 +42,62 @@ test('Persistence is opt-in and a restart reloads only the versioned allowlist',
   s.load();s.save(data(c));assert.equal(a.read(),null);s.setRemember(true);
   const restored=c.EnergyLocalStore.create({adapter:a,clock:()=>now}).load();assert.equal(restored.data.entries.length,1);assert.equal(restored.remembered,true);
   s.setRemember(false);assert.equal(a.read(),null);assert.equal(s.maintain().data.entries.length,1);
+});
+
+test('Reopening canonical confirmed data is read-only while expired values still receive cleanup',()=>{
+  const c=setup();let clock=now,writes=0,removes=0;
+  let raw=JSON.stringify(c.EnergyLocalStore.normalize(data(c),now));const original=raw;
+  const adapter={read:()=>raw,write(value){writes++;raw=value;},remove(){removes++;raw=null;}};
+  const first=c.EnergyLocalStore.create({adapter,clock:()=>clock});
+  assert.equal(first.load().remembered,true);assert.equal(first.maintain().data.entries.length,1);
+  const second=c.EnergyLocalStore.create({adapter,clock:()=>clock});
+  assert.equal(second.load().data.entries.length,1);assert.equal(writes,0);assert.equal(removes,0);assert.equal(raw,original);
+  clock+=31*86400000;
+  assert.equal(second.maintain().data.entries.length,0);assert.equal(writes,1);assert.equal(removes,0);
+  const third=c.EnergyLocalStore.create({adapter,clock:()=>clock});
+  assert.equal(third.load().data.entries.length,0);assert.equal(writes,1,'An already cleaned record is not rewritten again');
+});
+
+test('Recovery previews prune in memory without maintenance writes; a normal reopen retains ordinary cleanup',()=>{
+  const c=setup();let clock=now,writes=0,removes=0,raw=JSON.stringify(data(c));const original=raw;
+  const adapter={read:()=>raw,write(value){writes++;raw=value;},remove(){removes++;raw=null;}};
+  const recovery=c.EnergyLocalStore.create({adapter,clock:()=>clock,deferMaintenanceWrites:true});
+  assert.equal(recovery.load().remembered,true);assert.equal(writes,0);assert.equal(removes,0);assert.equal(raw,original);
+  clock+=31*86400000;
+  assert.equal(recovery.maintain().data.entries.length,0);assert.equal(recovery.load().data.entries.length,0);
+  assert.equal(writes,0);assert.equal(removes,0);assert.equal(raw,original,'Cancelling a recovery preview can leave the destination untouched');
+  const ordinary=c.EnergyLocalStore.create({adapter,clock:()=>clock});
+  assert.equal(ordinary.load().data.entries.length,0);assert.equal(writes,1);assert.equal(JSON.parse(raw).entries.length,0);
+});
+
+test('Only a successful explicit mutation releases deferred recovery maintenance',()=>{
+  const c=setup();let clock=now,writes=0,fail=true,raw=JSON.stringify(data(c));const original=raw;
+  const adapter={read:()=>raw,write(value){writes++;if(fail)throw Error('Invented storage failure');raw=value;},remove(){assert.fail('No deletion');}};
+  const recovery=c.EnergyLocalStore.create({adapter,clock:()=>clock,deferMaintenanceWrites:true});recovery.load();
+  assert.throws(()=>recovery.save(data(c)));assert.equal(writes,1);assert.equal(raw,original);
+  clock+=31*86400000;assert.equal(recovery.maintain().data.entries.length,0);assert.equal(writes,1,'A failed explicit write does not unlock maintenance');
+  fail=false;clock=now;recovery.save(data(c));assert.equal(writes,2);
+  clock+=31*86400000;recovery.maintain();assert.equal(writes,3);assert.equal(JSON.parse(raw).entries.length,0);
+});
+
+test('A deferred Android recovery respects native CAS revisions and rejects a changed destination before writing',()=>{
+  const c=setup();let nativeRevision=0,writes=0,raw=JSON.stringify(data(c));
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../android/web/household-platform.js'),'utf8'),c);
+  const revision=()=>('a'.repeat(32)+'-'+nativeRevision);
+  const host={read:()=>JSON.stringify({ok:true,value:raw,revision:revision()}),
+    write(value,expected){assert.equal(expected,revision());writes++;raw=value;nativeRevision++;return JSON.stringify({ok:true,revision:revision()});},
+    remove(){assert.fail('Recovery must not delete existing data');}};
+  const lease=c.EnergyAndroidHousehold.acquire(host),store=c.EnergyLocalStore.create({adapter:lease.storageAdapter,clock:()=>now,deferMaintenanceWrites:true});
+  const service=c.EnergyLocalService.create({store,clock:()=>now,registry:{listSources:()=>[]}});
+  const before=service.backupSnapshot();assert.equal(writes,0);
+  const external=data(c);external.contract={supplier:'Änderung aus einem anderen Fenster'};raw=JSON.stringify(external);nativeRevision++;
+  const incoming=data(c);incoming.contract={supplier:'Bestätigte Sicherung'};
+  assert.throws(()=>service.restoreBackup(JSON.stringify(incoming),{confirmed:true,expectedGeneration:before.generation,expectedRevision:before.revision,expectedText:before.text}));
+  assert.equal(writes,0);assert.equal(JSON.parse(raw).contract.supplier,external.contract.supplier);
+  const fresh=service.backupSnapshot();assert.equal(writes,0,'A stale revision reload remains read-only');
+  service.restoreBackup(JSON.stringify(incoming),{confirmed:true,expectedGeneration:fresh.generation,expectedRevision:fresh.revision,expectedText:fresh.text});
+  assert.equal(writes,1);assert.equal(JSON.parse(raw).contract.supplier,'Bestätigte Sicherung');assert.equal(nativeRevision,2);
+  lease.close();
 });
 test('Demo, secrets, mixed shape, duplicates and future data never enter saved history',()=>{
   const c=setup();for(const change of [m=>m.password='secret',m=>m.entries[0].day.demo=true,m=>m.entries[0].sourceId='example',

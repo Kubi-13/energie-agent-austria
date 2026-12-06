@@ -263,5 +263,5 @@
     const body=Object.fromEntries(contractFields.map(field=>[field,$('contract-'+field).value.trim()]));
     void act('contract',body);
   });
-  if(validToken(token))act('status');else{$('status').textContent='Bitte über Start-Privater-Test.cmd oder die installierte Anwendung öffnen.';controls();}
+  if(validToken(token))act('status');else{$('status').textContent='Dieser Portal-Prototyp ist kein freigegebener App-Einstieg. Für die lokale App Start.cmd verwenden.';controls();}
 })();

@@ -8,4 +8,24 @@
         android:name="at.energieagent.austria.smoke.NativeSmokeInstrumentation"
         android:targetPackage="at.energieagent.austria.test"
         android:label="Disposable emulator native storage tests" />
+    <instrumentation
+        android:name="at.energieagent.austria.smoke.WienerNetzePersistenceInstrumentation"
+        android:targetPackage="at.energieagent.austria.test"
+        android:label="Disposable emulator example access process persistence tests" />
+    <instrumentation
+        android:name="at.energieagent.austria.smoke.ExampleHistoryInstrumentation"
+        android:targetPackage="at.energieagent.austria.test"
+        android:label="Disposable emulator example history and system job tests" />
+    <instrumentation
+        android:name="at.energieagent.austria.smoke.HistoryTransferInstrumentation"
+        android:targetPackage="at.energieagent.austria.test"
+        android:label="Disposable two-emulator example history backup transfer" />
+    <instrumentation
+        android:name="at.energieagent.austria.smoke.NoeHistoryTransferInstrumentation"
+        android:targetPackage="at.energieagent.austria.test"
+        android:label="Disposable two-emulator NOE example history backup transfer" />
+    <instrumentation
+        android:name="at.energieagent.austria.smoke.SimpleFlowInstrumentation"
+        android:targetPackage="at.energieagent.austria.test"
+        android:label="Disposable example setup interruption and recovery tests" />
 </manifest>

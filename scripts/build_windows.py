@@ -15,7 +15,7 @@ import shutil
 import struct
 import subprocess
 import sys
-import uuid
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -102,11 +102,46 @@ def prepare_payload(payload: Path) -> dict[str, str]:
     return hashes
 
 
+def build_package(work: Path, folder: Path, version: str, thumbprint: str | None, signtool: Path | None) -> str:
+    payload = work / "payload"
+    payload.mkdir(parents=True)
+    files = prepare_payload(payload)
+    powershell = str(Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe")
+    candidate = work / "installer.msi"
+    ps = [powershell, "-NoProfile", "-NonInteractive", "-File"]
+    msi_command = ps + [str(checked_source("windows/build-msi.ps1")), "-PayloadDirectory", str(payload),
+                        "-OutputPath", str(candidate), "-Version", version]
+    if thumbprint:
+        msi_command.append("-PublisherSigned")
+    command(msi_command)
+    signing = None
+    if thumbprint:
+        result = command(ps + [str(checked_source("windows/sign-release.ps1")), "-MsiPath", str(candidate),
+                               "-SignToolPath", str(signtool), "-Thumbprint", thumbprint])
+        signing = json.loads(result)
+        if (not isinstance(signing, dict) or signing.get("signer_sha1", "").upper() != thumbprint
+                or not all(re.fullmatch(r"[0-9a-f]{64}", signing.get(field, ""))
+                           for field in ("signer_sha256", "timestamp_certificate_sha256"))):
+            raise ValueError("Missing or inconsistent Authenticode verification result")
+    digest = sha256(candidate)
+    name = f"Energie-Agent-Austria-{version}-Windows-Demo-x64.msi"
+    inventory = {
+        "product": "Energie Agent Austria Demo", "version": version, "platform": "Windows 11 x64",
+        "installer_sha256": digest, "publisher_signed": signing is not None, "signing": signing,
+        "entry": "windows/demo/index.html", "licenses": ["LICENSE"], "files": files,
+    }
+    candidate.rename(folder / name)
+    (folder / (name + ".sha256")).write_text(digest + "  " + name + "\n", encoding="ascii")
+    (folder / "build-inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return digest
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "output" / "windows-demo")
-    parser.add_argument("--sign-thumbprint", help="Optional existing trusted code-signing certificate in CurrentUser/My; no certificate is created")
-    parser.add_argument("--signtool", type=Path)
+    parser.add_argument("--output-dir", type=Path, help="New local output directory below output/")
+    parser.add_argument("--release", action="store_true", help="Require a new version, a verified publisher signature and an RFC 3161 timestamp")
+    parser.add_argument("--sign-thumbprint", help="Existing code-signing certificate in CurrentUser/My (40 hexadecimal digits)")
+    parser.add_argument("--signtool", type=Path, help="Absolute path to the Microsoft Windows SDK signtool.exe")
     args = parser.parse_args()
     try:
         if os.name != "nt":
@@ -114,39 +149,47 @@ def main() -> int:
         version = checked_source("VERSION").read_text(encoding="utf-8").strip()
         if not re.fullmatch(r"\d{1,3}\.\d{1,3}\.\d{1,5}", version):
             raise ValueError("Expected a three-part MSI version")
-        if args.sign_thumbprint and (not re.fullmatch(r"[0-9A-Fa-f]{40}", args.sign_thumbprint) or not args.signtool or not args.signtool.is_file()):
-            raise ValueError("Signing requires an existing certificate thumbprint and signtool")
-        output = checked_directory(args.output_dir, ROOT / "output")
-        final = output / f"Energie-Agent-Austria-{version}-Windows-Demo-x64.msi"
-        if final.exists():
-            raise ValueError("Installer already exists; choose a fresh output directory")
-        work = output / ("build-" + uuid.uuid4().hex)
-        payload = work / "payload"
-        payload.mkdir(parents=True)
-        files = prepare_payload(payload)
-        powershell = str(Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe")
-        candidate = work / "installer.msi"
-        msi_command = [powershell, "-NoProfile", "-NonInteractive", "-File", str(checked_source("windows/build-msi.ps1")), "-PayloadDirectory", str(payload), "-OutputPath", str(candidate), "-Version", version]
-        if args.sign_thumbprint:
-            msi_command.append("-PublisherSigned")
-        command(msi_command)
-        if args.sign_thumbprint:
-            command([str(args.signtool), "sign", "/sha1", args.sign_thumbprint, "/fd", "SHA256", "/tr", "https://timestamp.digicert.com", "/td", "SHA256", str(candidate)])
-            command([str(args.signtool), "verify", "/pa", "/all", str(candidate)])
-        # A requested signature must succeed before a deliverable path is created.
-        candidate.replace(final)
-        digest = sha256(final)
-        final.with_suffix(".msi.sha256").write_text(digest + "  " + final.name + "\n", encoding="ascii")
-        inventory = {
-            "product": "Energie Agent Austria Demo", "version": version, "platform": "Windows 11 x64",
-            "installer_sha256": digest, "publisher_signed": bool(args.sign_thumbprint),
-            "entry": "windows/demo/index.html", "licenses": ["LICENSE"], "files": files,
-        }
-        (output / "build-inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print("Created: " + str(final))
+        name = f"Energie-Agent-Austria-{version}-Windows-Demo-x64.msi"
+        root_output = ROOT / "output"
+        if args.release:
+            if (not re.fullmatch(r"[0-9A-Fa-f]{40}", args.sign_thumbprint or "")
+                    or not args.signtool or not args.signtool.is_absolute()
+                    or args.signtool.name.lower() != "signtool.exe" or not args.signtool.is_file()):
+                raise ValueError("Release requires --sign-thumbprint and the absolute path to the installed --signtool")
+            output = (args.output_dir or root_output / "windows-release" / version).absolute()
+        else:
+            if args.sign_thumbprint is not None or args.signtool is not None:
+                raise ValueError("Select --release explicitly to use a signing certificate")
+            output = (args.output_dir or root_output / "windows-demo" / version).absolute()
+            if output.resolve().is_relative_to((root_output / "windows-release").resolve()):
+                raise ValueError("The Windows release directory is reserved for signed packages")
+        from release_identity import bind_package, require_new_version
+        # Both flavors install into the same Windows product family.
+        require_new_version(version, platform="windows")
+        parent = checked_directory(output.parent, root_output)
+        if output.name in ("", ".", "..") or output.exists() or output.is_symlink():
+            raise ValueError("Output directory already exists or is invalid; choose a new directory")
+        work = Path(tempfile.mkdtemp(prefix="windows-msi-stage-", dir=parent))
+        bundle = work / "bundle"
+        binding_started = False
+        try:
+            bundle.mkdir()
+            thumbprint = args.sign_thumbprint.upper() if args.release else None
+            digest = build_package(work, bundle, version, thumbprint, args.signtool)
+            binding_started = True
+            bind_package(version, "windows", bundle / name)
+            # On Windows rename fails if another process claimed the destination.
+            bundle.rename(output)
+        finally:
+            if binding_started and bundle.exists():
+                # Even an error returned by the register may follow a committed write.
+                print(f"Candidate retained. Compare SHA-256 {digest} with the version registry before use: {bundle / name}",
+                      file=sys.stderr)
+            elif work.resolve() == work and work.parent == parent and work.name.startswith("windows-msi-stage-"):
+                shutil.rmtree(work)
+        print("Created: " + str(output / name))
         print("SHA-256: " + digest)
-        print("Publisher signed: " + str(bool(args.sign_thumbprint)))
-        print("Payload: " + str(payload))
+        print("Publisher signed: " + str(args.release))
         return 0
     except (OSError, ValueError) as error:
         print("Windows installer not created: " + str(error), file=sys.stderr)

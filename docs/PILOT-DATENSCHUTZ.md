@@ -1,0 +1,38 @@
+# Datenschutz und Freigabe vor einem Pilotbetrieb
+
+Stand 4. Dezember 2026. Verantwortliche Personen und konkrete Anbieter werden benannt, sobald der erste reale Betreiberzugang und das Betriebsmodell feststehen. Das lokale Demo-Paket kann inzwischen mit erfundenen Daten geprüft werden.
+
+## Ergänzung vom 6. Dezember 2026: Rechnungen und privater Einstieg
+
+Das Arbeitsziel bleibt pausiert. Die nachfolgenden Vorgaben sind eine Planung, keine Freigabe oder Aufnahme echter Daten. Die aktuelle Application ist weiterhin INACTIVE; Version 0.17.63 ist kein abgenommenes Android-Echtpaket.
+
+- **Zwecke trennen:** Eigene Verbrauchswerte für einen privaten Pilot, Rechnungen für Import-/Layoutprüfungen und ein späteres Modelltraining sind unterschiedliche Verwendungen. Die Bereitstellung eines Zählpunkts oder die Zustimmung zum Pilot erlaubt keine automatische Verwendung von Rechnungen und Messreihen für Training.
+- **Originale getrennt halten:** Private Rechnungsoriginale und echte Messreihen gehören nicht in Quellcode, GitHub, öffentliche Beispiele oder die weiterzugebende Auditmappe. Eine verschlüsselte private Ablage, beschränkter Zugriff und ein Löschweg werden vor Sammlung beziehungsweise Übernahme geklärt. Bei weiteren Personen müssen Berechtigung, Rollen, Information und passende Rechtsgrundlage für den konkreten Zweck geklärt sein; ein kostenloses Open-Source-Angebot ersetzt das nicht.
+- **Sichere Testvorlagen:** Für weitergebbare Unterlagen neu erzeugte fiktive Vorlagen bevorzugen. Falls Unterlagen anonymisiert werden, müssen Textschichten, Metadaten, Codes und Anhänge mitgeprüft werden; bloßes Überdecken sichtbarer Angaben reicht nicht als Nachweis.
+- **Minimierter Messpilot:** Zunächst ein Haushalt, ein bestätigter Zählpunkt, nur erforderliche Werte und ein vereinbarter Zeitraum. Lokale Auswertung, keine Cloud und kein externer Zusatzagent im ersten Lauf. Zugangsschlüssel bleiben getrennt von Messdaten, Rechnungen, Backups und Diagnosen. Mitbetroffene Personen im Haushalt werden vorab verständlich über den vorgesehenen Test informiert.
+- **Begrenzte Nachweise:** Fehlerberichte verwenden Status, Zeitraum, Anzahl und Abweichungsklassen ohne Geheimnisse. Personenbezogene Originaldaten bleiben privat. Für eine unabhängige Prüfung zuerst fiktive Reproduktionen und eine Beschreibung des Datenwegs bereitstellen; eine tatsächliche private Dateneinsicht wäre ein gesonderter Auftrag.
+- **Fristen und Ende:** Zugangsdauer, Messzeitraum und Aufbewahrung getrennt festlegen. Widerruf, Löschung sowie Wiederherstellung und verspätete Antworten vorab mit Beispielen testen. Beim Abschluss keine Löschung bereits beim Nutzer exportierter Dateien vortäuschen und keine abgelaufenen Freigaben durch Backups wiederbeleben.
+
+Die sieben Tage der ersten geplanten privaten Etappe ersetzen weder den noch offenen echten Anschluss noch das bestehende 14-Tage-Ziel. Siehe [Pilotplan](ANDROID-PILOT.md).
+
+| Schritt | Entscheidung und Abnahme |
+| --- | --- |
+| Datenwege dokumentieren | Für lokale Auswertung, Netzbetreiberabruf, Support und optionalen Zusatzagenten jeweils Datenfelder, Zweck, Empfänger, Speicherort und Frist aufschreiben. Rechnungserkennung bleibt auf dem Gerät. Netzbetreiberpasswort und dauerhafte App-Geheimnisse gehören weder in das Haushaltsprofil noch in Sicherungen. |
+| Verantwortlichkeit und Rechtsgrundlage klären | Festhalten, wer für welchen Zweck und welche Mittel entscheidet. Wenn der Herausgeber eigene Daten erhebt oder ein Dienst auf Weisung personenbezogene Daten verarbeitet, Rollen, Rechtsgrundlage, Informationspflichten und nötige Verträge für diesen konkreten Betrieb prüfen. Die Datenfreigabe nach ElWG § 60 und die datenschutzrechtliche Rechtsgrundlage separat beurteilen. |
+| Betreiberfreigabe testen | Einen dokumentierten, offiziell freigegebenen Weg pro Betreiber wählen. Vor dem Abruf den Zählpunkt bestätigen. Nur die genehmigten Werte mit Quelle, Zeit und Auflösung übernehmen. Ablauf und Widerruf anhand künstlicher Daten prüfen. Der Widerruf stoppt Abruf und Erneuerung. Die lokale Löschung und der Widerruf beim Netzbetreiber sind getrennte Schritte. |
+| Lokalen Schutz belegen | Für dauerhafte Browser-Speicherung ist ein Passkey mit unterstützter Verschlüsselungsfunktion nötig. Android nutzt getrennte Keystore-Schlüssel. Neue Rechnungsfotos im eigenen Kamerapfad bleiben im Arbeitsspeicher. Alte Browserbestände sollen bewusst verschlüsselt migriert oder gelöscht werden können. Am echten Gerät Dateiauswahl, Kameraabbruch, Prozessende, Wiederstart und Aufbewahrung prüfen. |
+| Speicherfristen und Löschung durchgehen | 30 Tage für den gespeicherten Messverlauf sind derzeit die technische Vorgabe. Vertrags- und Anschlussdaten bleiben nur für den entsprechenden Zweck bis zur Änderung oder Löschung. Exportdateien bleiben unter Kontrolle des Haushalts. Für einen späteren Server oder echten KI-Anbieter Fristen, Löschweg und Auskunft konkret festlegen und nachweisen. |
+| Optionale externe KI getrennt bewerten | Anbieter, Rechtsgrundlage, Empfänger, Datenstandort, Löschfrist, Modelltraining und etwaige Drittlandübermittlung prüfen. Von der Netzbetreiberfreigabe getrennte, verständliche Anzeige für den konkreten Aufruf. Im Test reichen Tagesverbrauch sowie Zahl der vorhandenen und erwarteten Viertelstunden. Der lokale Agent bleibt ohne externen Dienst nutzbar. |
+| Risiken und Vorfälle behandeln | Prüfen, ob Art. 35 DSGVO sowie die österreichische DSFA-V oder DSFA-AV eine Datenschutz-Folgenabschätzung erfordern oder erleichtern. Bei voraussichtlich hohem Risiko die Folgenabschätzung vor dem Start durchführen. Benannte Kontaktstelle, Bearbeitung von Betroffenenrechten und Meldeverfahren für Vorfälle in den Pilotunterlagen festhalten. |
+
+[Österreichische Datenschutzbehörde zu Verantwortung und DSFA](https://dsb.gv.at/rechte-pflichten/ihre-pflichten-als-verantwortlicher) · [DSGVO](https://eur-lex.europa.eu/eli/reg/2016/679/oj) · [ElWG § 60](https://ris.bka.gv.at/Dokumente/Bundesnormen/NOR40273975/NOR40273975.html)
+
+## Cyber Resilience Act in Österreich
+
+Die EU-Verordnung gilt auch in Österreich. Für das derzeit vorgesehene Modell ist die Ausnahme für **tatsächlich nicht kommerziell bereitgestellte freie Open-Source-Software** einschlägig, sofern der Quellcode mit freier Lizenz zugänglich bleibt und das Produkt außerhalb einer Geschäftstätigkeit bereitgestellt wird. Das lokale Testpaket und die bisher beschriebene kostenlose MIT-Veröffentlichung mit Beispielen, ohne Werbung und ohne Datenvermarktung sprechen für diese Einordnung. Die Lizenz oder der Preis allein entscheiden nicht.
+
+Vor bezahlten App-Funktionen, vermarkteten Verbrauchsdaten, kommerziellem Hosted-Angebot oder einer wirtschaftlich eingebundenen Partnerdistribution ist die Rolle erneut zu prüfen. Erfolgt dauerhafte Unterstützung durch eine juristische Person für ein Open-Source-Produkt, das für kommerzielle Nutzung bestimmt ist, kann auch die besondere Rolle eines Open-Source-Verwalters nach Art. 24 relevant werden. Für erfasste Hersteller gilt die Meldepflicht seit 11. September 2026. Die Hauptpflichten gelten ab 11. Dezember 2027. Für mögliche Open-Source-Verwalter gelten die Melderegeln nach Art. 24 ab 11. Dezember 2027.
+
+Die Prüfung des Geschäftsmodells vor einer Änderung wird als Freigabeentscheidung dokumentiert. Sichere Voreinstellungen, Paketprüfsummen, gepflegte Abhängigkeiten und der vertrauliche Weg für Sicherheitsmeldungen bleiben im Projekt vorgesehen.
+
+[EU-Verordnung 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj) · [EU-Kommission zur Ausnahme](https://digital-strategy.ec.europa.eu/en/policies/cra-open-source) · [EU-Kommission zu den Meldefristen](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting)

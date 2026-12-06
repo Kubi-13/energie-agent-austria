@@ -2,6 +2,15 @@
 (function (root) {
   "use strict";
   const QUARTER = 15 * 60 * 1000;
+  const QUALITIES = Object.freeze(["measured", "substitute", "provisional", "unknown"]);
+  // Only an adapter whose documented source field is the metering method may
+  // use this mapping. Raw method codes are never valid stored quality values.
+  function qualityFromMeteringMethod(value) {
+    if (value === "L1") return "measured";
+    if (value === "L2") return "substitute";
+    if (value === "L3") return "provisional";
+    return "unknown";
+  }
   const zone = "Europe/Vienna";
   const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
@@ -38,6 +47,9 @@
   function yesterday(now = Date.now()) {
     return new Date(utcDate(calendar(now)) - 86400000).toISOString().slice(0, 10);
   }
+  function daysAgo(date, now = Date.now()) {
+    return (utcDate(calendar(now)) - utcDate(date)) / 86400000;
+  }
   function previousWeekDate(date) {
     // Calendar arithmetic keeps the weekday across Vienna's 23/25-hour days.
     const previous = new Date(utcDate(date) - 7 * 86400000).toISOString().slice(0, 10);
@@ -45,7 +57,7 @@
     return previous;
   }
   const decimal = value => value.toLocaleString("de-AT", {maximumFractionDigits: 2});
-  function summarize(day, priceCt = null) {
+  function validateDay(day) {
     if (!day || day.timeZone !== zone || !Array.isArray(day.intervals)) throw new Error("Die Tageswerte sind nicht lesbar.");
     const b = bounds(day.date);
     if (day.start !== b.start || day.end !== b.end || day.expectedIntervals !== b.expectedIntervals) throw new Error("Die Tagesgrenzen passen nicht zu Wien.");
@@ -54,22 +66,33 @@
       if (!row || !Number.isSafeInteger(row.start) || row.start < b.start || row.start >= b.end ||
           (row.start - b.start) % QUARTER !== 0 || row.end !== row.start + QUARTER ||
           typeof row.kwh !== "number" || !Number.isFinite(row.kwh) || row.kwh < 0 || row.kwh > 1000000 ||
-          !["measured", "unknown"].includes(row.quality) || map.has(row.start)) {
+          !QUALITIES.includes(row.quality) || map.has(row.start)) {
         throw new Error("Die Viertelstundenwerte sind unvollständig beschrieben oder widersprüchlich.");
       }
       map.set(row.start, {start: row.start, end: row.end, kwh: row.kwh, quality: row.quality});
     }
     const received = map.size, missing = b.expectedIntervals - received;
     if (day.receivedIntervals !== received || day.missingIntervals !== missing || day.complete !== (missing === 0)) throw new Error("Die Anzahl der Tageswerte stimmt nicht überein.");
+    return {bounds: b, map, received, missing};
+  }
+  function summarize(day, priceCt = null) {
+    const {bounds: b, map, received, missing} = validateDay(day);
+    const counts = {measured:0, substitute:0, provisional:0, unknown:0};
+    for (const row of map.values()) counts[row.quality]++;
+    const kinds = QUALITIES.filter(quality => counts[quality] > 0);
+    const allMeasured = received > 0 && counts.measured === received;
+    const qualitySummary = {status:!received ? "empty" : kinds.length === 1 ? kinds[0] : "mixed",
+      measuredCount:counts.measured, substituteCount:counts.substitute, provisionalCount:counts.provisional,
+      unknownCount:counts.unknown, totalCount:received, allMeasured, usableForPatternAdvice:allMeasured && missing === 0};
     const slots = [];
     for (let start = b.start; start < b.end; start += QUARTER) slots.push(map.get(start) || {start, end: start + QUARTER, kwh: null, quality: null});
     const totalKwh = received ? [...map.values()].reduce((sum, row) => sum + row.kwh, 0) : null;
-    const peak = received ? [...map.values()].reduce((best, row) => !best || row.kwh > best.kwh ? row : best, null) : null;
+    const peak = qualitySummary.usableForPatternAdvice ? [...map.values()].reduce((best, row) => !best || row.kwh > best.kwh ? row : best, null) : null;
     const insights = [];
     if (!received) insights.push({title: "Noch keine Werte", text: "Für diesen Tag liegen noch keine Viertelstundenwerte vor. Die App versucht es bei der nächsten Aktualisierung erneut."});
     else if (missing) insights.push({title: "Es fehlen noch Werte", text: missing + " Viertelstunden fehlen. Die Summe zeigt nur die vorhandenen Werte und ist noch kein vollständiger Tagesverbrauch."});
     else {
-      const subject = day.demo === true ? "Der Verbrauch im Beispielhaushalt" : "Der Tagesverbrauch";
+      const subject = allMeasured ? (day.demo === true ? "Der Verbrauch im Beispielhaushalt" : "Der Tagesverbrauch") : "Die Summe der übermittelten Werte";
       insights.push({title: "Der Tag ist vollständig", text: "Alle " + received + " Viertelstunden sind vorhanden. " + subject + " beträgt " + decimal(totalKwh) + " kWh."});
     }
     if (peak) {
@@ -77,25 +100,38 @@
       insights.push({title: "Höchster Viertelstunden-Durchschnitt", text: "Ab " + time + " waren es " + decimal(peak.kwh * 4) + " kW im Durchschnitt. Einzelne Leistungsspitzen und Geräte lassen sich daraus nicht erkennen."});
     }
     const night = slots.filter(row => +parts(row.start).hour < 5);
-    if (received && night.length && night.every(row => row.kwh !== null)) {
+    if (qualitySummary.usableForPatternAdvice && night.length) {
       const nightKwh = night.reduce((sum, row) => sum + row.kwh, 0);
       insights.push({title: "Ein Blick auf die Nacht", text: "Zwischen 00:00 und 05:00 Uhr waren es " + decimal(nightKwh) + " kWh. Prüfe bei Bedarf, welche Geräte in dieser Zeit eingeschaltet sein müssen. Aus dem Gesamtzähler lässt sich kein bestimmtes Gerät bestimmen."});
     }
-    const unknownQuality = [...map.values()].some(row => row.quality === "unknown");
-    if (unknownQuality) insights.push({title: "Qualität prüfen", text: "Bei einzelnen Werten ist die Messqualität nicht bestätigt. Die Auswertung ist vorläufig."});
+    if (counts.substitute) insights.push({title: "Ersatzwerte enthalten", text: counts.substitute + " Viertelstunden beruhen auf Ersatzwerten. Ihr zeitlicher Verlauf ist geschätzt. Daraus werden keine sicheren Lastspitzen, Nachtmuster oder Sparhinweise abgeleitet."});
+    if (counts.provisional) insights.push({title: "Vorläufige Werte enthalten", text: counts.provisional + " Viertelstunden sind vorläufig. Sie können noch ersetzt werden. Die App berechnet daraus keine Kosten und keine sicheren Verbrauchsmuster."});
+    if (counts.unknown) insights.push({title: "Qualität prüfen", text: counts.unknown + " Viertelstunden haben eine unbestätigte Messqualität. Daraus werden keine Kosten und keine sicheren Verbrauchsmuster abgeleitet."});
     const validPrice = typeof priceCt === "number" && Number.isFinite(priceCt) && priceCt >= 0 && priceCt <= 1000;
     return {date: day.date, ...b, slots, totalKwh, receivedIntervals: received, missingIntervals: missing, complete: missing === 0,
       peakKw: peak ? peak.kwh * 4 : null, peakStart: peak ? peak.start : null,
-      estimatedCostEur: received && validPrice ? totalKwh * priceCt / 100 : null, insights};
+      estimatedCostEur: received && validPrice && !counts.provisional && !counts.unknown ? totalKwh * priceCt / 100 : null,
+      qualitySummary, insights};
   }
   function example(now = Date.now()) {
-    const date = yesterday(now), b = bounds(date), intervals = [];
+    return exampleForDate(yesterday(now));
+  }
+  function exampleForDate(date) {
+    const b = bounds(date), intervals = [];
     for (let start = b.start; start < b.end; start += QUARTER) {
       const p = parts(start), hour = +p.hour + +p.minute / 60;
       const kwh = 0.035 + (hour >= 6 && hour < 8 ? 0.11 : 0) + (hour >= 17 && hour < 20 ? 0.23 : 0) + (hour >= 12 && hour < 13 ? 0.14 : 0);
       intervals.push({start, end: start + QUARTER, kwh: Math.round(kwh * 1000) / 1000, quality: "measured"});
     }
     return {date, timeZone: zone, ...b, intervals, complete: true, receivedIntervals: intervals.length, missingIntervals: 0, demo: true};
+  }
+  function examplePair(now = Date.now()) {
+    const day = example(now);
+    const referenceDay = exampleForDate(previousWeekDate(day.date));
+    for (const interval of referenceDay.intervals) {
+      interval.kwh = Math.round(interval.kwh * 0.8 * 1000000) / 1000000;
+    }
+    return {day, referenceDay};
   }
   function comparePreviousWeek(day, referenceDay = null) {
     let referenceDate = null;
@@ -122,5 +158,5 @@
     return {status: "available", referenceDate, currentTotalKwh: current.totalKwh, referenceTotalKwh: reference.totalKwh,
       deltaKwh, percentageChange: Number.isFinite(percentage) ? percentage : null};
   }
-  root.EnergyDayAnalysis = Object.freeze({summarize, example, yesterday, bounds, previousWeekDate, comparePreviousWeek});
+  root.EnergyDayAnalysis = Object.freeze({qualityFromMeteringMethod, validateDay, summarize, example, exampleForDate, examplePair, yesterday, daysAgo, bounds, previousWeekDate, comparePreviousWeek});
 })(globalThis);

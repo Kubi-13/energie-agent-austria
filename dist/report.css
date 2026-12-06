@@ -1,7 +1,7 @@
 .ea-report {
-  --plot-ink: #694b81;
-  --plot-muted: #6a5e72;
-  --plot-grid: #dfd5e8;
+  --plot-ink: var(--eaa-violet);
+  --plot-muted: var(--eaa-muted);
+  --plot-grid: var(--eaa-line);
   color: inherit;
 }
 .ea-report .ea-period, .ea-report .ea-note { color: var(--plot-muted); font-size: .9rem; }
@@ -15,8 +15,8 @@
   padding: clamp(.85rem, 3vw, 1.4rem);
   border: 1px solid var(--plot-grid);
   border-radius: .85rem;
-  background: #fff;
-  color: #3e2e4b;
+  background: var(--eaa-surface);
+  color: var(--eaa-text);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -37,14 +37,14 @@
 .ea-report .ea-legend li { display: flex; align-items: center; gap: .4rem; }
 .ea-report .ea-legend li::before { content: ''; display: inline-block; width: .8rem; height: .6rem; border-radius: .12rem; }
 .ea-report .ea-legend-power::before { background: var(--plot-ink); }
-.ea-report .ea-legend-gap::before { background: repeating-linear-gradient(90deg, #e5dde9 0 4px, #fff 4px 5px); }
-.ea-report .ea-legend .ea-legend-limit::before { height: 0; border-top: 2px dashed #aa541e; width: 1.1rem; }
+.ea-report .ea-legend-gap::before { background: repeating-linear-gradient(90deg, #676174 0 4px, var(--eaa-surface) 4px 5px); }
+.ea-report .ea-legend .ea-legend-limit::before { height: 0; border-top: 2px dashed #f3bb84; width: 1.1rem; }
 .ea-report .ea-chart { display: block; width: 100%; height: auto; min-height: 7rem; }
-.ea-report .ea-chart text { fill: #614f70; font: 13px sans-serif; }
+.ea-report .ea-chart text { fill: var(--eaa-muted); font: 13px sans-serif; }
 .ea-report .ea-gridline { stroke: var(--plot-grid); stroke-width: 1; }
 .ea-report .ea-bar { fill: var(--plot-ink); }
-.ea-report .ea-gap { fill: #e5dde9; }
-.ea-report .ea-limit-line { stroke: #aa541e; stroke-width: 2; stroke-dasharray: 5 5; pointer-events: none; }
+.ea-report .ea-gap { fill: #676174; }
+.ea-report .ea-limit-line { stroke: #f3bb84; stroke-width: 2; stroke-dasharray: 5 5; pointer-events: none; }
 .ea-report .ea-table { margin-top: .5rem; }
 .ea-report .ea-table summary { cursor: pointer; color: var(--plot-ink); font-weight: 620; }
 .ea-report .ea-table-scroll { overflow: auto; max-height: 18rem; margin-top: .65rem; }

@@ -18,11 +18,8 @@
   ]);
   // Positive regional hints only; a missing region never excludes a company.
   // Each hint must have an operator source in docs/BETREIBERVERZEICHNIS.md.
-  const hints=freeze({
-    "wienernetze":{regions:["wien","niederoesterreich","burgenland"],aliases:[]},
-    "netz-noe":{regions:["niederoesterreich","oberoesterreich","steiermark","burgenland"],aliases:["Netz NÖ","EVN"]},
-    "evk":{regions:["vorarlberg","tirol"],aliases:["EVK","Kleinwalsertal","Jungholz"]}
-  });
+  const hints=new Map((directory?.entries||[]).map(entry=>[entry.id,entry]));
+  const platforms=["browser","android","windows-private","windows-demo"];
   const definitions=freeze([
     {id:"unknown",label:"Netzbetreiber weiß ich noch nicht",documentationUrl:null,models:[]},
     {id:"wienernetze",label:"Wiener Netze",documentationUrl:"https://www.wienernetze.at/de/smart-meter-bedienung",models:[
@@ -59,21 +56,52 @@
     if(typeof query!=="string"||query.length>80||typeof regionId!=="string")failure();
     const region=regionOptions.find(value=>value.id===regionId);if(!region)failure();
     const parts=fold(query).split(" ").filter(Boolean);
+    const groupAbbreviations=new Set(["evn","ikb","kng","vkw","evk","eww"]);
     const matches=Array.from(byId.values()).filter(value=>!["unknown","other"].includes(value.id)).filter(value=>{
-      const text=fold([value.label,...(hints[value.id]?.aliases||[])].join(" "));
-      return parts.every(part=>text.includes(part));
+      const text=fold([value.label,...(hints.get(value.id)?.aliases||[])].join(" "));
+      const words=text.split(" ");
+      return parts.every(part=>part.length<3||groupAbbreviations.has(part)?words.includes(part):text.includes(part));
     });
-    const preferred=value=>regionId!=="all" && hints[value.id]?.regions.includes(regionId)?1:0;
+    const preferred=value=>regionId!=="all" && hints.get(value.id)?.regions.includes(regionId)?1:0;
     matches.sort((a,b)=>preferred(b)-preferred(a)||a.label.localeCompare(b.label,"de-AT"));
     return freeze({choices:[byId.get("unknown"),...matches,byId.get("other")].map(({id,label})=>({id,label})),
       matchedCount:matches.length,prioritizedCount:matches.filter(preferred).length,regionLabel:region.label,complete:false});
   }
+  // This checks bundled UI capabilities. It never contacts an operator or
+  // grants access. apiAvailable only means the host can open separate setup.
+  // That setup remains responsible for authorization and actual backend state.
+  function checkAvailability(options={}) {
+    if(!options||typeof options!=="object"||Array.isArray(options))failure();
+    const descriptors=Object.getOwnPropertyDescriptors(options);
+    if(Reflect.ownKeys(descriptors).some(key=>typeof key!=="string"||!["operatorId","platform","apiAvailable"].includes(key)||!Object.hasOwn(descriptors[key],"value")))failure();
+    const operatorId=descriptors.operatorId?descriptors.operatorId.value:"unknown",platform=descriptors.platform?descriptors.platform.value:"browser",apiAvailable=descriptors.apiAvailable?descriptors.apiAvailable.value:false;
+    if(!platforms.includes(platform)||typeof apiAvailable!=="boolean")failure();
+    const selectedOperator=operator(operatorId);
+    let status="planned",title="Anbindung noch in Vorbereitung",description="Für "+selectedOperator.label+" ist der automatische Abruf in dieser App noch in Vorbereitung. Du kannst jetzt den Beispielhaushalt mit erfundenen Daten ansehen.",nextAction="demo";
+    if(operatorId==="unknown") {
+      status="unknown";title="Deinen Netzbetreiber finden";
+      description="Du findest den Netzbetreiber auf deiner Netzrechnung. Wähle seinen Namen aus der Liste. Zum Kennenlernen kannst du direkt den Beispielhaushalt öffnen.";nextAction="choose";
+    }else if(operatorId==="other") {
+      description="Dein Netzbetreiber steht noch nicht in dieser Auswahl. Seine Anbindung muss gesondert geprüft werden. Du kannst jetzt den Beispielhaushalt mit erfundenen Daten ansehen.";
+    }else if(operatorId==="wienernetze") {
+      if(platform==="browser"&&apiAvailable) {
+        status="experimental";title="Experimentelle Einrichtung möglich";nextAction="api";
+        description="Diese Browseransicht kann die gesonderte Wiener-Netze-API-Einrichtung öffnen. Dort werden Zugang und Verbindung erst geprüft. Ein genehmigter API-Zugang ist erforderlich. Ein echter Haushaltsabruf ist noch nicht bestätigt.";
+      }else {
+        status="demo-only";title="Hier kannst du das Beispiel ansehen";
+        description="Diese App-Ansicht bietet den Wiener-Netze-Abruf noch nicht an. Der Beispielhaushalt zeigt dir Verbrauch und Hinweise des lokalen Agenten mit erfundenen Daten.";
+      }
+    }
+    return freeze({operatorId,operatorLabel:selectedOperator.label,platform,status,title,description,nextAction,portalUrl:null,
+      verifiedAt:directory?.checkedAt||verifiedAt,checkKind:"bundled-app-capabilities",connectionConfirmed:false,canImport:false});
+  }
   function assess(selection={}) {
     if(!selection||typeof selection!=="object"||Array.isArray(selection))failure();
     const descriptors=Object.getOwnPropertyDescriptors(selection);
-    if(Reflect.ownKeys(descriptors).some(key=>typeof key!=="string"||!["operatorId","modelId","platform"].includes(key)||!Object.hasOwn(descriptors[key],"value")))failure();
-    const operatorId=descriptors.operatorId?descriptors.operatorId.value:"unknown",modelId=descriptors.modelId?descriptors.modelId.value:"unknown",platform=descriptors.platform?descriptors.platform.value:"browser";
-    if(!["browser","android","windows-private"].includes(platform))failure();
+    if(Reflect.ownKeys(descriptors).some(key=>typeof key!=="string"||!["operatorId","modelId","platform","apiAvailable"].includes(key)||!Object.hasOwn(descriptors[key],"value")))failure();
+    const operatorId=descriptors.operatorId?descriptors.operatorId.value:"unknown",modelId=descriptors.modelId?descriptors.modelId.value:"unknown",platform=descriptors.platform?descriptors.platform.value:"browser",apiAvailable=descriptors.apiAvailable?descriptors.apiAvailable.value:false;
+    if(!platforms.includes(platform)||typeof apiAvailable!=="boolean")failure();
+    const availability=checkAvailability({operatorId,platform,apiAvailable});
     const selectedOperator=operator(operatorId),model=models(operatorId).find(value=>value.id===modelId);
     if(!model)failure();
     const routes=[];
@@ -81,7 +109,7 @@
     if(operatorId==="wienernetze") {
       summary="Für Werte aus dem Wiener-Netze-Portal zählt dein Zählpunkt. Das genaue Zählermodell brauchst du dafür nicht einzugeben. Die folgenden Wege haben unterschiedliche Voraussetzungen.";
       routes.push({id:"wienernetze.portal",title:"Im offiziellen Webportal nachsehen",statusLabel:"Externe Webseite",description:"Du meldest dich direkt bei Wiener Netze an. Dieser Link zeigt deine Werte im Portal; er überträgt sie nicht in die App.",action:"portal"});
-      routes.push({id:"wienernetze.experimentalapi",title:"Vortagswerte in die lokale Übersicht übernehmen",statusLabel:platform==="browser"?"Experimentell · gesonderte Freigabe nötig":"In dieser Auslieferung nicht verbunden",description:platform==="browser"?"Dafür ist ein genehmigter API-Zugang erforderlich. Der normale Portalzugang reicht nicht. Nach der Einrichtung kannst du vorhandene Vortagswerte bewusst abrufen; ein echter Haushaltsabruf ist noch nicht bestätigt.":platform==="android"?"Diese Android-Testversion hat noch keinen direkten Messwertabruf. Ein passendes Modell oder eine Anmeldung im Browser schaltet ihn nicht frei.":"Dieser Zugang gehört zur getrennten Browser-/Python-Übersicht. Der private Windows-Test verwendet seinen eigenen Bestätigungsablauf.",action:platform==="browser"?"api":null});
+      routes.push({id:"wienernetze.experimentalapi",title:"Wiener-Netze-API einrichten",statusLabel:availability.title,description:availability.description,action:availability.nextAction==="api"?"api":null});
       routes.push({id:"wienernetze.private-portal-test",title:"Mit normalem Portalzugang erproben",statusLabel:"Gesonderter privater Windows-11-Test",description:"Dort meldest du dich selbst an, prüfst deinen Zählpunkt und bestätigst die Übernahme des Vortags. Der Versuch wurde mit künstlichen Daten geprüft; echter Abruf und Anbieterfreigabe bleiben offen. Er verbindet kein Handy und keine dauerhafte Historie.",action:null});
       routes.push({id:"wienernetze.local-interface",title:"Direkt am Zähler lesen",statusLabel:"Hier noch nicht verbunden",description:"Dafür werden eine freigeschaltete Kundenschnittstelle, ein passendes Lesegerät und ein erreichbarer Übertragungsweg benötigt. Die Modellauswahl allein empfängt keine neuen Werte. Die bisherigen getrennten Prototypen sind noch nicht am echten Gerät bestätigt.",action:null});
     }else if(operatorId==="netz-noe") {
@@ -97,5 +125,5 @@
     return freeze({operatorId,modelId,platform,operatorLabel:selectedOperator.label,modelLabel:model.label,summary,modelNote,routes,
       verifiedAt,documentationUrl:selectedOperator.documentationUrl,connectionConfirmed:false});
   }
-  globalThis.EnergyMeterCatalog=Object.freeze({operators,models,assess,regions,searchOperators});
+  globalThis.EnergyMeterCatalog=Object.freeze({operators,models,assess,regions,searchOperators,checkAvailability});
 })();

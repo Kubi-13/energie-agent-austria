@@ -335,7 +335,10 @@ test('UI local history, contract, agent and price send bounded explicit actions 
   assert.deepEqual(calls.at(-1),{url:'/api/settings',body:{agentEnabled:false,priceCt:null}});
   assert.equal(ui.elements.insights.children.length,0);assert.match(ui.elements['agent-output-status'].textContent,/ausgeschaltet/);
   ui.elements.price.value='30';await ui.emit('price','input');await ui.emit('price-form','submit');
-  assert.deepEqual(calls.at(-1),{url:'/api/settings',body:{agentEnabled:false,priceCt:30}});assert.equal(ui.elements.cost.hidden,false);
+  assert.deepEqual(calls.at(-1),{url:'/api/settings',body:{agentEnabled:false,priceCt:30}});
+  // A submitted price does not make the portal experiment's unknown-quality
+  // values suitable for a cost estimate.
+  assert.equal(ui.elements.cost.hidden,true);
   ui.elements['contract-supplier'].value='  Synthetic <b>literal</b> company  ';await ui.emit('contract-supplier','input');await ui.emit('contract-form','submit');
   assert.deepEqual(calls.at(-1),{url:'/api/contract',body:{supplier:'Synthetic <b>literal</b> company',tariff:'',networkOperator:'',contractNumber:'',validFrom:'',validUntil:''}});
   assert.equal(ui.elements['contract-supplier'].value,'Synthetic <b>literal</b> company');

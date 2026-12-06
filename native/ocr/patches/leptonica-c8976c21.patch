@@ -1,0 +1,31 @@
+From c8976c2108a0a68331bbd868201c10ecbf8ecb7b Mon Sep 17 00:00:00 2001
+From: mzfr <github@mzfr.in>
+Date: Sat, 14 Nov 2026 16:16:16 +0800
+Subject: [PATCH] Fix edge scan sampling factor clamp
+
+---
+ src/pix5.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/pix5.c b/src/pix5.c
+index b4ea4dba4..ed92a2fab 100644
+--- a/src/pix5.c
++++ b/src/pix5.c
+@@ -2134,7 +2134,7 @@ BOX     *boxt, *boxd;
+     if (lowthresh < 1 || highthresh < 1 ||
+         lowthresh > highthresh || maxwidth < 1)
+         return ERROR_INT("invalid thresholds", __func__, 1);
+-    factor = L_MIN(1, factor);
++    factor = L_MAX(1, factor);
+ 
+     if (lowthresh == 1 && highthresh == 1)
+         return pixClipBoxToForeground(pixs, boxs, ppixd, pboxd);
+@@ -2262,7 +2262,7 @@ BOX       *boxt;
+     if (lowthresh < 1 || highthresh < 1 ||
+         lowthresh > highthresh || maxwidth < 1)
+         return ERROR_INT("invalid thresholds", __func__, 1);
+-    factor = L_MIN(1, factor);
++    factor = L_MAX(1, factor);
+ 
+         /* Clip box to pixs if it exists */
+     pixGetDimensions(pixs, &bw, &bh, NULL);

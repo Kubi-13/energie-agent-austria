@@ -3,3 +3,8 @@
 *.png binary
 *.svg text eol=lf
 *.webmanifest text eol=lf
+# Preserve verified third-party archives' extracted bytes, including license whitespace.
+dist/vendor/invoice-ocr/** -text -whitespace
+android/vendor/zxing-core/** -text -whitespace
+# Native source locks, original patches and licenses are hash-bound build inputs.
+native/ocr/** -text -whitespace

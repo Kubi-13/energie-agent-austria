@@ -10,6 +10,39 @@ function day(date) {
   for (let start = b.start; start < b.end; start += 900000) intervals.push({start, end: start + 900000, kwh: 0.25, quality:'measured'});
   return {date, timeZone:'Europe/Vienna', ...b, intervals, complete:true, receivedIntervals:intervals.length, missingIntervals:0};
 }
+test('Only explicit documented method mapping converts L1/L2/L3; raw and unrelated codes are never stored qualities',()=>{
+  for(const [code,quality] of [['L1','measured'],['L2','substitute'],['L3','provisional']]){
+    assert.equal(api.qualityFromMeteringMethod(code),quality);
+    const raw=day('2026-12-01');raw.intervals[0].quality=code;assert.throws(()=>api.validateDay(raw));
+  }
+  for(const value of ['VAL','EST','L4','l1',' L1','L1 ',null,{},1,'measured','__proto__'])assert.equal(api.qualityFromMeteringMethod(value),'unknown');
+});
+test('Quality summary counts received values independently from gaps and preserves Vienna DST day lengths',()=>{
+  for(const [date,count] of [['2026-03-29',92],['2026-10-25',100],['2026-12-01',96]]){
+    const d=day(date),measured=api.summarize(d).qualitySummary;
+    assert.deepEqual(JSON.parse(JSON.stringify(measured)),{status:'measured',measuredCount:count,substituteCount:0,provisionalCount:0,unknownCount:0,totalCount:count,allMeasured:true,usableForPatternAdvice:true});
+    d.intervals.pop();d.receivedIntervals--;d.missingIntervals++;d.complete=false;
+    const partial=api.summarize(d);assert.equal(partial.qualitySummary.allMeasured,true);assert.equal(partial.qualitySummary.usableForPatternAdvice,false);assert.equal(partial.qualitySummary.totalCount,count-1);assert.equal(partial.peakKw,null);assert.equal(partial.peakStart,null);
+    assert.equal(partial.insights.some(row=>/Nacht|Höchster/.test(row.title)),false);
+    d.intervals=[];d.receivedIntervals=0;d.missingIntervals=count;
+    const empty=api.summarize(d).qualitySummary;assert.equal(empty.status,'empty');assert.equal(empty.totalCount,0);assert.equal(empty.allMeasured,false);assert.equal(empty.usableForPatternAdvice,false);
+  }
+});
+test('L2 and L3 stay visible estimates without safe load advice; L3 and unknown never become a cost estimate',()=>{
+  for(const quality of ['substitute','provisional','unknown']){
+    const d=day('2026-12-01');for(const row of d.intervals)row.quality=quality;
+    const before=JSON.stringify(d),report=api.summarize(d,30);
+    assert.equal(JSON.stringify(d),before);assert.equal(report.totalKwh,24);assert.equal(report.complete,true);
+    assert.equal(report.qualitySummary.status,quality);assert.equal(report.qualitySummary[quality+'Count'],96);
+    assert.equal(report.qualitySummary.usableForPatternAdvice,false);assert.equal(report.qualitySummary.allMeasured,false);
+    assert.equal(report.peakKw,null);assert.equal(report.peakStart,null);
+    assert.equal(report.insights.some(row=>/Nacht|Höchster/.test(row.title)),false);
+    if(quality==='substitute')assert.equal(report.estimatedCostEur,7.2);else assert.equal(report.estimatedCostEur,null);
+    assert.equal(api.comparePreviousWeek(d,day('2026-11-24')).status,'unknown-quality');
+  }
+  const mixed=day('2026-12-01');mixed.intervals[0].quality='substitute';mixed.intervals[1].quality='provisional';mixed.intervals[2].quality='unknown';
+  const report=api.summarize(mixed,30);assert.equal(report.qualitySummary.status,'mixed');assert.equal(report.qualitySummary.measuredCount,93);assert.equal(report.qualitySummary.substituteCount,1);assert.equal(report.qualitySummary.provisionalCount,1);assert.equal(report.qualitySummary.unknownCount,1);assert.equal(report.estimatedCostEur,null);
+});
 test('Vienna calendar days include both changes of clock, not a fixed 96 values', () => {
   for (const [date, count] of [['2026-03-29',92],['2026-10-25',100],['2026-12-01',96]]) {
     const result = api.summarize(day(date), 30);
@@ -20,6 +53,10 @@ test('Vienna calendar days include both changes of clock, not a fixed 96 values'
 test('Yesterday follows Vienna midnight even when UTC still has the preceding date', () => {
   assert.equal(api.yesterday(Date.parse('2026-12-01T23:30:00Z')),'2026-12-01');
   assert.equal(api.yesterday(Date.parse('2026-03-29T22:30:00Z')),'2026-03-29');
+  const viennaAfterMidnight = Date.parse('2026-03-29T22:30:00Z');
+  assert.equal(api.daysAgo('2026-03-30', viennaAfterMidnight), 0);
+  assert.equal(api.daysAgo('2026-03-29', viennaAfterMidnight), 1);
+  assert.equal(api.daysAgo('2026-03-28', viennaAfterMidnight), 2);
 });
 test('Missing readings are gaps, zero is real data, empty days are not zero', () => {
   const d=day('2026-12-01'); d.intervals.splice(1,1); d.receivedIntervals--; d.missingIntervals++; d.complete=false;
