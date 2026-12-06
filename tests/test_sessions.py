@@ -148,7 +148,7 @@ class SessionGatewayTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.store = PairingStore(self.temp.name, METER, "a" * 64)
         self.server = Gateway(("127.0.0.1", 0), FixtureCollector(), {"meter": METER, "code": CODE}, pairing_store=self.store)
-        self.server.socket = self.tls.wrap_socket(self.server.socket, server_side=True)
+        self.server.configure_tls(self.tls)
         self.server.secure = True
         self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": .02})
         self.thread.start()

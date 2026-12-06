@@ -137,7 +137,8 @@ class PairingGatewayTest(unittest.TestCase):
     def test_wrong_invitation_is_rate_limited(self):
         for unused in range(10):
             self.assertEqual(self.request("0" * 32)[0], 410)
-        self.assertEqual(self.request(self.store.issue())[0], 429)
+        self.assertEqual(self.request("0" * 32)[0], 429)
+        self.assertEqual(self.request(self.store.issue())[0], 200)
 
 
 if __name__ == "__main__":

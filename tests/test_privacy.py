@@ -121,7 +121,7 @@ class PrivacyGatewayTest(unittest.TestCase):
         (directory / "direktstation.json").write_text(json.dumps(self.config))
         (directory / "leser.json").write_text("old household")
         self.server = Gateway(("127.0.0.1", 0), self.collector, self.config, pairing_store=self.store, data_directory=directory)
-        self.server.socket = self.tls.wrap_socket(self.server.socket, server_side=True)
+        self.server.configure_tls(self.tls)
         self.server.secure = True
         self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": .02})
         self.thread.start()

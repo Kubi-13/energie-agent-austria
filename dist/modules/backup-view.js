@@ -3,6 +3,11 @@
   "use strict";
   const FILE_NAME = "Energie-Agent-Austria-Sicherung.eaa-backup";
   const MAX_FILE = 32 * 1024 * 1024, MAX_TEXT = 20 * 1024 * 1024;
+  const RESOURCE_MESSAGE = "Diese Sicherung ist für die Android-App zu groß oder der Arbeitsspeicher reicht nicht. Öffne größere Sicherungen im lokalen Browser am Computer. Deine gespeicherten Daten bleiben unverändert.";
+  const resourceFailure = error => {
+    try {const field=error&&typeof error==="object"?Object.getOwnPropertyDescriptor(error,"code"):null;return field&&Object.hasOwn(field,"value")&&field.value==="backup-resource-limit";}
+    catch (_) {return false;}
+  };
   const cleanCode = value => String(value).replace(/[ \t\r\n\u00a0-]/g, "").toUpperCase();
   const codeShape = /^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{36}$/;
   function node(tag, text, className) {
@@ -21,6 +26,7 @@
       const field = error && typeof error === "object" ? Object.getOwnPropertyDescriptor(error, "code") : null;
       if (field && Object.hasOwn(field, "value") && typeof field.value === "string") code = field.value;
     } catch (_) { /* Only fixed messages may be exposed. */ }
+    if (code === "backup-resource-limit") return RESOURCE_MESSAGE + (stage === "file" ? " Prüfe deinen Speicherort, bevor du es erneut versuchst." : " Es wurde noch keine Datei gespeichert.");
     if (stage === "encrypt") {
       if (code === "backup-unavailable") return "Die Datei konnte auf diesem Gerät nicht verschlüsselt werden. Schließe die Sicherung und starte sie erneut. Es wurde noch keine Datei gespeichert.";
       if (code === "backup-invalid-code") return "Der Rettungscode konnte nicht geprüft werden. Gehe zurück und erstelle eine neue Sicherung mit einem neuen Rettungscode. Es wurde noch keine Datei gespeichert.";
@@ -59,7 +65,8 @@
         ["prepare", "inspect", "preview", "commit", "discard"].some(name => typeof port[name] !== "function") ||
         !crypt || ["createCode", "validateCode", "seal", "open"].some(name => typeof crypt[name] !== "function") ||
         (files && ["open", "save"].some(name => typeof files[name] !== "function"))) throw new Error("Sicherung ist in dieser Ansicht nicht verfügbar.");
-    const limit = Number.isSafeInteger(crypt.maxFileBytes) ? Math.min(MAX_FILE, crypt.maxFileBytes) : MAX_FILE;
+    const formatLimit = Number.isSafeInteger(crypt.maxFileBytes) ? Math.min(MAX_FILE, crypt.maxFileBytes) : MAX_FILE;
+    const limit = files && Number.isSafeInteger(files.maxFileBytes) && files.maxFileBytes > 0 ? Math.min(formatLimit,files.maxFileBytes) : formatLimit;
     const compact = options.restoreOnly === true && port.mode === "household";
     const canOpenHousehold = port.mode === "invoice-setup" && typeof onOpenHousehold === "function";
     let active = true, generation = 0, request = null, phase = "choice", preparedText = null, rescueCode = null;
@@ -279,6 +286,9 @@
         const prepared = await port.prepare({example:Boolean(example)});
         if (!current(task)) return;
         if (typeof prepared?.text !== "string" || !prepared.text.length || prepared.text.length > MAX_TEXT) throw new Error("invalid-backup-payload");
+        if (files && Number.isSafeInteger(files.maxPlaintextBytes) && files.maxPlaintextBytes > 0 &&
+            (prepared.text.length > files.maxPlaintextBytes || new TextEncoder().encode(prepared.text).byteLength > files.maxPlaintextBytes))
+          throw Object.assign(new Error("backup-resource-limit"),{code:"backup-resource-limit"});
         const checked = summary(prepared.summary);
         if (port.mode === "history" ? checked.kind!=="consumption-history"||!checked.example : checked.example !== Boolean(example) || (port.mode === "example" && !checked.example)) throw new Error("invalid-backup-scope");
         const code = await crypt.createCode({signal:task.signal});
@@ -294,7 +304,7 @@
           const field = failure && typeof failure === "object" ? Object.getOwnPropertyDescriptor(failure, "code") : null;
           if (field && Object.hasOwn(field, "value") && typeof field.value === "string") code = field.value;
         } catch (_) { /* Never read an error getter or show raw diagnostics. */ }
-        reset(port.mode === "history" && code === "history-backup-empty"
+        reset(code === "backup-resource-limit" ? RESOURCE_MESSAGE : port.mode === "history" && code === "history-backup-empty"
           ? "Noch keine Verbrauchstage gespeichert. Schließe die Sicherung und speichere zuerst den Verlauf unter „Beispielhistorie auf diesem Gerät“."
           : "Die Sicherung konnte nicht vorbereitet werden. Deine Daten wurden nicht verändert.");
       }
@@ -321,7 +331,8 @@
       try {
         const encrypted = await crypt.seal(preparedText, rescueCode, {signal:task.signal});
         if (!current(task)) return;
-        if (typeof encrypted !== "string" || encrypted.length > limit) throw new Error("invalid-backup-file");
+        if (typeof encrypted !== "string") throw new Error("invalid-backup-file");
+        if (encrypted.length > limit) throw Object.assign(new Error("backup-resource-limit"),{code:"backup-resource-limit"});
         stage = "file";
         const result = await (files ? files.save(encrypted, {signal:task.signal}) : browserSave(encrypted));
         if (!current(task)) return;
@@ -364,7 +375,7 @@
         if (!current(task)) return;
         if (text === null) {request = null;phase = "import";status.textContent = "Keine Datei ausgewählt. Wähle „Sicherungsdatei auswählen“, um weiterzumachen.";paint();chooseFile.focus();return;}
         acceptEncrypted(text, task);
-      } catch (_) {if (current(task)) {request = null;phase = "import";status.textContent = "Die Datei konnte nicht gelesen werden. Wähle die Sicherungsdatei erneut aus.";paint();chooseFile.focus();}}
+      } catch (failure) {if (current(task)) {request = null;phase = "import";status.textContent = resourceFailure(failure) ? RESOURCE_MESSAGE : "Die Datei konnte nicht gelesen werden. Wähle die Sicherungsdatei erneut aus.";paint();chooseFile.focus();}}
     }
     function acceptEncrypted(text, task) {
       if (!current(task)) return;

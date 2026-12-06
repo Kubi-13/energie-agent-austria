@@ -72,6 +72,10 @@ public final class MeterDocumentsBridge {
     }
     @JavascriptInterface public void request(String command, String payload, String requestId) {
         if (!InvoicePolicy.requestId(requestId)) return;
+        if (payload != null) {
+            try { BackupTransferBudget.requireLength(payload.length()); }
+            catch (IOException failure) { main.post(() -> emit(requestId, "resource-limit", null));return; }
+        }
         if (command == null || !Arrays.asList("decode", "list", "load", "save", "remove", "clear", "pdf", "snapshot", "planRestore", "restore").contains(command)
             || payload == null || payload.length() > (("restore".equals(command) || "planRestore".equals(command)) ? MeterDocumentsPolicy.MAX_ARCHIVE_CHARS + 4096 : 5_700_000)) { main.post(() -> emit(requestId, "error", null));return; }
         main.post(() -> {
@@ -106,7 +110,7 @@ public final class MeterDocumentsBridge {
                 exact(data, "id");
                 synchronized (gate) { check(ticket);value = storage.load(data.getString("id")); }
             } else if ("snapshot".equals(command)) {
-                exact(data);check(ticket);value = storage.snapshot();
+                exact(data);check(ticket);value = storage.snapshot(BackupTransferBudget.currentPlaintextLimit());
             } else if ("planRestore".equals(command)) {
                 exact(data, "documents");check(ticket);value = storage.planRestore(data.getJSONArray("documents"));
             } else if ("restore".equals(command)) {
@@ -141,10 +145,12 @@ public final class MeterDocumentsBridge {
                 main.post(() -> beginPdf(requestId, ticket, prepared));return;
             }
             check(ticket);
+            requireHandoffBudget(value);
             Object result = value;
             main.post(() -> { if (!closed && generation == ticket && requestId.equals(pending)) finish("ok", result); });
         } catch (Exception | OutOfMemoryError unavailable) {
-            main.post(() -> { if (!closed && generation == ticket && requestId.equals(pending)) finish("error", null); });
+            String status = unavailable instanceof OutOfMemoryError || "backup-resource-limit".equals(unavailable.getMessage()) ? "resource-limit" : "error";
+            main.post(() -> { if (!closed && generation == ticket && requestId.equals(pending)) finish(status, null); });
         } finally {
             if (image != null) Arrays.fill(image, (byte) 0);
             if (pdf != null) Arrays.fill(pdf, (byte) 0);
@@ -311,6 +317,7 @@ public final class MeterDocumentsBridge {
     private void emit(String requestId, String status, Object value) {
         if (closed || !ContentPolicy.START_URL.equals(web.getUrl())) return;
         try {
+            requireHandoffBudget(value);
             JSONObject detail = new JSONObject().put("requestId", requestId).put("status", status).put("value", value == null ? JSONObject.NULL : value);
             web.evaluateJavascript("window.dispatchEvent(new CustomEvent('eaa-meter-documents',{detail:" + detail.toString() + "}));", null);
         } catch (Exception | OutOfMemoryError unavailable) {
@@ -318,9 +325,39 @@ public final class MeterDocumentsBridge {
             // Return a tiny failure without retaining or retrying the image payload.
             try {
                 if (!closed && ContentPolicy.START_URL.equals(web.getUrl())) web.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('eaa-meter-documents',{detail:{requestId:'" + requestId + "',status:'error',value:null}}));", null);
+                    "window.dispatchEvent(new CustomEvent('eaa-meter-documents',{detail:{requestId:'" + requestId + "',status:'resource-limit',value:null}}));", null);
             } catch (Exception | OutOfMemoryError ignored) { /* The JS timeout reports an unavailable result. */ }
         }
+    }
+    private static void requireHandoffBudget(Object value) throws Exception {
+        // Inspect existing values without first materializing a complete JSON string.
+        long characters = jsonCharacters(value, 0, new int[]{0});
+        if (characters > Integer.MAX_VALUE) throw new IOException("backup-resource-limit");
+        BackupTransferBudget.requireLength((int)characters);
+    }
+    private static long jsonCharacters(Object value, int depth, int[] nodes) throws Exception {
+        if (depth > 12 || ++nodes[0] > 10000) throw new IOException("backup-resource-limit");
+        if (value == null || value == JSONObject.NULL) return 4;
+        if (value instanceof String) {
+            String text=(String)value;long size=2;
+            for(int i=0;i<text.length();i++) {
+                if ((i & 8191)==0 && Thread.currentThread().isInterrupted()) throw new IOException("cancelled");
+                char c=text.charAt(i);size += c<32||c=='\u2028'||c=='\u2029'?6:c=='"'||c=='\\'||c=='/'?2:1;
+                if(size>BackupTransferBudget.MAX_TRANSFER_BYTES)throw new IOException("backup-resource-limit");
+            }
+            return size;
+        }
+        long size=2;
+        if(value instanceof JSONObject) {
+            JSONObject object=(JSONObject)value;java.util.Iterator<String> names=object.keys();
+            while(names.hasNext()) {String name=names.next();size+=jsonCharacters(name,depth+1,nodes)+1+jsonCharacters(object.get(name),depth+1,nodes)+1;if(size>BackupTransferBudget.MAX_TRANSFER_BYTES)throw new IOException("backup-resource-limit");}
+            return size;
+        }
+        if(value instanceof JSONArray) {
+            JSONArray array=(JSONArray)value;for(int i=0;i<array.length();i++){size+=jsonCharacters(array.get(i),depth+1,nodes)+1;if(size>BackupTransferBudget.MAX_TRANSFER_BYTES)throw new IOException("backup-resource-limit");}return size;
+        }
+        if(value instanceof Boolean)return 5;if(value instanceof Number)return 64;
+        throw new IOException("backup-resource-limit");
     }
     private void finish(String status, Object value) {
         String requestId;

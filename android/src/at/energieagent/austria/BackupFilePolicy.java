@@ -50,14 +50,20 @@ public final class BackupFilePolicy {
     }
 
     public static String read(InputStream input) throws IOException {
+        return read(input, MAX_BYTES);
+    }
+
+    /** A caller-specific ceiling is checked while reading, before decoding or handoff. */
+    public static String read(InputStream input, int limit) throws IOException {
         if (input == null) throw new IOException("missing-stream");
+        if (limit < 150 || limit > MAX_BYTES) throw new IOException("backup-resource-limit");
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int count;
-            while ((count = input.read(buffer)) != -1) {
+            while ((count = input.read(buffer, 0, Math.min(buffer.length, limit + 1 - out.size()))) != -1) {
                 if (Thread.currentThread().isInterrupted()) throw new IOException("cancelled");
                 if (count == 0) throw new IOException("no-progress");
-                if (out.size() + count > MAX_BYTES) throw new IOException("backup-too-large");
+                if (out.size() + count > limit) throw new IOException("backup-resource-limit");
                 out.write(buffer, 0, count);
             }
             byte[] bytes = out.toByteArray();

@@ -41,6 +41,21 @@ class CollectorTest(unittest.TestCase):
         self.f = Fixture()
         self.addCleanup(self.f.collector.close)
 
+    def test_source_losing_origin_proof_cannot_write_or_read_new_measurements(self):
+        self.f.series(0, 2 * Q)
+        before = self.f.view()["rows"]
+        changes = self.f.collector._db.total_changes
+        from unittest.mock import Mock
+        forged = Mock(return_value=(START + 3 * Q, 100000))
+        forged.source_authenticated = False
+        self.f.collector.read_sample = forged
+        for _ in range(1000): self.f.collector.poll_once()
+        forged.assert_not_called()
+        self.assertEqual(self.f.collector._db.total_changes, changes)
+        self.assertEqual(self.f.view()["rows"], before)
+        self.assertEqual(self.f.view()["reason"], "unauthenticated-source")
+        self.assertIsNone(self.f.view()["live"])
+
     def test_interpolates_crossing_both_edges_and_handles_repeated_sample(self):
         self.f.series(-4000, 2 * Q + 6000)
         self.f.sample(2 * Q + 6000)

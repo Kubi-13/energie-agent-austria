@@ -83,92 +83,50 @@ class WindowsBuildTest(unittest.TestCase):
                 self.assertEqual(package.with_suffix(".msi.sha256").read_text().split()[0], digest)
                 self.assertFalse(json.loads((package.parent / "build-inventory.json").read_text())["publisher_signed"])
 
-    @unittest.skipUnless(os.name == "nt", "Windows release command")
-    def test_release_binds_only_verified_bytes_before_exposing_any_deliverable(self):
-        project = build.ROOT
-        cert = "AC" * 20
-        for scenario in ("missing_timestamp", "wrong_signer", "version_already_bound", "move_unavailable", "ok"):
-            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temp:
-                # Keep the synthetic ROOT canonical even when TEMP is an alias;
-                # production path/junction validation remains fully enabled.
+    def test_release_signing_is_disabled_before_any_file_tool_or_ledger_use(self):
+        for flags in (
+            ["--release"],
+            ["--release", "--sign-thumbprint", "A" * 40, "--signtool", "signtool.exe"],
+            ["--release", "--sign-thumbprint", "not-a-real-certificate", "--signtool", "missing-tool"],
+            ["--sign-thumbprint", "A" * 40],
+            ["--signtool", "missing-tool"],
+        ):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp).resolve()
-                tool = root / "signtool.exe"
-                tool.write_bytes(b"synthetic tool; subprocess is mocked")
-                version = "1.3.8"
-                (root / "VERSION").write_text(version, encoding="utf-8")
-                name = f"Energie-Agent-Austria-{version}-Windows-Demo-x64.msi"
-                target = root / "output" / "windows-release" / version
-                calls = []
-
-                def fake_command(args):
-                    if args[4].endswith("build-msi.ps1"):
-                        self.assertIn("-PublisherSigned", args)
-                        Path(args[args.index("-OutputPath") + 1]).write_bytes(b"fixture-unsigned")
-                        calls.append("build")
-                        return ""
-                    self.assertTrue(args[4].endswith("sign-release.ps1"))
-                    self.assertEqual(args[args.index("-Thumbprint") + 1], cert)
-                    candidate = Path(args[args.index("-MsiPath") + 1])
-                    candidate.write_bytes(b"fixture-after-signing")
-                    calls.append("sign")
-                    return json.dumps({"signer_sha1": cert if scenario != "wrong_signer" else "0" * 40,
-                                       "signer_sha256": "a" * 64,
-                                       "timestamp_certificate_sha256": "" if scenario == "missing_timestamp" else "b" * 64})
-
-                def bind(value, platform, file):
-                    self.assertEqual((value, platform, file.name), (version, "windows", name))
-                    self.assertEqual(file.read_bytes(), b"fixture-after-signing")
-                    self.assertFalse(target.exists())
-                    calls.append("bind")
-                    if scenario == "version_already_bound":
-                        raise ValueError("version already bound")
-                    if scenario == "move_unavailable":
-                        target.mkdir()
-
-                def check_version(value, *, platform):
-                    self.assertEqual((value, platform), (version, "windows"))
-                    calls.append("version")
-                ledger = SimpleNamespace(require_new_version=check_version, bind_package=bind)
-                args = ["build_windows", "--release", "--sign-thumbprint", cert.lower(), "--signtool", str(tool)]
+                output = root / "never-created"
+                calls = {
+                    name: mock.Mock(side_effect=AssertionError("Disabled release reached " + name))
+                    for name in ("checked_source", "checked_directory", "build_package", "command")
+                }
+                ledger = SimpleNamespace(require_new_version=mock.Mock(), bind_package=mock.Mock())
                 stderr = io.StringIO()
-                with mock.patch.object(build, "ROOT", root), mock.patch.object(build, "checked_source",
-                     side_effect=lambda rel: (root if rel == "VERSION" else project) / rel), \
-                     mock.patch.object(build, "command", side_effect=fake_command), mock.patch.object(sys, "argv", args), \
-                     mock.patch.dict(sys.modules, {"release_identity": ledger}), redirect_stdout(io.StringIO()), redirect_stderr(stderr):
-                    result = build.main()
-                if scenario == "ok":
-                    self.assertEqual(result, 0, stderr.getvalue())
-                    self.assertEqual(calls, ["version", "build", "sign", "bind"])
-                    digest = hashlib.sha256((target / name).read_bytes()).hexdigest()
-                    self.assertEqual((target / (name + ".sha256")).read_text().split()[0], digest)
-                    inventory = json.loads((target / "build-inventory.json").read_text())
-                    self.assertEqual(inventory["installer_sha256"], digest)
-                    self.assertEqual(inventory["signing"]["signer_sha1"], cert)
-                    self.assertTrue(inventory["publisher_signed"])
-                elif scenario == "move_unavailable":
-                    self.assertEqual(result, 1)
-                    self.assertFalse((target / name).exists())
-                    kept = list(target.parent.glob("windows-msi-stage-*/bundle/" + name))
-                    self.assertEqual(len(kept), 1)
-                    self.assertEqual(kept[0].read_bytes(), b"fixture-after-signing")
-                else:
-                    self.assertEqual(result, 1)
-                    self.assertFalse(target.exists())
-                    self.assertEqual(calls, ["version", "build", "sign"] + (["bind"] if scenario == "version_already_bound" else []))
+                with mock.patch.object(build, "ROOT", root), \
+                     mock.patch.multiple(build, **calls), \
+                     mock.patch.dict(sys.modules, {"release_identity": ledger}), \
+                     mock.patch.object(sys, "argv", ["build_windows", *flags, "--output-dir", str(output)]), \
+                     redirect_stdout(io.StringIO()), redirect_stderr(stderr):
+                    self.assertEqual(build.main(), 1)
+                self.assertIn("Publisher signing is disabled", stderr.getvalue())
+                self.assertFalse(output.exists())
+                self.assertEqual(list(root.iterdir()), [])
+                for call in calls.values():
+                    call.assert_not_called()
+                ledger.require_new_version.assert_not_called()
+                ledger.bind_package.assert_not_called()
 
-    @unittest.skipUnless(os.name == "nt", "Windows Authenticode")
-    def test_signing_helper_rejects_an_unsigned_tool_before_execution(self):
+    @unittest.skipUnless(os.name == "nt", "Windows signing helper refusal")
+    def test_signing_helper_refuses_before_opening_a_candidate_or_tool(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            tool = root / "signtool.exe"
-            tool.write_bytes(b"non executable test fixture")
+            root = Path(temp).resolve()
+            tool = root / "missing-signtool.exe"
             candidate = root / "demo.msi"
             candidate.write_bytes(b"synthetic MSI input")
             ps = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-            with self.assertRaisesRegex(ValueError, "valid Microsoft signature"):
+            with self.assertRaisesRegex(ValueError, "Publisher signing is disabled"):
                 build.command([str(ps), "-NoProfile", "-NonInteractive", "-File", str(build.ROOT / "windows/sign-release.ps1"),
                                "-MsiPath", str(candidate), "-SignToolPath", str(tool), "-Thumbprint", "A" * 40])
             self.assertEqual(candidate.read_bytes(), b"synthetic MSI input")
+            self.assertFalse(tool.exists())
 
     def test_dotdot_build_directory_is_rejected_before_creation(self):
         with tempfile.TemporaryDirectory() as temp:

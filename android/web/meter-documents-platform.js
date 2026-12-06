@@ -7,9 +7,12 @@
   const imageLimit = 4 * 1024 * 1024;
   const savedLimit = 640 * 1024;
   const archiveLimit = 20 * 1024 * 1024;
+  const transferPlaintextLimit = Math.floor((8 * 1024 * 1024 - 512) * 3 / 4) - 16;
   const revision = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
   let pending = null;
   const failure = () => Object.assign(new Error("Der Schritt konnte auf diesem Gerät nicht sicher abgeschlossen werden."), {code:"meter-documents-unavailable"});
+  const resourceFailure = () => Object.assign(new Error("Diese Sicherung ist für die Android-App zu groß oder der Arbeitsspeicher reicht nicht. Öffne größere Sicherungen im lokalen Browser am Computer. Deine gespeicherten Daten bleiben unverändert."),{code:"backup-resource-limit"});
+  const isResource = error => {try {const field=error&&typeof error==="object"?Object.getOwnPropertyDescriptor(error,"code"):null;return field&&Object.hasOwn(field,"value")&&field.value==="backup-resource-limit";}catch (_) {return false;}};
   const aborted = () => new DOMException("Vorgang beendet.", "AbortError");
   function exact(value, names) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -54,6 +57,16 @@
     const checked=value.map(document);
     if (new Set(checked.map(item=>item.id)).size !== checked.length || checked.reduce((sum,item)=>sum+item.image.length+2048,0)>archiveLimit) throw failure();
     return Object.freeze(checked);
+  }
+  function admitArchive(value) {
+    if (!Array.isArray(value) || value.length > 20) throw failure();
+    let size=512;
+    for (const item of value) {
+      const field=item&&typeof item==="object"?Object.getOwnPropertyDescriptor(item,"image"):null;
+      if (!field || !Object.hasOwn(field,"value") || typeof field.value!=="string") throw failure();
+      size+=field.value.length+4096;
+      if(size>transferPlaintextLimit)throw resourceFailure();
+    }
   }
   function counts(value,withRevision=false) {
     if (!exact(value,withRevision?["revision","imported","skipped","total"]:["imported","skipped","total"]) ||
@@ -123,6 +136,7 @@
         if (completed || detail?.requestId !== requestId) return;
         if (!exact(detail,["requestId","status","value"])) {finish(null,failure());return;}
         if (detail.status === "cancelled") {finish(command === "pdf" ? Object.freeze({saved:false,cancelled:true}) : null);return;}
+        if (detail.status === "resource-limit") {finish(null,resourceFailure());return;}
         if (detail.status !== "ok") {finish(null,failure());return;}
         try {
           const value=result(command,detail.value);
@@ -153,10 +167,10 @@
       } else if (command === "planRestore" || command === "restore") {
         if (!exact(payload,command === "restore"?["documents","expectedRevision","confirmed"]:["documents"]) ||
             (command === "restore" && (payload.confirmed !== true || !revision(payload.expectedRevision)))) throw failure();
-        documents(payload.documents);
+        admitArchive(payload.documents);documents(payload.documents);
       } else if (!exact(payload,[])) throw failure();
       return transfer(command,payload,options);
-    } catch (_) {return Promise.reject(failure());}
+    } catch (error) {return Promise.reject(isResource(error) ? resourceFailure() : failure());}
   }
   addEventListener("pagehide",()=>pending?.cancel());
   globalThis.EnergyMeterDocumentsPlatform=Object.freeze({available,

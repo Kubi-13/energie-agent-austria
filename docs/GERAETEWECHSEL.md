@@ -1,5 +1,8 @@
 # Gerätewechsel auf Android
 
+> **Android-Nachtrag 0.17.66:** Datei- und Fotoarchivübergaben sind vorläufig auf höchstens 8 MiB und bei wenig Arbeitsspeicher weniger begrenzt. Größere gültige Sicherungen werden vollständig und verständlich abgewiesen; Dateien und Fotos bleiben erhalten. Browser/Desktop behalten das 32-MiB-Format. Eine sichere Streaming-Erweiterung ist offen. [Umfang und Nachtests](PRUEFUNG-DAYBREAK-0.17.66.md).
+
+
 Stand: lokaler Teststand 0.17.40, 5. Dezember 2026.
 
 Halte die verschlüsselte `.eaa-backup`-Datei und ihren getrennt aufbewahrten Rettungscode bereit. Übertrage die Datei beispielsweise per USB auf das neue Gerät.

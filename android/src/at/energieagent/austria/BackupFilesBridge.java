@@ -47,8 +47,8 @@ public final class BackupFilesBridge {
     @JavascriptInterface public void open(String requestId) { begin(requestId, null, false); }
     @JavascriptInterface public void save(String text, String requestId) {
         if (!InvoicePolicy.requestId(requestId)) return;
-        try { BackupFilePolicy.envelope(text); }
-        catch (Exception failure) { main.post(() -> emit(requestId, "error", null)); return; }
+        try { BackupTransferBudget.requireLength(text == null ? -1 : text.length()); BackupFilePolicy.envelope(text); }
+        catch (Exception | OutOfMemoryError failure) { main.post(() -> emit(requestId, resourceStatus(failure), null)); return; }
         begin(requestId, text, false);
     }
     @JavascriptInterface public void saveMeasurements(String text, String requestId) {
@@ -66,6 +66,10 @@ public final class BackupFilesBridge {
         main.post(() -> {
             if (closed || !ContentPolicy.START_URL.equals(web.getUrl()) || !activity.hasWindowFocus() || pending != null || awaitingResult) {
                 emit(requestId, "error", null); return;
+            }
+            if (!csv && text != null) {
+                try { BackupTransferBudget.requireLength(text.length()); }
+                catch (IOException failure) { emit(requestId, "resource-limit", null); return; }
             }
             pending = requestId; payload = text; writing = text != null; measurements = csv; generation++;
             timeout = () -> { if (requestId.equals(pending)) finish("error", null); };
@@ -108,6 +112,7 @@ public final class BackupFilesBridge {
             byte[] bytes = null;
             try {
                 check(ticket);
+                if (!csv && save) BackupTransferBudget.requireLength(text.length());
                 if (save) {
                     // ACTION_CREATE_DOCUMENT creates a new file. Refuse a nonempty
                     // result as an additional guard; never truncate old backups.
@@ -146,11 +151,11 @@ public final class BackupFilesBridge {
                             }
                             if (input.read() != -1) throw new IOException("write-not-verified");
                         } finally { Arrays.fill(buffer, (byte) 0); }
-                    } else result = BackupFilePolicy.read(input);
+                    } else result = BackupFilePolicy.read(input, BackupTransferBudget.currentLimit());
                 } finally { stream.set(null); }
                 check(ticket);
                 status = "ok";
-            } catch (Exception | OutOfMemoryError failure) { result = null; status = "error"; }
+            } catch (Exception | OutOfMemoryError failure) { result = null; status = resourceStatus(failure); }
             finally { if (bytes != null) Arrays.fill(bytes, (byte) 0); }
             final String resultStatus = status, value = save ? null : result;
             main.post(() -> { if (!closed && ticket == generation && requestId.equals(pending)) finish(resultStatus, value); });
@@ -163,10 +168,21 @@ public final class BackupFilesBridge {
     private void emit(String requestId, String status, String text) {
         if (closed || !ContentPolicy.START_URL.equals(web.getUrl())) return;
         try {
+            if (text != null) BackupTransferBudget.requireLength(text.length());
             JSONObject detail = new JSONObject().put("requestId", requestId).put("status", status);
             if (text != null) detail.put("text", text);
             web.evaluateJavascript("window.dispatchEvent(new CustomEvent('eaa-backup-file',{detail:" + detail.toString() + "}));", null);
-        } catch (Exception ignored) { /* Lifecycle changes discard results. */ }
+        } catch (OutOfMemoryError failure) { emitResourceLimit(requestId); }
+        catch (Exception failure) { if ("backup-resource-limit".equals(failure.getMessage())) emitResourceLimit(requestId); }
+    }
+    private static String resourceStatus(Throwable failure) {
+        return failure instanceof OutOfMemoryError || "backup-resource-limit".equals(failure.getMessage()) ? "resource-limit" : "error";
+    }
+    private void emitResourceLimit(String requestId) {
+        if (closed || !InvoicePolicy.requestId(requestId) || !ContentPolicy.START_URL.equals(web.getUrl())) return;
+        // Fixed, tiny fallback: no full payload, JSONObject or recursive retry.
+        try { web.evaluateJavascript("window.dispatchEvent(new CustomEvent('eaa-backup-file',{detail:{requestId:'" + requestId + "',status:'resource-limit'}}));", null); }
+        catch (Exception | OutOfMemoryError ignored) { /* JS timeout still ends the operation if the renderer has gone. */ }
     }
     private void finish(String status, String text) {
         String requestId = pending; pending = null; payload = null; writing = false; measurements = false; generation++;

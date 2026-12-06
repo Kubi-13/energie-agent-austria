@@ -167,7 +167,7 @@ class TabletTransportTest(unittest.TestCase):
             tablet_transport(SimpleNamespace(cert=cert, key=key, tls_name=None), directory)
             tls, name = tablet_transport(SimpleNamespace(cert=None, key=None, tls_name=None), directory)
             with Gateway(("127.0.0.1", 0), FixtureCollector(), {"meter": METER, "code": CODE}, name) as server:
-                server.socket = tls.wrap_socket(server.socket, server_side=True)
+                server.configure_tls(tls)
                 server.secure = True
                 thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
                 thread.start()
@@ -195,6 +195,15 @@ class TabletTransportTest(unittest.TestCase):
 
 
 class ConfigurationTest(unittest.TestCase):
+    def setUp(self):
+        # Exercise archived configuration mechanics with explicitly simulated
+        # capabilities. The real live-reader factory remains unconditionally off.
+        import reader
+        import start
+        capability = patch("start.supported_profiles", return_value=[p for p in start.PROFILE_LABELS if p in reader.DECODE_ONLY_PROFILES])
+        capability.start()
+        self.addCleanup(capability.stop)
+
     def test_setup_defaults_to_wien_iskra_but_keeps_existing_profile(self):
         with patch("builtins.input", return_value=""):
             self.assertEqual(choose_profile(), "wien-iskra")

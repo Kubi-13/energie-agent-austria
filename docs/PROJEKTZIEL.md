@@ -1,5 +1,7 @@
 # Verbindliches Projektziel
 
+> **Sicherheitsstand 7. Dezember 2026, 0.17.66:** Die separat beauftragte native Android-Vorbereitung und lokale Prüfung wurden fortgeführt. Der statische Daybreak-Scan von 0.17.64 ist abgeschlossen; Korrekturen und sichere Stilllegungen werden in 0.17.66 getrennt nachgeprüft. Ein echter Pilot hat nicht begonnen. [Befunde, Kompatibilitätsgrenzen und offene Abnahmen](PRUEFUNG-DAYBREAK-0.17.66.md). Für größere Android-Fotosicherungen bleibt ein vor Vollkopien geschützter Streamingpfad vor einer Wiederfreigabe oberhalb der vorläufigen 8-MiB-/Headroom-Grenze erforderlich. Vollständigkeit darf nicht durch stilles Auslassen von Fotos erreicht werden.
+
 > **Planergänzung vom 6. Dezember 2026:** Das übergeordnete Arbeitsziel ist pausiert. Die folgenden Ergänzungen dokumentieren spätere Arbeit und eine Pilotvorbereitung; sie starten weder Entwicklung noch echte Abrufe. Version 0.17.63 und ihre vorhandenen Pakete bleiben unverändert. Die Application wurde erneut als INACTIVE beziehungsweise ohne neue Antwort bestätigt.
 
 ## Späteres Projektziel: digitale Rechnungen und bedarfsgerechtes OCR-Training

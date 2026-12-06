@@ -1,5 +1,8 @@
 # Android: Verbrauchstage sichern und auf ein neues Gerät übernehmen
 
+> **Android-Nachtrag 0.17.66:** Datei- und Fotoarchivübergaben sind vorläufig auf höchstens 8 MiB und bei wenig Arbeitsspeicher weniger begrenzt. Größere gültige Sicherungen werden vollständig und verständlich abgewiesen; Dateien und Fotos bleiben erhalten. Browser/Desktop behalten das 32-MiB-Format. Eine sichere Streaming-Erweiterung ist offen. [Umfang und Nachtests](PRUEFUNG-DAYBREAK-0.17.66.md).
+
+
 Arbeitsstand **0.17.47**, 5. Dezember 2026. Diese Funktion betrifft ausschließlich die getrennt gespeicherte **Beispielhistorie**. Sie verbindet keinen echten Zähler und benötigt keinen Netzbetreiberzugang. Die Haushaltssicherung mit Vertrag und optionalen Zählerfotos bleibt ein anderer Sicherungstyp.
 
 ## Auf dem bisherigen Gerät

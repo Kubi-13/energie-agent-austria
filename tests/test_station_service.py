@@ -118,6 +118,12 @@ class StationCredentialTest(unittest.TestCase):
 class PreparedStartTest(unittest.TestCase):
     def setUp(self):
         import start
+        import reader
+        # These tests fake the reader and validate only configuration/key
+        # isolation. No archived live profile is enabled in the application.
+        capability = patch("start.supported_profiles", return_value=[p for p in start.PROFILE_LABELS if p in reader.DECODE_ONLY_PROFILES])
+        capability.start()
+        self.addCleanup(capability.stop)
         self.temporary = tempfile.TemporaryDirectory()
         self.directory = Path(self.temporary.name).resolve()
         self.directory.chmod(0o700)
@@ -184,7 +190,7 @@ class PreparedStartTest(unittest.TestCase):
         self.assertEqual([call.kwargs["key_hex"] for call in reader.call_args_list], [KEY, "cd" * 16])
         self.assertEqual(collector.return_value.start.call_count, 2)
         self.assertEqual(collector.return_value.close.call_count, 2)
-        self.assertEqual(tls.wrap_socket.call_count, 2)
+        self.assertEqual(gateway.configure_tls.call_count, 2)
         for secret in (KEY, "cd" * 16, self.config["meter"], self.config["code"], "ABCD-EFGH-JKLM"):
             self.assertNotIn(secret, output.getvalue())
         self.assertIn("Vorbereitete Station aktiv", output.getvalue())

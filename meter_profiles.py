@@ -2,7 +2,9 @@
 
 The user supplies their own interface key. Suite 0 security control 0x20
 provides confidentiality; HDLC CRCs detect transmission errors. A frame with
-an authentication tag requires a different, authenticated decoder.
+an authentication tag requires a different, authenticated decoder. These
+archived parsers are for offline fixtures only, not trusted household intake.
+reader.make_reader refuses live use until a reviewed authenticated source exists.
 """
 
 import ctypes

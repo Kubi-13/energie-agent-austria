@@ -1,6 +1,5 @@
-"""Passively read an explicitly selected meter profile on one OS serial port."""
+"""Archived serial framing/decoding helpers; unauthenticated live intake is disabled."""
 
-import hashlib
 import os
 import re
 import stat
@@ -28,7 +27,10 @@ _BAUD_RATES = {
     "wien-landis": 9600,
     "kaernten-iskra": 115200,
 }
-SUPPORTED_PROFILES = tuple(_BAUD_RATES)
+DECODE_ONLY_PROFILES = tuple(_BAUD_RATES)
+# None of these legacy formats proves cryptographic sender authenticity.
+# Keeping parsers for synthetic tests must not advertise live support.
+SUPPORTED_PROFILES = ()
 _FRAME = re.compile(rb"(?m)^/[^\r\n]*\r?\n(?:(?!^/)[\s\S])*?^!(?:[0-9A-Fa-f]{4})?\r?\n")
 
 
@@ -231,11 +233,11 @@ def _telegram(raw):
 
 
 def make_reader(port, expected_meter_id=None, *, profile="dsmr", key_hex=None):
-    """Create a synchronous read() -> (meter UTC milliseconds, cumulative kWh).
+    """Refuse legacy live intake before serial I/O or household creation.
 
-    read.meter_id is populated after a successful read. Pass the previous
-    value on restart to keep data from different devices apart.
-    The fingerprint uses the DLMS system title or DSMR meter identity.
+    CRC and encryption-only framing do not authenticate a sender. An identity
+    hash also cannot establish that proof. A future authenticated adapter needs
+    its own reviewed contract; there is intentionally no override here.
     """
     port = validate_port(port)
     if not isinstance(profile, str) or profile not in _BAUD_RATES:
@@ -248,28 +250,4 @@ def make_reader(port, expected_meter_id=None, *, profile="dsmr", key_hex=None):
                                           or not re.fullmatch(r"[a-fA-F0-9]{64}", expected_meter_id)):
         raise ReaderError("Die gespeicherte Kennung des Stromzählers ist ungültig.")
 
-    def read():
-        read.watts = None
-        watts = None
-        try:
-            with _input(port, profile) as receive:
-                raw = _receive_frame(receive, profile)
-            if profile == "dsmr":
-                stamp, total, meter = _telegram(raw)
-            else:
-                stamp, total, meter, watts = decode_frame(profile, raw, key_hex, with_power=True)
-        except ProfileError as error:
-            raise ReaderError(str(error)) from None
-        fingerprint = hashlib.sha256(meter.encode("ascii")).hexdigest()
-        if read.meter_id is not None and fingerprint != read.meter_id:
-            raise ReaderError("Der angeschlossene Stromzähler hat sich geändert. Prüfe den Zählpunkt.")
-        age_ms = time.time() * 1000 - stamp
-        if age_ms < -15_000 or age_ms > 60_000:
-            raise ReaderError("Der Zähler liefert gerade keine aktuelle Uhrzeit. Prüfe Anschluss und Uhr des Rechners.")
-        read.meter_id = fingerprint
-        read.watts = watts
-        return stamp, total
-
-    read.meter_id = expected_meter_id.lower() if expected_meter_id else None
-    read.watts = None
-    return read
+    raise ReaderError("Serielle Echtwerte sind gesperrt: Dieses alte Zählerprofil bestätigt die Herkunft der Messwerte nicht. Verwende die Beispielansicht oder einen freigegebenen Datenzugang.")

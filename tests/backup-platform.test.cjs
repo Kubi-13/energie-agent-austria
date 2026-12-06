@@ -31,7 +31,8 @@ const safeFailure = error => error.code === "backup-file-unavailable" && !error.
 
 test("encrypted file adapter initializes without opening files or accessing any household", async () => {
   const f=fixture();assert.deepEqual(f.requests,[]);assert.equal(f.count("eaa-backup-file"),0);
-  assert.deepEqual(Object.keys(f.api),["open","save"]);assert.ok(Object.isFrozen(f.api));
+  assert.deepEqual(Object.keys(f.api),["maxFileBytes","maxPlaintextBytes","open","save"]);assert.ok(Object.isFrozen(f.api));
+  assert.equal(f.api.maxFileBytes,8*1024*1024);assert.ok(f.api.maxPlaintextBytes<6*1024*1024);
   const waiting=f.api.open();assert.equal(f.requests.length,1);assert.match(f.requests[0].id,/^[a-f0-9]{32}$/);
   f.emit("eaa-backup-file",{requestId:"0".repeat(32),status:"ok",text:fixtureEnvelope()});
   assert.equal(f.count("eaa-backup-file"),1);
@@ -101,4 +102,28 @@ test("repeated cancellation leaves no stale listeners, timers or pending native 
     assert.equal(f.count("eaa-backup-file"),0);assert.equal(f.timers.size,0);
   }
   assert.equal(new Set(f.requests.map(item=>item.id)).size,300);
+});
+
+test("Android rejects a maximum-format-size handoff before JSON parsing and permits retry",async()=>{
+  const f=fixture(),large="EAA-BACKUP-1:"+"A".repeat(32*1024*1024);
+  vm.runInContext('globalThis.parseCalls=0;const actualParse=JSON.parse;JSON.parse=(...args)=>{parseCalls++;return actualParse(...args);};',f.context);
+  const resource=error=>error.code==="backup-resource-limit"&&!error.message.includes("PRIVATE");
+  await assert.rejects(f.api.save(large),resource);assert.equal(f.requests.length,0);assert.equal(f.context.parseCalls,0);
+  const open=f.api.open();f.answer({status:"ok",text:large});await assert.rejects(open,resource);
+  assert.equal(f.context.parseCalls,0);assert.equal(f.count("eaa-backup-file"),0);assert.equal(f.timers.size,0);
+  const retry=f.api.open();f.answer({status:"ok",text:fixtureEnvelope()});assert.equal(await retry,fixtureEnvelope());
+  assert.equal(f.context.parseCalls,1);
+});
+
+test("native resource admission failure is actionable, drops state and allows a smaller file",async()=>{
+  const f=fixture();const first=f.api.open();f.answer({status:"resource-limit"});
+  await assert.rejects(first,error=>error.code==="backup-resource-limit"&&/lokalen Browser am Computer/.test(error.message));
+  assert.equal(f.count("eaa-backup-file"),0);assert.equal(f.timers.size,0);
+  const again=f.api.open();f.answer({status:"ok",text:fixtureEnvelope()});assert.equal(await again,fixtureEnvelope());
+});
+
+test("ordinary two-MiB photo-like ciphertext remains byte-identical across the Android file port",async()=>{
+  const f=fixture(),medium=fixtureEnvelope().replace('"data":"'+'A'.repeat(22),'"data":"'+'A'.repeat(2*1024*1024));
+  const write=f.api.save(medium);assert.equal(f.requests.at(-1).text,medium);f.answer({status:"ok"});await write;
+  const open=f.api.open();f.answer({status:"ok",text:medium});assert.equal(await open,medium);
 });

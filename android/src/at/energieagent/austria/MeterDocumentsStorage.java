@@ -51,10 +51,20 @@ final class MeterDocumentsStorage {
         }
     }
     synchronized JSONObject snapshot() throws Exception {
+        return snapshot(Math.min(MeterDocumentsPolicy.MAX_ARCHIVE_CHARS, BackupTransferBudget.currentPlaintextLimit()));
+    }
+    synchronized JSONObject snapshot(int characterLimit) throws Exception {
         synchronized (COLLECTION) {
+        if (characterLimit < 512 || characterLimit > MeterDocumentsPolicy.MAX_ARCHIVE_CHARS) throw new IOException("backup-resource-limit");
         JSONArray documents = new JSONArray();JSONArray revision = new JSONArray();
+        long admittedCharacters = 512;
         for (String id : ids()) {
-            JSONObject data = record(id), portable = portable(data, false);
+            JSONObject data = record(id);
+            // Count the existing image string before portable() decodes/re-encodes
+            // it. Reject the whole archive, never omit a photo or mutate storage.
+            admittedCharacters += data.getString("image").length() + 4096L;
+            if (admittedCharacters > characterLimit) throw new IOException("backup-resource-limit");
+            JSONObject portable = portable(data, false);
             documents.put(portable);revision.put(new JSONArray().put(id).put(fingerprint(portable)));
         }
         return new JSONObject().put("revision", hash(revision.toString())).put("documents", documents);

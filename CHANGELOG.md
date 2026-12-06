@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 0.17.66 Alpha
+
+- Statischen Daybreak-Scan von 0.17.64 getrennt ausgewertet. Windows-Herausgebersignierweg ohne Override stillgelegt, bis privater Workspace und Dateikustodie abgenommen sind. Keine vorhandene Paketdatei überschrieben.
+- Python-TLS erst in begrenzten Workern aushandeln; ungültige Anfragen können gültige Berechtigungen nicht mehr über einen gemeinsamen Fehlerzähler aussperren.
+- Archivierte serielle Liveprofile ohne authentisierte Herkunft vor I/O gesperrt; Offline-Decoder bleiben prüfbar.
+- Android-Sicherungs-/Fotoarchivübergaben vorläufig auf höchstens 8 MiB beziehungsweise weniger bei knappen Ressourcen begrenzt, mit klarer vollständiger Ablehnung statt Auslassen oder Löschen von Fotos. Desktop-/Browserformat weiterhin bis 32 MiB.
+- [Befunde, Nachweise und Grenzen](docs/PRUEFUNG-DAYBREAK-0.17.66.md). Kein erneut abgeschlossener externer Scan dieser Ausgabe.
+
 ## 0.17.65 Alpha
 
 - Eigene temporäre Testverzeichnisse auf Windows und macOS vor der Verwendung kanonisieren. Damit prüfen die Build-/OCR-Fixtures auch bei 8.3-Pfaden beziehungsweise `/var`-Alias die beabsichtigten Inhalte. Der produktive Pfad-/Symlinkschutz wird nicht abgeschwächt.

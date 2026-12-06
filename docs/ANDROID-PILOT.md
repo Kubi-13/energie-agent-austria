@@ -1,5 +1,7 @@
 # Android-Pilot: sechs verbindliche Abnahmen
 
+> **Sicherheitsnachtrag 0.17.66:** TLS- und Anmeldegrenzen des Python-Hosts sind gehärtet, alte nicht authentisierte serielle Liveprofile und Windows-Herausgebersignierung gesperrt. Android-Sicherungsübergaben erhalten vorläufig eine Ressourcenbegrenzung. Die sechs Echtabnahmen bleiben offen; es gab keinen echten Betreiberabruf oder neuen Gerätetest. [Nachweise und Grenzen](PRUEFUNG-DAYBREAK-0.17.66.md).
+
 > **Neue beauftragte Vorbereitung 0.17.64, 6. Dezember 2026:** Native Transport-/JSON-/Zugangsspeicherbausteine sowie die interne simulierte Abrufkette sind ergänzt und lokal geprüft. Eine verspätete Speicherung nach Sitzungsschluss ist korrigiert. Diese Arbeit ist keine Wiederaufnahme eines automatischen Echtpiloten; der offizielle Zugang, echte Netzwerk-/Anmeldepfad und die sechs Abnahmen bleiben offen. [Umfang, Fehler und Nachtests](PRUEFUNG-ANDROID-ANSCHLUSS-0.17.64.md).
 
 Stand: 6. Dezember 2026. Das übergeordnete Arbeitsziel ist derzeit pausiert und umfasst weiterhin alle sechs Schritte bis zum berechtigten Echtpilot. Eine bestandene Beispielprüfung schließt weder den echten Anschluss noch den Pilot ab. Die lokale Ausgabe und eine mögliche Cloud-Ausgabe bleiben getrennt.

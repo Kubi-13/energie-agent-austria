@@ -49,6 +49,7 @@ function page(overrides={}){
   const options={port,crypto:overrides.realCrypto?context.EnergyBackupCrypto:crypto,restoreOnly:overrides.restoreOnly,autoCreate:overrides.autoCreate,onClose:()=>{closed++;view.destroy();},onRestored:state=>published.push(state)};
   if(overrides.remember)options.onRememberRestored=async args=>{remembered.push(args);return await overrides.remember(args);};
   if(overrides.native)options.files={
+    ...(overrides.fileLimits||{}),
     async open(args){nativeOpens.push(args);return overrides.fileOpen?overrides.fileOpen(args):ENCRYPTED;},
     async save(text,args){nativeSaves.push({text,...args});return overrides.fileSave?overrides.fileSave(text,args):{saved:true};}
   };
@@ -505,6 +506,21 @@ test('Safe save errors distinguish encryption from file operations without displ
     assert.match(r.id('backup-status').textContent,/Das Speichern konnte nicht bestätigt werden/);
     assert.doesNotMatch(r.text(),/PRIVATE-/);assert.equal(r.downloads.length,0);r.view.destroy();
   }
+});
+
+test('Android plaintext admission happens before encryption and photo data are never silently omitted',async()=>{
+  const p=page({native:true,fileLimits:{maxFileBytes:1024,maxPlaintextBytes:200},prepare:async()=>({text:'x'.repeat(201),summary:{...baseSummary,photoCount:1,hasPhotoArchive:true}})});
+  await p.exportCode();assert.equal(p.seals.length,0);assert.equal(p.nativeSaves.length,0);
+  assert.equal(p.id('backup-export').hidden,true);assert.match(p.id('backup-status').textContent,/größere Sicherungen im lokalen Browser am Computer/);
+  assert.equal(p.commits.length,0);p.view.destroy();
+});
+
+test('Android resource refusal keeps the import screen reusable without exposing diagnostics',async()=>{
+  let attempts=0;
+  const p=page({native:true,fileOpen:async()=>{if(attempts++===0)throw Object.assign(Error('PRIVATE-MEMORY-DETAIL'),{code:'backup-resource-limit'});return ENCRYPTED;}});
+  await p.selectFile();assert.match(p.id('backup-status').textContent,/größere Sicherungen im lokalen Browser am Computer/);
+  assert.doesNotMatch(p.text(),/PRIVATE-MEMORY-DETAIL/);assert.equal(p.commits.length,0);
+  p.id('backup-file').click();await settle();assert.equal(p.id('backup-unlock').hidden,false);p.view.destroy();
 });
 
 test('Minimal device transfer has three clear stages and keeps photo consent explicit',async()=>{

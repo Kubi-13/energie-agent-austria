@@ -524,3 +524,9 @@ docs/PRUEFUNG-ANDROID-ANSCHLUSS-0.17.64.md
 releases/identities/0.17.64-android-test.sha256
 docs/PRUEFUNG-QUELLFREIGABE-0.17.65.md
 releases/identities/0.17.65-android-test.sha256
+android/src/at/energieagent/austria/BackupTransferBudget.java
+android/tests/at/energieagent/austria/BackupTransferBudgetTest.java
+tests/test_windows_signing.py
+tests/test_gateway_tls_rate.py
+docs/PRUEFUNG-DAYBREAK-0.17.66.md
+releases/identities/0.17.66-android-test.sha256

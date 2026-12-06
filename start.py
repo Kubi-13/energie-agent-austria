@@ -1,11 +1,11 @@
 """Serve the local mobile app and its optional paired meter reader."""
 import argparse
-from collections import deque
+from collections import OrderedDict, deque
 import getpass
 import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from ipaddress import IPv4Address, IPv4Network
+from ipaddress import IPv4Address, IPv4Network, ip_address
 import mimetypes
 import json
 import os
@@ -67,6 +67,8 @@ def supported_profiles():
 
 def choose_profile(saved=None):
     profiles = supported_profiles()
+    if not profiles:
+        raise ValueError("Die Direktablesung ist derzeit aus Sicherheitsgründen nicht verfügbar. Bitte die lokale App mit Beispieldaten verwenden.")
     current = saved if saved in profiles else profiles[0]
     print("Gewähltes Zählerprofil:", PROFILE_LABELS[current])
     choice = input("Für diesen Zähler Enter drücken. Für weitere Modelle M eingeben: ").strip().lower()
@@ -286,11 +288,147 @@ class Gateway(ThreadingHTTPServer):
     # Windows SO_REUSEADDR can let two listening servers share one address.
     # Keep POSIX restart behavior, but require one owner per Windows port.
     allow_reuse_address = False if os.name == "nt" else ThreadingHTTPServer.allow_reuse_address
+    request_queue_size = 16
+    max_connections = 16
+    tls_handshake_timeout = 3
+    connection_lifetime = 30
+    max_failure_buckets = 256
+    max_aggregate_failures = 256
 
     def server_bind(self):
         if os.name == "nt":
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
+
+    def configure_tls(self, context):
+        """Keep accept() raw; negotiate TLS only inside a bounded worker."""
+        if not isinstance(context, ssl.SSLContext):
+            raise ValueError("A configured TLS server context is required")
+        with self._connection_lock:
+            if self._closing or self._connections or self._tls_context is not None:
+                raise ValueError("TLS must be configured once before serving clients")
+            self._tls_context = context
+            self.secure = True
+
+    def get_request(self):
+        # A caller must not reintroduce an eager handshake on the listen socket.
+        if isinstance(self.socket, ssl.SSLSocket):
+            raise OSError("Use configure_tls instead of wrapping the listening socket")
+        return super().get_request()
+
+    @staticmethod
+    def _close_connection(connection):
+        try:
+            connection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        try:
+            connection.close()
+        except OSError:
+            pass
+
+    def _expire_connection(self, ticket):
+        with self._connection_lock:
+            connection = self._connections.get(ticket)
+        if connection is not None:
+            self._close_connection(connection)
+
+    @staticmethod
+    def _finish_connection(connection):
+        # Send EOF in the response direction first. Closing a Windows socket
+        # with an early rejected, still unread request body can otherwise reset
+        # the peer before it receives the already flushed HTTP error response.
+        try:
+            connection.shutdown(socket.SHUT_WR)
+            deadline = time.monotonic() + .2
+            remaining = 64 * 1024
+            while remaining:
+                timeout = deadline - time.monotonic()
+                if timeout <= 0:
+                    break
+                connection.settimeout(timeout)
+                packet = connection.recv(min(8192, remaining))
+                if not packet:
+                    break
+                remaining -= len(packet)
+        except OSError:
+            pass
+        finally:
+            try:
+                connection.close()
+            except OSError:
+                pass
+
+    def process_request(self, request, client_address):
+        if not self._worker_slots.acquire(blocking=False):
+            self._close_connection(request)
+            return
+        with self._connection_lock:
+            if self._closing:
+                self._worker_slots.release()
+                self._close_connection(request)
+                return
+            self._connections[request] = request
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            with self._connection_lock:
+                self._connections.pop(request, None)
+            self._worker_slots.release()
+            self._close_connection(request)
+            raise
+
+    def process_request_thread(self, request, client_address):
+        connection = request
+        expiry = None
+        try:
+            # Bound the entire accepted connection, including trickled HTTP
+            # headers, rather than restarting a lifetime with every new byte.
+            expiry = threading.Timer(self.connection_lifetime, self._expire_connection, args=(request,))
+            expiry.daemon = True
+            expiry.start()
+            with self._connection_lock:
+                if self._closing:
+                    return
+                if self._tls_context is not None:
+                    request.settimeout(self.tls_handshake_timeout)
+                    connection = self._tls_context.wrap_socket(request, server_side=True,
+                                                               do_handshake_on_connect=False)
+                    self._connections[request] = connection
+            if self._tls_context is not None:
+                connection.do_handshake()
+            connection.settimeout(12)
+            self.finish_request(connection, client_address)
+        except (OSError, ValueError):
+            # Invalid/expired TLS and closed sockets are normal peer failures.
+            # Do not log addresses, request strings, credentials or TLS details.
+            pass
+        except Exception:
+            self.handle_error(connection, client_address)
+        finally:
+            try:
+                # Only normal completion receives the bounded graceful drain.
+                # Deadlines/server shutdown keep their immediate SHUT_RDWR close.
+                self._finish_connection(connection)
+            finally:
+                if expiry is not None:
+                    expiry.cancel()
+                with self._connection_lock:
+                    self._connections.pop(request, None)
+                self._worker_slots.release()
+
+    def handle_error(self, request, client_address):
+        # The default traceback may include secret-bearing parser/IO exceptions.
+        # Fixed client errors are emitted by the handler; no raw request logging.
+        pass
+
+    def server_close(self):
+        with self._connection_lock:
+            self._closing = True
+            connections = list(self._connections.values())
+        for connection in connections:
+            self._close_connection(connection)
+        super().server_close()
 
     def __init__(self, address, collector=None, config=None, tls_name=None, pairing_store=None,
                  data_directory=None, prepared_credential=False, managed_credential=False, bridge_simulation=None,
@@ -301,6 +439,11 @@ class Gateway(ThreadingHTTPServer):
             raise ValueError("Simulation und echte Stationsdaten müssen getrennt bleiben.")
         if wienernetze is not None and any(value is not None for value in (collector, config, pairing_store, data_directory, bridge_simulation)):
             raise ValueError("Wiener-Netze-Abruf und Stationsdaten müssen getrennt bleiben.")
+        self._connection_lock = threading.Lock()
+        self._worker_slots = threading.BoundedSemaphore(self.max_connections)
+        self._connections = {}
+        self._closing = False
+        self._tls_context = None
         super().__init__(address, StaticApp)
         self.bridge_simulation = bridge_simulation
         self.wienernetze = wienernetze
@@ -310,7 +453,8 @@ class Gateway(ThreadingHTTPServer):
         self.tls_name = tls_name
         self.secure = False
         self.auth_lock = threading.Lock()
-        self.failures = deque()
+        self.failures = deque(maxlen=self.max_aggregate_failures)
+        self.failure_buckets = OrderedDict()
         self.pairing_store = pairing_store
         self.state_lock = threading.RLock()
         self.privacy = None
@@ -390,34 +534,55 @@ class Gateway(ThreadingHTTPServer):
                 self.pairing_store.binding = ""
             self.config = None
             self.pairing_store = None
-            self.failures.clear()
+            with self.auth_lock:
+                self.failures.clear()
+                self.failure_buckets.clear()
         return self.reset_response()
 
-    def authorize(self, supplied):
+    def _invalid_attempt_status(self, family, peer, status):
+        """Called under auth_lock, after a credential was found to be invalid.
+
+        Valid credentials bypass these counters. An unauthenticated peer cannot
+        turn anti-guessing state into an authorization denial for a valid user.
+        No credential or forwarded HTTP header is part of the stored key.
+        """
+        now = time.monotonic()
+        try:
+            source = str(ip_address(peer))
+        except (ValueError, TypeError):
+            source = "local"
+        while self.failures and self.failures[0] <= now - 60:
+            self.failures.popleft()
+        for key in list(self.failure_buckets):
+            values = self.failure_buckets[key]
+            while values and values[0] <= now - 60:
+                values.popleft()
+            if not values:
+                del self.failure_buckets[key]
+        key = (source, family)
+        values = self.failure_buckets.pop(key, deque(maxlen=10))
+        limited = len(values) >= 10 or len(self.failures) >= self.max_aggregate_failures
+        values.append(now)
+        self.failures.append(now)
+        self.failure_buckets[key] = values
+        while len(self.failure_buckets) > self.max_failure_buckets:
+            self.failure_buckets.popitem(last=False)
+        return 429 if limited else status
+
+    def authorize(self, supplied, peer=None):
         with self.auth_lock:
             if self.pairing_store:
                 self.pairing_store.cleanup_expired()
-            now = time.monotonic()
-            while self.failures and self.failures[0] <= now - 60:
-                self.failures.popleft()
-            if len(self.failures) >= 10:
-                return 429
             expected = self.config["code"].encode("ascii")
             allowed = hmac.compare_digest(expected, supplied.encode("utf-8"))
             if not allowed and self.pairing_store:
                 allowed = self.pairing_store.accepts(supplied)
             if not allowed:
-                self.failures.append(now)
-                return 401
+                return self._invalid_attempt_status("code", peer, 401)
             return 200
 
-    def redeem_invitation(self, token, expected_meter, device):
+    def redeem_invitation(self, token, expected_meter, device, peer=None):
         with self.auth_lock:
-            now = time.monotonic()
-            while self.failures and self.failures[0] <= now - 60:
-                self.failures.popleft()
-            if len(self.failures) >= 10:
-                return 429, None
             if not self.pairing_store:
                 return 503, None
             try:
@@ -425,22 +590,15 @@ class Gateway(ThreadingHTTPServer):
             except ValueError:
                 return 409, None
             if code is None:
-                self.failures.append(now)
-                return 410, None
+                return self._invalid_attempt_status("invitation", peer, 410), None
             return 200, code
 
-    def authorize_session(self, token):
+    def authorize_session(self, token, peer=None):
         with self.auth_lock:
-            now = time.monotonic()
-            while self.failures and self.failures[0] <= now - 60:
-                self.failures.popleft()
-            if len(self.failures) >= 10:
-                return 429
             if not self.pairing_store:
                 return 503
             if not self.pairing_store.use_session(token):
-                self.failures.append(now)
-                return 401
+                return self._invalid_attempt_status("session", peer, 401)
             return 200
 
 
@@ -695,7 +853,7 @@ class StaticApp(BaseHTTPRequestHandler):
                         not isinstance(data.get("device"), str) or not re.fullmatch(r"[0-9A-F]{64}", data["device"]) or
                         ("meter" in data and (not isinstance(data["meter"], str) or not METER.fullmatch(data["meter"])))):
                     return self.json_response(400)
-                status, code = self.server.redeem_invitation(token, data.get("meter"), data["device"])
+                status, code = self.server.redeem_invitation(token, data.get("meter"), data["device"], peer=self.client_address[0])
             except (ValueError, UnicodeError, RecursionError):
                 return self.json_response(400)
             except Exception:
@@ -710,7 +868,7 @@ class StaticApp(BaseHTTPRequestHandler):
                     if self.server.pairing_store:
                         self.server.pairing_store.revoke_session(session)
                     return self.json_response(200, {"session": False}, cookie=session_cookie_header())
-                status = self.server.authorize_session(session)
+                status = self.server.authorize_session(session, peer=self.client_address[0])
             except ValueError:
                 return self.json_response(400)
             except Exception:
@@ -726,11 +884,11 @@ class StaticApp(BaseHTTPRequestHandler):
                 if not self.server.secure:
                     return self.json_response(426 if self.headers.get("Cookie") else 401)
                 session = session_cookie_value(self.headers)
-                status = self.server.authorize_session(session)
+                status = self.server.authorize_session(session, peer=self.client_address[0])
                 if status == 200:
                     set_cookie = session_cookie_header(session)
             else:
-                status = self.server.authorize(normalized)
+                status = self.server.authorize(normalized, peer=self.client_address[0])
         except ValueError:
             return self.json_response(400)
         except Exception:
@@ -883,8 +1041,7 @@ def run_local(args, parser):
         parser.exit(1, "Die lokale App konnte nicht starten. Bitte Port und HTTPS-Konfiguration prüfen.\n")
     with server:
         if tls:
-            server.socket = tls.wrap_socket(server.socket, server_side=True)
-            server.secure = True
+            server.configure_tls(tls)
         url = f"{'https' if tls else 'http'}://{args.tls_name or host}:{server.server_port}/day.html"
         print("Lokale Verbrauchsapp: Übersicht, Vertrag, Agent und Datenverbindung.")
         print("Keine automatische Anmeldung oder Abfrage bei Wiener Netze. Strg+C beendet diesen Dateiserver.")
@@ -911,8 +1068,7 @@ def run_wienernetze(args, parser):
         parser.exit(1, "Wiener-Netze-App konnte nicht starten. Bitte Port und HTTPS-Konfiguration prüfen.\n")
     with server:
         if tls:
-            server.socket = tls.wrap_socket(server.socket, server_side=True)
-            server.secure = True
+            server.configure_tls(tls)
         url = f"{'https' if tls else 'http'}://{args.tls_name or host}:{server.server_port}/day.html"
         print("Wiener Netze: privater Vortagsabruf über den freigegebenen Kund*innen-API-Zugang.")
         print("API-Zugang nur im Arbeitsspeicher dieses Servers. Browser-Historie nur nach eigener Speicherwahl dauerhaft.")
@@ -941,8 +1097,7 @@ def run_bridge_simulation(args, parser):
         parser.exit(1, f"Simulation konnte nicht starten: {error}\n")
     with server:
         if tls:
-            server.socket = tls.wrap_socket(server.socket, server_side=True)
-            server.secure = True
+            server.configure_tls(tls)
         url = f"{'https' if tls else 'http'}://{args.tls_name or host}:{server.server_port}/bridge.html"
         print("Kellerstation und Wohnungsbox: Simulation mit erfundenen Daten nur im Arbeitsspeicher.")
         print("Keine Verbindung zu einem echten Zähler. Strg+C beendet und verwirft die Simulation.")
@@ -1107,8 +1262,7 @@ def main():
         parser.exit(1, f"Serverstart auf {host}:{args.port} fehlgeschlagen. Prüfe Adresse und Port. {error}\n")
     with server:
         if tls:
-            server.socket = tls.wrap_socket(server.socket, server_side=True)
-            server.secure = True
+            server.configure_tls(tls)
         url = f"{'https' if tls else 'http'}://{args.tls_name or host}:{server.server_port}/"
         if args.tablet:
             url += "#tablet"

@@ -2,6 +2,8 @@
 
 The installed files are a local webpage, its example calculation and documentation.
 Only the developer machine needs Python. There is no downloadable runtime.
+Publisher signing is disabled until a separately reviewed signer-private workspace,
+stable candidate custody and final MSI content attestation are available.
 """
 from __future__ import annotations
 
@@ -18,6 +20,11 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+PUBLISHER_SIGNING_DISABLED = (
+    "Publisher signing is disabled: a signer-private workspace, candidate custody "
+    "and final MSI content attestation have not been verified. "
+    "Only the unsigned local demo can be built."
+)
 
 
 def sha256(file: Path) -> str:
@@ -103,6 +110,10 @@ def prepare_payload(payload: Path) -> dict[str, str]:
 
 
 def build_package(work: Path, folder: Path, version: str, thumbprint: str | None, signtool: Path | None) -> str:
+    # Independent guard for direct/imported calls: never reach a signing authority
+    # through the ordinary output tree, even when main() is bypassed.
+    if thumbprint is not None or signtool is not None:
+        raise ValueError(PUBLISHER_SIGNING_DISABLED)
     payload = work / "payload"
     payload.mkdir(parents=True)
     files = prepare_payload(payload)
@@ -111,23 +122,12 @@ def build_package(work: Path, folder: Path, version: str, thumbprint: str | None
     ps = [powershell, "-NoProfile", "-NonInteractive", "-File"]
     msi_command = ps + [str(checked_source("windows/build-msi.ps1")), "-PayloadDirectory", str(payload),
                         "-OutputPath", str(candidate), "-Version", version]
-    if thumbprint:
-        msi_command.append("-PublisherSigned")
     command(msi_command)
-    signing = None
-    if thumbprint:
-        result = command(ps + [str(checked_source("windows/sign-release.ps1")), "-MsiPath", str(candidate),
-                               "-SignToolPath", str(signtool), "-Thumbprint", thumbprint])
-        signing = json.loads(result)
-        if (not isinstance(signing, dict) or signing.get("signer_sha1", "").upper() != thumbprint
-                or not all(re.fullmatch(r"[0-9a-f]{64}", signing.get(field, ""))
-                           for field in ("signer_sha256", "timestamp_certificate_sha256"))):
-            raise ValueError("Missing or inconsistent Authenticode verification result")
     digest = sha256(candidate)
     name = f"Energie-Agent-Austria-{version}-Windows-Demo-x64.msi"
     inventory = {
         "product": "Energie Agent Austria Demo", "version": version, "platform": "Windows 11 x64",
-        "installer_sha256": digest, "publisher_signed": signing is not None, "signing": signing,
+        "installer_sha256": digest, "publisher_signed": False, "signing": None,
         "entry": "windows/demo/index.html", "licenses": ["LICENSE"], "files": files,
     }
     candidate.rename(folder / name)
@@ -139,11 +139,15 @@ def build_package(work: Path, folder: Path, version: str, thumbprint: str | None
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, help="New local output directory below output/")
-    parser.add_argument("--release", action="store_true", help="Require a new version, a verified publisher signature and an RFC 3161 timestamp")
-    parser.add_argument("--sign-thumbprint", help="Existing code-signing certificate in CurrentUser/My (40 hexadecimal digits)")
-    parser.add_argument("--signtool", type=Path, help="Absolute path to the Microsoft Windows SDK signtool.exe")
+    parser.add_argument("--release", action="store_true", help="Disabled: publisher signing needs a separately reviewed signer-private workspace")
+    parser.add_argument("--sign-thumbprint", help="Reserved for a future reviewed signing workflow; currently disabled")
+    parser.add_argument("--signtool", type=Path, help="Reserved for a future reviewed signing workflow; currently disabled")
     args = parser.parse_args()
     try:
+        # Refuse before any path, version ledger, tool or certificate access.
+        # There is deliberately no command-line or environment bypass.
+        if args.release or args.sign_thumbprint is not None or args.signtool is not None:
+            raise ValueError(PUBLISHER_SIGNING_DISABLED)
         if os.name != "nt":
             raise ValueError("Windows build tools are required")
         version = checked_source("VERSION").read_text(encoding="utf-8").strip()
@@ -151,18 +155,9 @@ def main() -> int:
             raise ValueError("Expected a three-part MSI version")
         name = f"Energie-Agent-Austria-{version}-Windows-Demo-x64.msi"
         root_output = ROOT / "output"
-        if args.release:
-            if (not re.fullmatch(r"[0-9A-Fa-f]{40}", args.sign_thumbprint or "")
-                    or not args.signtool or not args.signtool.is_absolute()
-                    or args.signtool.name.lower() != "signtool.exe" or not args.signtool.is_file()):
-                raise ValueError("Release requires --sign-thumbprint and the absolute path to the installed --signtool")
-            output = (args.output_dir or root_output / "windows-release" / version).absolute()
-        else:
-            if args.sign_thumbprint is not None or args.signtool is not None:
-                raise ValueError("Select --release explicitly to use a signing certificate")
-            output = (args.output_dir or root_output / "windows-demo" / version).absolute()
-            if output.resolve().is_relative_to((root_output / "windows-release").resolve()):
-                raise ValueError("The Windows release directory is reserved for signed packages")
+        output = (args.output_dir or root_output / "windows-demo" / version).absolute()
+        if output.resolve().is_relative_to((root_output / "windows-release").resolve()):
+            raise ValueError("The Windows release directory is reserved for signed packages")
         from release_identity import bind_package, require_new_version
         # Both flavors install into the same Windows product family.
         require_new_version(version, platform="windows")
@@ -174,8 +169,7 @@ def main() -> int:
         binding_started = False
         try:
             bundle.mkdir()
-            thumbprint = args.sign_thumbprint.upper() if args.release else None
-            digest = build_package(work, bundle, version, thumbprint, args.signtool)
+            digest = build_package(work, bundle, version, None, None)
             binding_started = True
             bind_package(version, "windows", bundle / name)
             # On Windows rename fails if another process claimed the destination.
@@ -189,7 +183,7 @@ def main() -> int:
                 shutil.rmtree(work)
         print("Created: " + str(output / name))
         print("SHA-256: " + digest)
-        print("Publisher signed: " + str(args.release))
+        print("Publisher signed: False")
         return 0
     except (OSError, ValueError) as error:
         print("Windows installer not created: " + str(error), file=sys.stderr)

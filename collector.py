@@ -24,6 +24,8 @@ class Collector:
     """
 
     def __init__(self, db_path, meter, read_sample, poll_seconds=10, retention_days=DEFAULT_RETENTION_DAYS):
+        if getattr(read_sample, "source_authenticated", None) is False:
+            raise ValueError("Messwerte ohne bestätigte Herkunft dürfen keine Haushaltshistorie erzeugen.")
         if not isinstance(meter, str) or not meter.strip():
             raise ValueError("Für die Aufzeichnung fehlt der Zählpunkt.")
         if not math.isfinite(poll_seconds) or not 0 < poll_seconds <= MAX_GAP_MS / 1000:
@@ -122,6 +124,10 @@ class Collector:
 
     def poll_once(self):
         """One adapter read. The collector thread is its sole caller in operation."""
+        if getattr(self.read_sample, "source_authenticated", None) is False:
+            with self._lock:
+                self._interrupt("unauthenticated-source")
+            return
         try:
             self.prune()
         except sqlite3.Error:

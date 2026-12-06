@@ -116,3 +116,17 @@ test('cancelled photo restore revokes native ownership and rejects a late succes
   const second=f.api.snapshot();f.emit('eaa-meter-documents',{requestId:old,status:'ok',value:{imported:1,skipped:0,total:1}});
   assert.equal(f.count(),1);f.answer({revision:'c'.repeat(64),documents:[]});assert.equal((await second).documents.length,0);
 });
+
+test('oversized photo restore is rejected before serializing or sending any native request',async()=>{
+  const f=fixture(),large='A'.repeat(7*1024*1024);
+  vm.runInContext('globalThis.stringifyCalls=0;const actualStringify=JSON.stringify;JSON.stringify=(...args)=>{stringifyCalls++;return actualStringify(...args);};',f.context);
+  await assert.rejects(f.api.planRestore([{...metadata,image:large}]),error=>error.code==='backup-resource-limit');
+  assert.equal(f.requests.length,0);assert.equal(f.context.stringifyCalls,0);assert.equal(f.count(),0);
+});
+
+test('photo snapshot resource error leaves storage untouched and a following small request works',async()=>{
+  const f=fixture();const first=f.api.snapshot();f.answer(null,'resource-limit');
+  await assert.rejects(first,error=>error.code==='backup-resource-limit'&&/lokalen Browser/.test(error.message));
+  assert.equal(f.count(),0);assert.equal(f.timers.size,0);
+  const next=f.api.list();f.answer([metadata]);assert.equal((await next).length,1);
+});

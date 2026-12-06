@@ -1,5 +1,7 @@
 # Veröffentlichung und eindeutige Paketstände
 
+> **Sicherheitsnachtrag 0.17.66:** Der automatische Windows-Herausgebersignierweg ist derzeit hart gesperrt. Historische Signieranleitungen darunter erteilen keine Freigabe und funktionieren nicht als Override. Ein signerprivater Workspace, überprüfte Vorfahren/DACLs, Dateikustodie und Payloadattestation sind vorher neu abzunehmen. Der öffentliche Windows-Installer bleibt zurückgezogen. [Befunde und Maßnahmen](PRUEFUNG-DAYBREAK-0.17.66.md).
+
 Stand: 5. Dezember 2026. **Arbeitsstand 0.17.43**; der aktuelle lokal geprüfte Android-Paketstand ist **0.17.43-test / 17043** im isolierten Emulator. Der [Nachweis](PRUEFUNG-ANDROID-API-0.17.43.md) benennt Paket und Grenzen. Frühere Originaldateien und Prüfsummen bleiben unverändert. Eine öffentliche Freigabe wurde nicht durchgeführt. [Veröffentlichungsplan mit Aufgaben](VEROEFFENTLICHUNGSPLAN.md)
 
 ## Aktueller Freigabestand

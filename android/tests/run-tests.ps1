@@ -31,6 +31,8 @@ $Sources = @(
     (Join-Path $AndroidRoot 'src\at\energieagent\austria\InvoiceCameraShot.java'),
     (Join-Path $AndroidRoot 'src\at\energieagent\austria\InvoiceCameraGeometry.java'),
     (Join-Path $AndroidRoot 'src\at\energieagent\austria\BackupFilePolicy.java'),
+    (Join-Path $AndroidRoot 'src\at\energieagent\austria\BackupTransferBudget.java'),
+    (Join-Path $PSScriptRoot 'at\energieagent\austria\BackupTransferBudgetTest.java'),
     (Join-Path $AndroidRoot 'src\at\energieagent\austria\MeasurementFilePolicy.java'),
     (Join-Path $AndroidRoot 'src\at\energieagent\austria\MeterDocumentsPolicy.java'),
     (Join-Path $AndroidRoot 'src\at\energieagent\austria\MeterDocumentsImport.java'),
@@ -82,7 +84,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Scoped example history tests failed.' }
 & (Join-Path $Jdk 'bin\java.exe') -cp $TestOutput at.energieagent.austria.ExampleJobRunsTest
 if ($LASTEXITCODE -ne 0) { throw 'Scoped serial example job tests failed.' }
 
-foreach ($test in @('WienerNetzeHttpsTransportTest', 'WienerNetzeJsonDecoderTest', 'WienerNetzePilotVaultTest', 'WienerNetzePilotConnectorTest')) {
+foreach ($test in @('WienerNetzeHttpsTransportTest', 'WienerNetzeJsonDecoderTest', 'WienerNetzePilotVaultTest', 'WienerNetzePilotConnectorTest', 'BackupTransferBudgetTest')) {
     & (Join-Path $Jdk 'bin\java.exe') -cp $TestOutput ('at.energieagent.austria.' + $test)
     if ($LASTEXITCODE -ne 0) { throw ('Native API preparation test failed: ' + $test) }
 }
