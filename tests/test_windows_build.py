@@ -26,7 +26,10 @@ class WindowsBuildTest(unittest.TestCase):
         project = build.ROOT
         for interrupt in (False, True):
             with self.subTest(interrupt=interrupt), tempfile.TemporaryDirectory() as temp:
-                root = Path(temp)
+                # Windows TEMP can use an 8.3 alias. The build intentionally
+                # rejects ambiguous output roots, so resolve the owned fixture
+                # before passing it to the real directory safety checks.
+                root = Path(temp).resolve()
                 version = "1.2.3"
                 (root / "VERSION").write_text(version, encoding="utf-8")
                 register = root / "register"
@@ -60,7 +63,7 @@ class WindowsBuildTest(unittest.TestCase):
                      mock.patch.object(build, "command", side_effect=unsigned_only) as invoke, \
                      redirect_stdout(io.StringIO()), redirect_stderr(stderr):
                     with mock.patch.object(sys, "argv", ["build_windows"]):
-                        self.assertEqual(build.main(), 1 if interrupt else 0)
+                        self.assertEqual(build.main(), 1 if interrupt else 0, stderr.getvalue())
                     self.assertEqual((register / f"{version}-windows.sha256").read_text().strip(), digest)
                     with mock.patch.object(sys, "argv", ["build_windows", "--release", "--sign-thumbprint", "A"*40,
                                                          "--signtool", str(sdk_tool)]):
@@ -86,7 +89,9 @@ class WindowsBuildTest(unittest.TestCase):
         cert = "AC" * 20
         for scenario in ("missing_timestamp", "wrong_signer", "version_already_bound", "move_unavailable", "ok"):
             with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temp:
-                root = Path(temp)
+                # Keep the synthetic ROOT canonical even when TEMP is an alias;
+                # production path/junction validation remains fully enabled.
+                root = Path(temp).resolve()
                 tool = root / "signtool.exe"
                 tool.write_bytes(b"synthetic tool; subprocess is mocked")
                 version = "1.3.8"
@@ -125,13 +130,14 @@ class WindowsBuildTest(unittest.TestCase):
                     calls.append("version")
                 ledger = SimpleNamespace(require_new_version=check_version, bind_package=bind)
                 args = ["build_windows", "--release", "--sign-thumbprint", cert.lower(), "--signtool", str(tool)]
+                stderr = io.StringIO()
                 with mock.patch.object(build, "ROOT", root), mock.patch.object(build, "checked_source",
                      side_effect=lambda rel: (root if rel == "VERSION" else project) / rel), \
                      mock.patch.object(build, "command", side_effect=fake_command), mock.patch.object(sys, "argv", args), \
-                     mock.patch.dict(sys.modules, {"release_identity": ledger}), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                     mock.patch.dict(sys.modules, {"release_identity": ledger}), redirect_stdout(io.StringIO()), redirect_stderr(stderr):
                     result = build.main()
                 if scenario == "ok":
-                    self.assertEqual(result, 0)
+                    self.assertEqual(result, 0, stderr.getvalue())
                     self.assertEqual(calls, ["version", "build", "sign", "bind"])
                     digest = hashlib.sha256((target / name).read_bytes()).hexdigest()
                     self.assertEqual((target / (name + ".sha256")).read_text().split()[0], digest)

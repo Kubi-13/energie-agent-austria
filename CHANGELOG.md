@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 0.17.65 Alpha
+
+- Eigene temporäre Testverzeichnisse auf Windows und macOS vor der Verwendung kanonisieren. Damit prüfen die Build-/OCR-Fixtures auch bei 8.3-Pfaden beziehungsweise `/var`-Alias die beabsichtigten Inhalte. Der produktive Pfad-/Symlinkschutz wird nicht abgeschwächt.
+- Neue Paketversion statt Überschreiben des bereits erzeugten Standes 0.17.64. Die nativen Android-Anwendungsklassen bleiben unverändert; echte Anmeldung und Netzwerkzugriff bleiben gesperrt.
+- Der zusätzliche Daybreak-Cloudscan maximaler Prüftiefe ist ausdrücklich an Commit `bca8d0319582c5768d770fe37a518dbd7a65d538` / 0.17.64 gebunden. Ein laufender Scan wird nicht als Freigabe der neueren Ausgabe ausgegeben. [Prüfung und Zuordnung](docs/PRUEFUNG-QUELLFREIGABE-0.17.65.md).
+
 ## 0.17.64 Alpha
 
 - Nativen Wiener-Netze-Transport als gesperrte Vorbereitung ergänzt: feste GET-Ziele, begrenzte Header/UTF-8/JSON-Antworten, Abbruch und getrennte, verschlüsselte Zugangsablage. Kein produktiver Socket-/Anmeldepfad und weiterhin keine Android-INTERNET-Berechtigung; die sichtbare App verwendet Beispiele.

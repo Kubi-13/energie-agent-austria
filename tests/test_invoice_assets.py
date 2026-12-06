@@ -93,7 +93,9 @@ def directory_bytes(directory):
 def synthetic_native():
     """Plain text build placeholders are verified but never executed as native code."""
     with tempfile.TemporaryDirectory(prefix="eaa-native-input-test-") as temp:
-        root = Path(temp)
+        # macOS may return /var/... while the real directory is /private/var/....
+        # Canonicalize this test-owned root, keeping the production reparse guard intact.
+        root = Path(temp).resolve(strict=True)
         source = root / "native/ocr"
         source.mkdir(parents=True)
         (source / "licenses").mkdir()
@@ -234,7 +236,7 @@ class NativeVerificationTest(unittest.TestCase):
 def synthetic_vendor():
     """Tiny valid archives; no dependency on developer downloads or network."""
     with tempfile.TemporaryDirectory(prefix="eaa-vendor-test-") as temp:
-        parent = Path(temp)
+        parent = Path(temp).resolve(strict=True)
         archives = parent / "archives"
         destination = parent / "vendor"
         native = parent / "native-build"

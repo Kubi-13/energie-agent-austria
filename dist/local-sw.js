@@ -1,6 +1,6 @@
 /* Cache only this explicit public shell. Never cache requests, API data or profiles. */
 "use strict";
-const RELEASE="dashboard.01764";
+const RELEASE="dashboard.01765";
 const root=self.registration.scope;
 const prefix="energie-agent-austria:local-shell:"+encodeURIComponent(root)+":";
 const cacheName=prefix+RELEASE;

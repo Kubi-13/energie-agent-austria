@@ -522,3 +522,5 @@ android/tests/at/energieagent/austria/WienerNetzePilotConnectorTest.java
 android/tests/at/energieagent/austria/WienerNetzePilotVaultTest.java
 docs/PRUEFUNG-ANDROID-ANSCHLUSS-0.17.64.md
 releases/identities/0.17.64-android-test.sha256
+docs/PRUEFUNG-QUELLFREIGABE-0.17.65.md
+releases/identities/0.17.65-android-test.sha256
