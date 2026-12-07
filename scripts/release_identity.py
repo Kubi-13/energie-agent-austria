@@ -12,7 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "releases" / "identities"
-PLATFORMS = ("windows", "android", "android-test")
+PLATFORMS = ("windows", "android", "android-test", "android-pilot")
 VERSION_PATTERN = r"(?:0|[1-9][0-9]{0,2})"
 
 

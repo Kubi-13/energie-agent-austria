@@ -1,6 +1,10 @@
 # Roadmap
 
-## Aktives Ziel: Android-Pilot in sechs Abnahmen
+> **Aktueller Stand, 7. Dezember 2026, 0.17.69:** Die in Android 0.17.68 nachgewiesene Wiederherstellungssperre bei legitimem NoBackup-Systemalias ist in 0.17.69 korrigiert und im nativen Rundlauf wiederholt. 0.17.68 stoppte nach sechs von zehn Prüfgruppen; kein Überschreiben beobachtet, Testbereinigung nachgewiesen. Für das neue APK 0.17.69 sind native Basisprüfung (10 Gruppen), Archiv-Rundlauf (10 Gruppen) und leere native Oberfläche (4 Gruppen) im isolierten Emulator bestanden. Zusätzlich bestehen getrennte Belege für Wiederöffnen erfundener nativer Daten nach Prozessende und Emulatorneustart mit neuer PID und unveränderten Ciphertextprüfsummen samt eigener Bereinigung. Physische Geräte-/SAF-Bedienung, echter TLS-/Anbieter-/Jobbetrieb und externer Gegenaudit bleiben gesondert offen. Danach folgen unabhängiger Audit und – erst mit bestätigtem Anbieterprofil – echte Daten. PROD LIVE ist keine Bestätigung der persönlichen Kontoverknüpfung. Account-Gate bleibt geschlossen, `.pilot` ohne INTERNET. [To-do](API-PILOT-0.17.69-NAECHSTE-SCHRITTE.md) · [Prüfung](PRUEFUNG-PILOT-0.17.69.md) · [Support-Kopiertext](WIENER-NETZE-KONTOVERKNUEPFUNG-ANFRAGE.md).
+>
+> Frühere INACTIVE-/Pausenangaben und Prüfstände bleiben historische Nachweise; sie sind keine aktuelle Statusmeldung oder Fertigfreigabe.
+
+## Historischer Planstand vom 6. Dezember: Android-Pilot in sechs Abnahmen
 
 Stand: **6. Dezember 2026 · Vorbereitung 0.17.51**. Die Anschlussprüfung beginnt mit einer einfachen Trennung von Betreiber/Zählpunkt, Konfiguration, angebotenen Werten und Übermittlung. Zusätzliche Angaben bleiben unbestätigte Sitzungshinweise. Die Application ist nach Nutzerrückmeldung weiterhin INACTIVE beziehungsweise ohne neue Antwort. Der [vollständige Pilotplan](ANDROID-PILOT.md) hält alle sechs Schritte und ihre Nachweise offen: Anschlussfähigkeit → echter geschützter Android-Zugang → eigene reale Historie/Jobs → Fristen → physische Alltagsprüfung → berechtigter kleiner Echtpilot. Eine lokale Beispielprüfung verkürzt dieses Ziel nicht. Die Cloud bleibt getrennt.
 

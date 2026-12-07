@@ -1,5 +1,19 @@
 # Änderungsprotokoll
 
+## 0.17.69 Alpha · native Alias-Korrektur und begrenzte Emulatornachweise
+
+- Neue Version statt Überschreiben von 0.17.68: Dessen nativer Sicherungsrundlauf stoppte nach sechs von zehn Prüfgruppen. Ein legitimer Android-Systemalias des privaten NoBackup-Ordners ließ ein leeres Wiederherstellungsziel fälschlich gesperrt. Kein Überschreiben beobachtet; Testbereinigung nachgewiesen.
+- Gezielt kanonisierter, vom Android-Kontext gelieferter privater Speicherbereich ist die Korrekturrichtung. Freie Pfade, fremde Profile, Symlinks und belegte Ziele werden dadurch nicht freigegeben. Die konkrete Korrektur wurde separat im neuen Paket nachgetestet.
+- Native Basisprüfung (10 Gruppen), vollständiger Archiv-Rundlauf (10 Gruppen) und leere native Oberfläche (4 Gruppen) im isolierten Emulator am neuen APK bestanden. Die 24 Gruppen sind unterschiedliche Nachweise, keine pauschale Komplettabnahme. Zusätzlich erfundene native Datensätze nach Prozessende und Emulatorneustart mit neuer PID und unveränderten Ciphertextprüfsummen wieder geöffnet und eigene Testablage bestätigt bereinigt; kein echter Job-/Anbieterbetrieb. Physisches Gerät, SAF-Bedienung, echte TLS-/Anbieterverbindung und externer Gegenaudit bleiben offen. Alte Host-/JVM-Nachweise werden nicht umetikettiert.
+- Anbieterprofil weiterhin unbestätigt; private `.pilot`-Vorbereitung ohne INTERNET und mit fest geschlossener Kontoprofil-Policy. [Prüfung](docs/PRUEFUNG-PILOT-0.17.69.md) · [To-do](docs/API-PILOT-0.17.69-NAECHSTE-SCHRITTE.md).
+
+## 0.17.68 Alpha · Pilotvorbereitung, Abnahmen offen
+
+- Getrennte native Android-Pilotarchitektur für individuellen Zugang, feste HTTPS-Ziele und bestätigten einzelnen Zählpunkt. Gateway-OAuth und persönliche Smart-Meter-Verknüpfung bleiben getrennt; der reale Account-Gate bleibt gesperrt und `.pilot` ohne INTERNET.
+- REAL-Verbrauchshistorie, begrenzte tägliche Jobs, lokaler Hinweisagent und Viertelstundengrafik vorbereiten; Beispiele und bestehende Profile bleiben getrennt.
+- Eigenen authentisierten Nutzinhalt für verschlüsselte API-Verlaufssicherung ergänzen. Das vorhandene EAA-BACKUP-1-Kryptoformat bleibt erhalten; keine automatische Haushalt-/Foto-, Anmelde- oder Freigabeübernahme. Der feste erweiterte Zahlenbereich gilt nur für private Sicherungsinhalte, nicht für den normalen API-Decoder.
+- Synthetische Funktions-, Fehler- und Benchmarkprüfungen ergänzen. Paketgebundene Native-/Emulatornachweise und neuer unabhängiger Audit sind vorläufig offen und werden erst nach Auswertung gesondert dokumentiert. [Nächste Schritte](docs/API-PILOT-0.17.68-NAECHSTE-SCHRITTE.md).
+
 ## 0.17.67 Alpha
 
 - Kleine Android-Bestätigungen von der Großtransferreserve ausnehmen; eine unklare Rückmeldung nach einer bestätigten Fotoänderung verspricht keine unveränderten Daten. Umfangreiche Transfers bleiben begrenzt.

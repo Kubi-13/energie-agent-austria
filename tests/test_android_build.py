@@ -10,11 +10,39 @@ from subprocess import CompletedProcess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_android import (AUDITED_TEST_SIGNER, NATIVE_ASSETS, RELEASE_PACKAGE, RELEASE_PASSWORD_ENV, SHARED_ASSETS, TEST_PACKAGE,
-                           checked_file, command, prepare_assets, release_signer, tools_at, verify_identity,
+                           build, checked_file, command, prepare_assets, release_signer, tools_at, verify_identity,
                            verify_release_certificate)
 
 
 class AndroidBuildTest(unittest.TestCase):
+    def test_private_preparation_has_separate_identity_and_no_network_permission(self):
+        root = Path(__file__).resolve().parents[1]
+        ns = '{http://schemas.android.com/apk/res/android}'
+        manifest = ET.fromstring((root / 'android/pilot/AndroidManifest.xml').read_text(encoding='utf-8'))
+        self.assertEqual(manifest.get('package'), 'at.energieagent.austria.pilot')
+        self.assertNotIn('android.permission.INTERNET', {p.get(ns + 'name') for p in manifest.findall('uses-permission')})
+        app = manifest.find('application')
+        self.assertEqual(app.get(ns + 'allowBackup'), 'false')
+        self.assertEqual(app.get(ns + 'debuggable'), 'false')
+        exported = [a.get(ns + 'name') for a in app.findall('activity') if a.get(ns + 'exported') == 'true']
+        self.assertEqual(exported, ['at.energieagent.austria.PilotSetupActivity'])
+        for service in app.findall('service'):
+            self.assertEqual(service.get(ns + 'permission'), 'android.permission.BIND_JOB_SERVICE')
+        policy = (root / 'android/src/at/energieagent/austria/PilotConnectionPolicy.java').read_text(encoding='utf-8')
+        self.assertRegex(policy, r'boolean\s+accountProfileConfirmed\(\)\s*\{\s*return false;\s*\}')
+
+    def test_pilot_cannot_use_release_signing_or_consume_example_package_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            with patch('build_android.require_new_version', side_effect=RuntimeError('stop-before-toolchain')) as reserve:
+                with self.assertRaisesRegex(RuntimeError, 'stop-before-toolchain'):
+                    build(directory, directory, directory, pilot=True)
+                self.assertEqual(reserve.call_args.kwargs['platform'], 'android-pilot')
+                reserve.reset_mock()
+                with self.assertRaises(ValueError):
+                    build(directory, directory, directory, pilot=True, release=True)
+                reserve.assert_not_called()
+
     def test_working_copy_line_endings_do_not_change_first_party_assets_or_vendor_bytes(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "source"

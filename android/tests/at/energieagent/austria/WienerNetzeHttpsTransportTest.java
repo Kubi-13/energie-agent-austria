@@ -215,6 +215,13 @@ public final class WienerNetzeHttpsTransportTest {
             check("[]".equals(transport.meters()),"Cleanup failure escaped original result");
             check("[]".equals(transport.meters())&&opens.get()==2,"Cleanup failure left pending ticket");
         });
+        test("typed system policy failures remain permanent and DNS availability stays transient", () -> {
+            Credentials credentials=new Credentials();
+            for(String[] pair:new String[][]{{"tls-rejected","tls-rejected"},{"private-destination","private-destination"},{"invalid-endpoint","invalid-endpoint"},{"invalid-dns-response","invalid-response"},{"invalid-response-framing","invalid-response"},{"duplicate-response-header","invalid-response"},{"response-too-large","response-too-large"},{"request-cancelled","request-cancelled"},{"dns-busy","request-busy"},{"dns-timeout","provider-timeout"},{"dns-unavailable","provider-unavailable"},{"connection-unavailable","provider-unavailable"},{"never-expose-invented-secret","invalid-response"}}){
+                WienerNetzeHttpsTransport transport=new WienerNetzeHttpsTransport(url->{throw new WienerNetzeSystemConnections.Failure(pair[0]);},json->json,credentials,System::nanoTime);
+                failure(pair[1],transport::meters);
+            }
+        });
         test("stress 2000 mixed successful and rejected reads release connections", () -> {
             Fixture f = new Fixture(); long begin = System.nanoTime();
             for (int i=0;i<2000;i++) {

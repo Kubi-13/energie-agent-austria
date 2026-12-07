@@ -50,6 +50,10 @@ $Sources = @(
     (Join-Path $PSScriptRoot 'at\energieagent\austria\WienerNetzeHistorySessionTest.java'),
     (Join-Path $PSScriptRoot 'at\energieagent\austria\HistoryBackupLeaseTest.java')
 )
+$PilotSources = @('WienerNetzeSystemConnections','WienerNetzeTokenClient','WienerNetzePilotRuntime','WienerNetzeRealData','PilotLoginRecord','PilotConnectionPolicy','PilotHistory','PilotHistoryStore','PilotHistoryController','PilotJobGuard','PilotLocalAnalysis','PilotConnectionCore','PilotChartModel','PilotHistoryBackup','PilotArchiveCore','PilotArchiveIO','PilotArchiveLease','PilotArchiveTask')
+$PilotTests = @('WienerNetzeSystemConnectionsTest','WienerNetzeTokenClientTest','WienerNetzePilotRuntimeTest','WienerNetzeRealDataTest','PilotHistoryTest','PilotHistoryStressTest','PilotJobGuardTest','PilotLoginRecordTest','PilotLocalAnalysisTest','PilotConnectionCoreTest','PilotChartModelTest','PilotHistoryBackupTest','PilotArchiveCoreTest','PilotArchiveIOTest','PilotArchiveLifecycleTest','PilotPipelineBenchmark')
+foreach ($name in $PilotSources) { $Sources += Join-Path $AndroidRoot ('src\at\energieagent\austria\' + $name + '.java') }
+foreach ($name in $PilotTests) { $Sources += Join-Path $PSScriptRoot ('at\energieagent\austria\' + $name + '.java') }
 & (Join-Path $Jdk 'bin\javac.exe') -encoding UTF-8 --release 8 -d $TestOutput $Sources
 if ($LASTEXITCODE -ne 0) { throw 'Java test compilation failed.' }
 & (Join-Path $Jdk 'bin\java.exe') -cp $TestOutput at.energieagent.austria.NativeCoreTest
@@ -87,4 +91,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Scoped serial example job tests failed.' }
 foreach ($test in @('WienerNetzeHttpsTransportTest', 'WienerNetzeJsonDecoderTest', 'WienerNetzePilotVaultTest', 'WienerNetzePilotConnectorTest', 'BackupTransferBudgetTest')) {
     & (Join-Path $Jdk 'bin\java.exe') -cp $TestOutput ('at.energieagent.austria.' + $test)
     if ($LASTEXITCODE -ne 0) { throw ('Native API preparation test failed: ' + $test) }
+}
+foreach ($test in $PilotTests) {
+    & (Join-Path $Jdk 'bin\java.exe') -Xmx256m -cp $TestOutput ('at.energieagent.austria.' + $test)
+    if ($LASTEXITCODE -ne 0) { throw ('Private pilot preparation test failed: ' + $test) }
 }

@@ -1,5 +1,19 @@
 # Android-Testhülle
 
+## Aktuelle private Pilotkorrektur 0.17.69
+
+`--pilot` bleibt ein getrenntes lokales Vorbereitungspaket `at.energieagent.austria.pilot`, ohne INTERNET und mit gesperrtem Anbieterzugang. Die aktuelle Kontoverknüpfung ist nicht bestätigt. Echte Schlüssel werden noch nicht eingegeben.
+
+Der native Sicherungsrundlauf von 0.17.68 wurde nach sechs von zehn Prüfgruppen abgebrochen: Androids legitimer Alias des privaten NoBackup-Ordners wurde abgelehnt und ein leeres Wiederherstellungsziel blieb gesperrt. Kein Überschreiben beobachtet; die eigene Testablage wurde nachweislich bereinigt. 0.17.68 bleibt als Diagnosebeleg unverändert. 0.17.69 besitzt eine neue Paketidentität. Am neuen APK sind die native Basisprüfung (10 Gruppen), der Archiv-Rundlauf (10 Gruppen) und die leere native Oberfläche (4 Gruppen) im isolierten Emulator bestanden. Erfundene native Datensätze wurden nach Prozessende und eigenem Emulatorneustart mit neuer PID und unveränderten Ciphertextprüfsummen wieder geöffnet; eigene Testbereinigung bestätigt. Ein unabhängiger Gegenaudit, physische Geräte-/SAF-Bedienprüfung sowie echter TLS-/Anbieter-/Jobbetrieb bleiben offen.
+
+[Prüfstand 0.17.69](../docs/PRUEFUNG-PILOT-0.17.69.md) · [Nächste Schritte](../docs/API-PILOT-0.17.69-NAECHSTE-SCHRITTE.md)
+
+## Historische Pilotvorbereitung 0.17.68
+
+`--pilot` baut das getrennte Paket `at.energieagent.austria.pilot` mit nativer Einrichtung, eigener verschlüsselter API-Historie und Verlaufssicherung. Kontoverknüpfung und aktuelles Anmeldeprofil sind noch unbestätigt: Die Richtlinie bleibt fest gesperrt, das APK hat keine INTERNET-Berechtigung. Die drei persönlichen Zugangsfelder werden noch nicht freigegeben. Keine vorhandene Test-App oder ihr Profil wird dadurch ersetzt. [Stand und nächste Schritte](../docs/API-PILOT-0.17.68-NAECHSTE-SCHRITTE.md) · [Prüfung](../docs/PRUEFUNG-PILOT-0.17.68.md).
+
+Die folgenden Versionsabschnitte dokumentieren frühere Entwicklungsschritte und ihre damaligen Nachweise.
+
 ## Vollständiger neuer Haushalt ab 0.17.14
 
 Die Beispielansicht bleibt der Start. **Daten → Eigene Übersicht öffnen** öffnet einen getrennten Haushalt mit Verbrauchstagen, Vertrag, Einstellungen und Anschlussangaben. Seine Speicherung ist freiwillig; vollständige verschlüsselte Sicherungen sind mit der Browser-Tagesansicht austauschbar. `HouseholdHost` verwendet ausschließlich `household-v2.enc` und `energie-household-v2`; `HouseholdLease` serialisiert Änderungen mit Revision und Besitzerprüfung. Die frühere `NativeBridge` bleibt ungebunden. Es gibt keine automatische Migration aus Haushalts- oder Anschlussaltbeständen. [Anleitung](../docs/SICHERUNG.md) · [Prüfung](../docs/PRUEFUNG-ANDROID-HAUSHALT-0.17.14.md)

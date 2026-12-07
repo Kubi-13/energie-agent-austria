@@ -54,6 +54,13 @@ const origin = 'https://status.beispiel.test';
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'simple status overflow');
       await page.locator('#local-tab-contract').click();
       const input = page.locator('#local-contract-supplier');assert.equal(await input.getAttribute('maxlength'), '200');
+      // The minimal contract view starts with scanning. Manual editing is an
+      // explicitly selected advanced option, including in the browser app.
+      assert.equal(await page.locator('#local-contract-form').isVisible(), false);
+      assert.equal(await input.isVisible(), false);
+      await page.locator('#local-simple-view').uncheck();
+      await page.locator('[data-simple-view="false"]').waitFor();
+      await input.waitFor({state:'visible'});
       await input.fill('A'.repeat(200));await page.locator('#local-save-contract').click();
       await page.waitForFunction(() => document.getElementById('local-contract-status').textContent.includes('wurden in deine lokale Übersicht übernommen'));
       await input.evaluate(el => {el.value = 'B'.repeat(201);el.dispatchEvent(new Event('input',{bubbles:true}));el.form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));});

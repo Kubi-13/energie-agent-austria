@@ -159,6 +159,7 @@ public final class WienerNetzeHttpsTransport implements WienerNetzeSession.Trans
             check(expected, started);
             return result;
         } catch (Failure error) { throw error; }
+        catch (WienerNetzeSystemConnections.Failure error) { throw new Failure(error.clientCode()); }
         catch (java.net.SocketTimeoutException error) { throw new Failure("provider-timeout"); }
         catch (Exception error) { throw new Failure("provider-unavailable"); }
         finally {
