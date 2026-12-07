@@ -13,14 +13,23 @@ final class WienerNetzeJsonDecoder implements WienerNetzeHttpsTransport.Decoder 
     static final int MAX_CHARS=1024*1024, MAX_DEPTH=16, MAX_NODES=30000, MAX_STRING=4096;
     static final class InvalidJson extends Exception { InvalidJson(){super("invalid-api-json");} }
     @Override public Object decode(String json) throws InvalidJson {
+        return decodeBounded(json,100);
+    }
+    /** Fixed wider numeric scale for authenticated private-history payloads.
+     * The ordinary API boundary remains at 100. No file/UI-selected limits and
+     * no changes to lexical length, precision, nesting or allocation budgets. */
+    Object decodePrivateHistoryBackup(String json) throws InvalidJson {
+        return decodeBounded(json,400);
+    }
+    private Object decodeBounded(String json,int maximumScale)throws InvalidJson {
         if(json==null||json.length()>MAX_CHARS)throw new InvalidJson();
-        Parser p=new Parser(json);Object result=p.value(0);p.ws();
+        Parser p=new Parser(json,maximumScale);Object result=p.value(0);p.ws();
         if(p.pos!=json.length()||(!(result instanceof Map)&&!(result instanceof List)))throw new InvalidJson();
         return result;
     }
     private static final class Parser {
-        final String text;int pos,nodes;
-        Parser(String text){this.text=text;}
+        final String text;final int maximumScale;int pos,nodes;
+        Parser(String text,int maximumScale){this.text=text;this.maximumScale=maximumScale;}
         void ws(){while(pos<text.length()&&(text.charAt(pos)==' '||text.charAt(pos)=='\r'||text.charAt(pos)=='\n'||text.charAt(pos)=='\t'))pos++;}
         boolean take(char c){if(pos<text.length()&&text.charAt(pos)==c){pos++;return true;}return false;}
         void need(char c)throws InvalidJson{if(!take(c))throw new InvalidJson();}
@@ -50,7 +59,7 @@ final class WienerNetzeJsonDecoder implements WienerNetzeHttpsTransport.Decoder 
             if(take('.')){if(!digit())throw new InvalidJson();while(digit())pos++;}
             if(take('e')||take('E')){if(!take('+'))take('-');if(!digit())throw new InvalidJson();while(digit())pos++;}
             if(pos-start>40)throw new InvalidJson();
-            try{BigDecimal n=new BigDecimal(text.substring(start,pos));if(n.precision()>32||Math.abs((long)n.scale())>100)throw new InvalidJson();return n;}
+            try{BigDecimal n=new BigDecimal(text.substring(start,pos));if(n.precision()>32||Math.abs((long)n.scale())>maximumScale)throw new InvalidJson();return n;}
             catch(NumberFormatException e){throw new InvalidJson();}
         }
         int hex()throws InvalidJson{if(pos+4>text.length())throw new InvalidJson();int v=0;

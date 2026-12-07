@@ -1,5 +1,7 @@
 # Nach der Wiener-Netze-Freigabe
 
+> **Aktueller Status, 7. Dezember 2026:** Der Nutzer hat die API-Freigabe gemeldet. Frühere INACTIVE-Meldungen weiter unten sind historische Stände. Das Android-Paket 0.17.67 bleibt ohne echten Abrufpfad; Freigabeumfang, Anmeldeprofil und Geräteabnahmen sind offen. Maßgeblich für die nächsten Schritte ist der [neue Pilotplan](PILOTPLAN-NACH-API-FREIGABE.md). Es wurde noch kein Echtabruf gestartet.
+
 > **Ergänzung 0.17.64, 6. Dezember 2026:** Nativer begrenzter API-Transport, strenger JSON-Decoder, getrennter verschlüsselter Pilot-Vault und interne simulierte Gesamtkette sind vorbereitet. Die App besitzt weiterhin keine INTERNET-Berechtigung. Produktiv-Factory, offizielle native Anmeldung, echter Historien-/Jobpfad und deren Geräteabnahme bleiben offen. Die Application ist weiterhin INACTIVE. [Prüfung und Grenzen](PRUEFUNG-ANDROID-ANSCHLUSS-0.17.64.md).
 
 Stand: 5. Dezember 2026, Vorbereitung für 0.17.49. Die folgenden Punkte sind offene Abnahmeschritte. Eine Portal-Application mit Status ACTIVE belegt noch keinen funktionierenden Verbrauchsabruf unserer App.

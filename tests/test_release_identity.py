@@ -43,7 +43,7 @@ class ReleaseIdentityTest(unittest.TestCase):
         self.package.write_bytes(b"synthetic B")
         with self.assertRaises(ValueError):
             bind_package("0.17.3", "windows", self.package, self.register)
-        for other in ["android-test", "android"]:
+        for other in ["android-test", "android", "android-pilot"]:
             require_new_version("0.17.3", self.register, platform=other)
             bind_package("0.17.3", other, self.package, self.register)
         expected = hashlib.sha256(b"synthetic A").hexdigest()

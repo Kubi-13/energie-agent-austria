@@ -2,7 +2,7 @@
    for existing tabs to close before activating its complete shell. */
 "use strict";
 
-const RELEASE = "dashboard.01767";
+const RELEASE = "dashboard.01769";
 const root = self.registration.scope;
 const prefix = "energie-agent-austria:shell:" + encodeURIComponent(root) + ":";
 const cacheName = prefix + RELEASE;

@@ -154,10 +154,12 @@ def verify_release_certificate(report: str, expected_digest: str) -> None:
 
 
 def build(sdk: Path, jdk: Path, output: Path, *, release: bool = False, keystore: Path | None = None,
-          key_alias: str | None = None, cert_sha256: str | None = None) -> Path:
+          key_alias: str | None = None, cert_sha256: str | None = None, pilot: bool = False) -> Path:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     code = android_version_code(version)
-    family = "android" if release else "android-test"
+    if pilot and release:
+        raise ValueError("Der private vorbereitete Pilot ist keine öffentliche Release-Ausgabe.")
+    family = "android-pilot" if pilot else "android" if release else "android-test"
     require_new_version(version, platform=family)
     if release:
         key, alias, expected_digest = release_signer(keystore, key_alias, cert_sha256)
@@ -166,8 +168,9 @@ def build(sdk: Path, jdk: Path, output: Path, *, release: bool = False, keystore
         raise ValueError("Release-Signieroptionen sind ausschließlich mit --release gültig")
     tool = tools_at(sdk.resolve(), jdk.resolve())
     zxing = verify_zxing_dependency()
-    version_name = version if release else version + "-test"
-    package = RELEASE_PACKAGE if release else TEST_PACKAGE
+    version_name = version + "-pilot-preparation" if pilot else version if release else version + "-test"
+    package = RELEASE_PACKAGE + ".pilot" if pilot else RELEASE_PACKAGE if release else TEST_PACKAGE
+    manifest = ROOT / "android" / "pilot" / "AndroidManifest.xml" if pilot else ROOT / "android" / "AndroidManifest.xml"
     output = output.resolve()
     if output.is_relative_to(ROOT) and (output == ROOT or output.relative_to(ROOT).parts[0] != "artifacts"):
         raise ValueError("Innerhalb des Projekts nur artifacts als Ausgabeordner verwenden")
@@ -192,10 +195,10 @@ def build(sdk: Path, jdk: Path, output: Path, *, release: bool = False, keystore
     resources = work / "resources.zip"
     command([tool["aapt2"], "compile", "--dir", ROOT / "android" / "res", "-o", resources], env)
     linked = work / "linked.apk"
-    command([tool["aapt2"], "link", "-o", linked, "-I", tool["android"], "--manifest", ROOT / "android" / "AndroidManifest.xml",
+    command([tool["aapt2"], "link", "-o", linked, "-I", tool["android"], "--manifest", manifest,
              "--java", generated, "--custom-package", "at.energieagent.austria", "--min-sdk-version", MIN_SDK,
              "--target-sdk-version", SDK_LEVEL, "--version-code", code, "--version-name", version_name,
-             *(["--rename-manifest-package", package] if release else []),
+             *(["--rename-manifest-package", package] if release or pilot else []),
              "-A", work / "assets", resources], env)
     sources = sorted((ROOT / "android" / "src").rglob("*.java")) + sorted(generated.rglob("*.java"))
     if not sources:
@@ -286,13 +289,14 @@ def main() -> int:
     parser.add_argument("--jdk", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "artifacts")
     parser.add_argument("--release", action="store_true", help="Separate Release-App-ID und vorgegebenes Signierzertifikat verwenden")
+    parser.add_argument("--pilot", action="store_true", help="Getrennte private Pilot-Vorbereitung ohne Netzwerkfreigabe bauen")
     parser.add_argument("--keystore", type=Path, help="Externer PKCS12-Release-Keystore")
     parser.add_argument("--key-alias", help="Alias des Release-Schlüssels")
     parser.add_argument("--cert-sha256", help="Vertrauenswürdig bestätigter SHA-256-Fingerabdruck des Release-Zertifikats")
     args = parser.parse_args()
     try:
         build(args.sdk, args.jdk, args.output_dir, release=args.release, keystore=args.keystore,
-              key_alias=args.key_alias, cert_sha256=args.cert_sha256)
+              key_alias=args.key_alias, cert_sha256=args.cert_sha256, pilot=args.pilot)
     except (OSError, ValueError, RuntimeError) as error:
         print("Android-Build fehlgeschlagen: " + str(error), file=sys.stderr)
         return 1

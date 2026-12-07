@@ -1,5 +1,7 @@
 # Nächster Schritt für den Wiener-Netze-Anschluss
 
+> **7. Dezember 2026:** Der Nutzer meldet die API-Freigabe. Die Application muss daher nicht erneut als INACTIVE behandelt werden. Umfang und aktuelles Anmeldeprofil werden als nächster Schritt abgeglichen. Android 0.17.67 ist noch kein ausführbarer Echtanschluss. Siehe [aktuellen Plan und To-do-Liste](PILOTPLAN-NACH-API-FREIGABE.md); ältere Angaben unten bleiben datiert erhalten.
+
 Stand: 5. Dezember 2026, Arbeitsstand 0.17.43. Die technische Dokumentation zu **WN_SMART_METER_API 1.0** liegt vor. Ein privater Kontoverknüpfungsweg wird darin beschrieben. Der [native Android-Beispielanschluss](ANDROID-WIENER-NETZE.md) ist vorbereitet. Ein echter Android-Abruf und eine Freigabe für eine öffentlich verteilte App sind damit noch nicht nachgewiesen.
 
 OpenAPI, Swagger, RAML, die Postman-Sammlung und die Anleitung vom 3. November 2022 sind ausgewertet. Das praktische Postman-Beispiel verwendet `client_credentials` bei `log.wien`, danach Bearer-Token und `x-Gateway-APIKey` gegen `https://api.wstw.at/gateway/WN_SMART_METER_API/1.0`. Die Exporte widersprechen sich bei Grant, Scope, API-Key-Header, AND/OR-Sicherheit und GET-Body. Ein verbindliches Request-Profil und ein für öffentliche native Apps zulässiger Zugang bleiben zu klären. Die Originaldateien werden nicht in dieses öffentliche Quellarchiv übernommen.
