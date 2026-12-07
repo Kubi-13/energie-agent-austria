@@ -7,6 +7,7 @@ import java.io.IOException;
  * byte arrays, UTF-16 strings, JSONObject and JavaScript representations. */
 final class BackupTransferBudget {
     static final int MAX_TRANSFER_BYTES = 8 * 1024 * 1024;
+    static final int SMALL_RESPONSE_CHARS = 8 * 1024;
     static final long RESERVE_BYTES = 32L * 1024 * 1024;
     static final int COPY_FACTOR = 24;
     private BackupTransferBudget() {}
@@ -27,5 +28,13 @@ final class BackupTransferBudget {
     static int currentPlaintextLimit() { return plaintextLimit(currentLimit()); }
     static void requireLength(int length) throws IOException {
         if (length < 0 || length > currentLimit()) throw new IOException("backup-resource-limit");
+    }
+    static boolean permitsResponse(int length, int bulkLimit) {
+        return length >= 0 && (length <= SMALL_RESPONSE_CHARS || length <= bulkLimit);
+    }
+    static void requireResponseLength(int length) throws IOException {
+        // A tiny completion acknowledgement must not be rejected after a commit
+        // merely because the conservative bulk-transfer reserve is unavailable.
+        if (!permitsResponse(length, currentLimit())) throw new IOException("backup-resource-limit");
     }
 }

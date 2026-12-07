@@ -21,6 +21,12 @@ public final class BackupTransferBudgetTest {
         for(long[] bad:new long[][]{{0,0,0},{128*MiB,129*MiB,0},{128*MiB,64*MiB,65*MiB},{128*MiB,128*MiB,0},{64*MiB,60*MiB,4*MiB}})
             check(BackupTransferBudget.limit(bad[0],bad[1],bad[2])==0);
         check(BackupTransferBudget.plaintextLimit(8*1024*1024)<6*MiB);
+        check(BackupTransferBudget.permitsResponse(256,0));
+        check(BackupTransferBudget.permitsResponse(8*1024,0));
+        check(!BackupTransferBudget.permitsResponse(8*1024+1,0));
+        check(!BackupTransferBudget.permitsResponse(-1,8*1024*1024));
+        check(BackupTransferBudget.permitsResponse(2*1024*1024,8*1024*1024));
+        check(!BackupTransferBudget.permitsResponse(9*1024*1024,8*1024*1024));
         String medium=envelope(2*1024*1024);
         check(BackupFilePolicy.envelope(medium)==medium);
         check(medium.equals(BackupFilePolicy.read(new ByteArrayInputStream(medium.getBytes(StandardCharsets.US_ASCII)),8*1024*1024)));

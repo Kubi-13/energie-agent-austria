@@ -333,7 +333,7 @@ public final class MeterDocumentsBridge {
         // Inspect existing values without first materializing a complete JSON string.
         long characters = jsonCharacters(value, 0, new int[]{0});
         if (characters > Integer.MAX_VALUE) throw new IOException("backup-resource-limit");
-        BackupTransferBudget.requireLength((int)characters);
+        BackupTransferBudget.requireResponseLength((int)characters);
     }
     private static long jsonCharacters(Object value, int depth, int[] nodes) throws Exception {
         if (depth > 12 || ++nodes[0] > 10000) throw new IOException("backup-resource-limit");

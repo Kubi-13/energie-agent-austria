@@ -11,7 +11,7 @@
   const revision = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
   let pending = null;
   const failure = () => Object.assign(new Error("Der Schritt konnte auf diesem Gerät nicht sicher abgeschlossen werden."), {code:"meter-documents-unavailable"});
-  const resourceFailure = () => Object.assign(new Error("Diese Sicherung ist für die Android-App zu groß oder der Arbeitsspeicher reicht nicht. Öffne größere Sicherungen im lokalen Browser am Computer. Deine gespeicherten Daten bleiben unverändert."),{code:"backup-resource-limit"});
+  const resourceFailure = () => Object.assign(new Error("Dieser Schritt konnte wegen wenig Arbeitsspeicher oder zu vielen Daten nicht bestätigt werden. Öffne die Ansicht erneut und prüfe die gespeicherten Angaben. Größere Sicherungen kannst du im lokalen Browser am Computer öffnen."),{code:"backup-resource-limit"});
   const isResource = error => {try {const field=error&&typeof error==="object"?Object.getOwnPropertyDescriptor(error,"code"):null;return field&&Object.hasOwn(field,"value")&&field.value==="backup-resource-limit";}catch (_) {return false;}};
   const aborted = () => new DOMException("Vorgang beendet.", "AbortError");
   function exact(value, names) {

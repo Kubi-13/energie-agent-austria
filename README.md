@@ -1,12 +1,14 @@
 # Energie Agent Austria
 
-**Arbeitsstand 0.17.66:** Nach dem abgeschlossenen statischen Daybreak-Scan von 0.17.64 sind TLS-Annahme und Fehlerbegrenzung gehärtet, unsichere serielle Livewege und der noch nicht abgenommene Windows-Herausgebersignierweg gesperrt. Android-Sicherungsübergaben erhalten eine vorläufige Ressourcenbegrenzung. Die native Wiener-Netze-Vorbereitung bleibt ohne INTERNET-Berechtigung bei Beispieldaten. [Befunde, Maßnahmen und offene Grenzen](docs/PRUEFUNG-DAYBREAK-0.17.66.md). Ein neuer externer Scan und die echte Android-Geräteabnahme dieser abweichenden Ausgabe stehen aus.
+**Arbeitsstand 0.17.67:** Nach dem abgeschlossenen statischen Daybreak-Scan von 0.17.64 sind TLS-Annahme und Fehlerbegrenzung gehärtet, unsichere serielle Livewege und der noch nicht abgenommene Windows-Herausgebersignierweg gesperrt. Android-Sicherungsübergaben erhalten eine vorläufige Ressourcenbegrenzung. Die native Wiener-Netze-Vorbereitung bleibt ohne INTERNET-Berechtigung bei Beispieldaten. [Befunde, Maßnahmen und offene Grenzen](docs/PRUEFUNG-DAYBREAK-0.17.66.md). Ein neuer externer Scan und die echte Android-Geräteabnahme dieser abweichenden Ausgabe stehen aus.
+
+**Prüfstand 0.17.67:** Zeitabhängige Überlast-Testannahme durch begrenzte Zustandsprüfung ersetzt, ohne Produktivgrenzen zu ändern. [Nachtrag](docs/PRUEFUNG-QUELLFREIGABE-0.17.67.md).
 
 **Quellfreigabe 0.17.65:** Plattformübergreifende temporäre Testpfade korrigiert, ohne den produktiven Pfadschutz zu ändern. Native Android-Klassen unverändert zu 0.17.64. [Nachtrag und Scan-Zuordnung](docs/PRUEFUNG-QUELLFREIGABE-0.17.65.md).
 
 **Neu in 0.17.11:** [Stromrechnung lokal erkennen](docs/RECHNUNGSFOTO.md): Foto → Zählpunkt und Netzbetreiber prüfen → selbst bestätigen. Android-Testapp und lokale Browser-App; kein automatischer Portalzugang. Die Windows-Beispieldemo bleibt getrennt. Gebündelte OCR-Komponenten haben eigene Drittanbieter-Lizenzen.
 
-**Kostenlose Open-Source-Software für Haushalte in Österreich. Entwicklungsstand 0.17.66 · Alpha · MIT-Lizenz.** Die App wertet vorhandene Viertelstundenwerte aus und gibt auf Wunsch lokale Hinweise. Jede Installation erhält dieselben Programmdateien. Für die Demo erzeugt das Programm erfundene Verbrauchstage.
+**Kostenlose Open-Source-Software für Haushalte in Österreich. Entwicklungsstand 0.17.67 · Alpha · MIT-Lizenz.** Die App wertet vorhandene Viertelstundenwerte aus und gibt auf Wunsch lokale Hinweise. Jede Installation erhält dieselben Programmdateien. Für die Demo erzeugt das Programm erfundene Verbrauchstage.
 
 **Archivierter Fotosicherungs-Gerätewechsel: 0.17.40-test.** Die verschlüsselte Samsung-Beispielsicherung mit Zählerfoto wurde auf einem getrennten Android-16-Emulator wiederhergestellt, nach Prozessneustart geöffnet und erneut gesichert. Bildbytes und Metadaten blieben erhalten. Ein späterer Sicherungsabbruch bewahrt die eigene Sitzung. Neue Quellstände erhalten eigene Prüfungen; ältere Gerätebelege gelten nur für das dort bezeichnete Paket. [Android-Nachweise](docs/ANDROID.md) · [Gerätewechsel in drei Schritten](docs/GERAETEWECHSEL.md)
 

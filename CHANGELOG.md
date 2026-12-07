@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.17.67 Alpha
+
+- Kleine Android-Bestätigungen von der Großtransferreserve ausnehmen; eine unklare Rückmeldung nach einer bestätigten Fotoänderung verspricht keine unveränderten Daten. Umfangreiche Transfers bleiben begrenzt.
+
+- Zeitabhängige CI-Annahme im TLS-Überlasttest ersetzt: begrenzt auf tatsächlich leeren Verbindungstracker und freie Workerplätze warten, dann genau eine gültige Anfrage. Kein Retry und keine Änderung am Produktivcode.
+- Nachweise mit absichtlich verzögerten Workern und zehn getrennten Wiederholungen. Neue Paketidentität statt Überschreiben des bereits erzeugten Standes 0.17.66. [Zuordnung](docs/PRUEFUNG-QUELLFREIGABE-0.17.67.md).
+
 ## 0.17.66 Alpha
 
 - Statischen Daybreak-Scan von 0.17.64 getrennt ausgewertet. Windows-Herausgebersignierweg ohne Override stillgelegt, bis privater Workspace und Dateikustodie abgenommen sind. Keine vorhandene Paketdatei überschrieben.

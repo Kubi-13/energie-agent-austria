@@ -130,3 +130,12 @@ test('photo snapshot resource error leaves storage untouched and a following sma
   assert.equal(f.count(),0);assert.equal(f.timers.size,0);
   const next=f.api.list();f.answer([metadata]);assert.equal((await next).length,1);
 });
+
+test('uncertain photo mutation result never claims the stored profile remained unchanged',async()=>{
+  const f=fixture(),{id,createdAt,...fields}=metadata;
+  const request=f.api.save({image,...fields,confirmed:true});f.answer(null,'resource-limit');
+  await assert.rejects(request,error=>error.code==='backup-resource-limit'&&/nicht bestätigt/.test(error.message)&&
+    /prüfe die gespeicherten Angaben/.test(error.message)&&!/unverändert/.test(error.message));
+  assert.equal(f.count(),0);assert.equal(f.timers.size,0);
+  const next=f.api.list();f.answer([metadata]);assert.equal((await next)[0].id,id);
+});

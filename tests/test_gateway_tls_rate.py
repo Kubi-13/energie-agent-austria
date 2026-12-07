@@ -94,6 +94,33 @@ class GatewayTlsRateTest(unittest.TestCase):
         finally:
             client.close()
 
+    def wait_for_idle_workers(self, server, timeout=5):
+        """Observe cleanup completion, including the pop/release interval.
+
+        A vacant tracker alone is insufficient: a finishing worker releases its
+        semaphore slot just after removing its entry. Probe all slots without
+        blocking and always restore them before waiting or returning.
+        """
+        deadline = time.monotonic() + timeout
+        wake = threading.Event()
+        while True:
+            acquired = 0
+            ready = False
+            try:
+                with server._connection_lock:
+                    if not server._connections:
+                        while acquired < server.max_connections and server._worker_slots.acquire(blocking=False):
+                            acquired += 1
+                        ready = acquired == server.max_connections
+            finally:
+                for unused in range(acquired):
+                    server._worker_slots.release()
+            if ready:
+                return
+            remaining = deadline - time.monotonic()
+            self.assertGreater(remaining, 0, "Owned TLS workers did not finish and release their slots")
+            wake.wait(min(.01, remaining))
+
     def test_idle_tcp_peer_cannot_block_a_second_valid_https_client(self):
         with self.gateway(tls=True) as server:
             idle = socket.create_connection(server.server_address, timeout=1)
@@ -196,8 +223,12 @@ class GatewayTlsRateTest(unittest.TestCase):
                 self.assertLessEqual(len(server._connections), server.max_connections)
                 clients[-1].settimeout(1)
                 self.assertEqual(clients[-1].recv(1), b"")
-                time.sleep(.4)
-                self.assertEqual(self.request(server, tls=True)[0], 200)
+                self.wait_for_idle_workers(server)
+                server.tls_handshake_timeout = Gateway.tls_handshake_timeout
+                # Exactly one valid request after observed recovery. Its client
+                # budget covers the production handshake deadline; no retries.
+                self.assertEqual(self.request(server, tls=True,
+                                              timeout=Gateway.tls_handshake_timeout + 1)[0], 200)
                 started = time.monotonic()
                 server.shutdown()
                 server.server_close()
